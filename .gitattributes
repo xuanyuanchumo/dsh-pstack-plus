@@ -7,3 +7,4 @@
 *.yml text eol=lf
 *.css text eol=lf
 skills/upstream/** linguist-vendored
+skills/upstream/** -text
