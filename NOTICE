@@ -1,0 +1,13 @@
+dsh-pstack-plus
+Copyright (c) 2026 dsh-pstack-plus contributors
+
+This product includes software derived from pstack
+(https://github.com/backnotprop/pstack), licensed under the MIT License.
+Copyright (c) pstack contributors.
+
+Upstream assets (skills, playbooks, agents, references and scripts) are copied
+read-only under skills/upstream/ and deterministically adapted at build time
+into skills/dist/ (see skills/transform-rules.json and skills/upstream.lock.json).
+Modifications include: Cursor runtime references rewritten to DeepSeek Harness
+semantics, bundled vendored commander for watch-pr, and additional DSH-native
+integration code under src/. All upstream MIT notices are retained.

@@ -2,7 +2,7 @@
 title: ADR-004 角色路由而非 Cursor 模型 slug
 doc_id: adr-004
 status: current
-version: 0.1.0
+version: 0.2.0
 updated: 2026-12-28
 owner: pstack-plus-architecture
 source_of_truth:

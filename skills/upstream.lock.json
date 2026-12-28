@@ -1,0 +1,1115 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "repo": "https://github.com/backnotprop/pstack",
+    "version": "0.15.51",
+    "commit": "8b6f0a1f7f2bb11009816b76701f03ed5ebb56c7",
+    "license": "MIT",
+    "author": "Lauren Tan",
+    "syncedAt": "2026-12-28"
+  },
+  "transformVersion": 1,
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha256": "0b179de8c206d95074651dc54810d1278cbe3c7edef85f6d3eb09c7bd2c2f02f",
+      "size": 1088
+    },
+    {
+      "path": "agents/comment-sicko.md",
+      "sha256": "34abfa597a4a78458e8d6586f70834a4b92d45276519197c4e7a5b9d8910b570",
+      "size": 2774
+    },
+    {
+      "path": "agents/poteto-agent.md",
+      "sha256": "abd566b0f6fdf3d9ab323630e7324823a51f21cef5069386e272a4f3a14c38f0",
+      "size": 1325
+    },
+    {
+      "path": "plugin.json",
+      "sha256": "119e56d4cffc0926601257ec43b586b0b65cd1f663d9842e87dc1874c3b75491",
+      "size": 640
+    },
+    {
+      "path": "skills/architect/SKILL.md",
+      "sha256": "3ff6c274410e109d10709b5c2a020b1d12c5178b5dfb7ed10b0b4616cca7bb23",
+      "size": 733
+    },
+    {
+      "path": "skills/architect/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/arena/SKILL.md",
+      "sha256": "63a24eae23fcaa8159cea903583f4b0cd19b9a0c0420a88da0970617472b1014",
+      "size": 5077
+    },
+    {
+      "path": "skills/arena/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/automate-me/SKILL.md",
+      "sha256": "a1db7862e2ad7cc3e7741266d2189cc6185e361fd83af556df476babfeb6fdd1",
+      "size": 8828
+    },
+    {
+      "path": "skills/automate-me/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/benchmark-checklist/SKILL.md",
+      "sha256": "ddec28406849069578fa5fcf0d341e2d4ca3eb3c58dfc08b108f7a0dd84945bb",
+      "size": 5006
+    },
+    {
+      "path": "skills/benchmark-checklist/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/blast-radius/SKILL.md",
+      "sha256": "995aa236b0c84ef7a6196d1a4abceefeac4ebcbdeae557ef9d679d5eb8882204",
+      "size": 3869
+    },
+    {
+      "path": "skills/blast-radius/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/bro/SKILL.md",
+      "sha256": "5803b79e1e6c444e3b3c2705f89a9f4ba98c502f9841fce906e61acf52af35ea",
+      "size": 274
+    },
+    {
+      "path": "skills/bro/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/correct/SKILL.md",
+      "sha256": "751860d7e5d0f1d2a6c1eced47fd3806539b692499b359ffcb9bf7e5202e0a7f",
+      "size": 2510
+    },
+    {
+      "path": "skills/correct/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/create-formal-verification-skill/SKILL.md",
+      "sha256": "701ac5431a606d0ff0b4a4488e60d5899b3074a503e4287e82f023a9020ba7b5",
+      "size": 5669
+    },
+    {
+      "path": "skills/create-formal-verification-skill/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/create-verification-skill/SKILL.md",
+      "sha256": "39da0c9679beadeed7411224190238176c2394a9b1a6778f895efb20f25295c3",
+      "size": 6808
+    },
+    {
+      "path": "skills/create-verification-skill/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/create-verification-skill/references/feature-map-example/README.md",
+      "sha256": "9f75fc7925f811327c9cbc3d4c152117381ea32517dc7acc1f63f6f0879b6f31",
+      "size": 2648
+    },
+    {
+      "path": "skills/create-verification-skill/references/feature-map-example/create-note.md",
+      "sha256": "ca170daf8d458e230534028f38c77162e69bb2cd0d08fbd63650519773a8ca54",
+      "size": 2965
+    },
+    {
+      "path": "skills/create-verification-skill/references/feature-map-example/search.md",
+      "sha256": "4354bea1d267938804f57febea2e729207981e537699a6df819cb86fbf83fe8f",
+      "size": 3523
+    },
+    {
+      "path": "skills/figure-it-out/SKILL.md",
+      "sha256": "2bcfe79b9eab2d69a1ae49060f8e5aca4696a22d826c6419c09619f5eeb4185e",
+      "size": 4136
+    },
+    {
+      "path": "skills/figure-it-out/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/how/SKILL.md",
+      "sha256": "fb7edca3f761659ed0918477bf044c0bfd96ea3fc9f16a737075cd02bebcccb4",
+      "size": 1505
+    },
+    {
+      "path": "skills/how/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/in-your-own-words/SKILL.md",
+      "sha256": "5b7c7e430de4d165d019033db44cd9e4e5522e35dbb50ed5c04ac46c04711bb0",
+      "size": 322
+    },
+    {
+      "path": "skills/in-your-own-words/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/interrogate/SKILL.md",
+      "sha256": "9454c7d6343e1ea542df9951f640bbccbade2a2be9b65e79bb1dea67c16d1082",
+      "size": 2384
+    },
+    {
+      "path": "skills/interrogate/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/ketchup-video/SKILL.md",
+      "sha256": "8907fdddbec80c78a665babd63d91e206abed3ec0e5b1400fd8e732df63fb492",
+      "size": 3916
+    },
+    {
+      "path": "skills/ketchup-video/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/ketchup/SKILL.md",
+      "sha256": "d097b902304cef57680782f97dfabedd4202477f926f3b76d3fc175f398777af",
+      "size": 6555
+    },
+    {
+      "path": "skills/ketchup/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/maintain-formal-verification-skill/SKILL.md",
+      "sha256": "7eaf05ada44eb69f521f6b2e167291b2431f9818fc892c72f8dd330e70681142",
+      "size": 7070
+    },
+    {
+      "path": "skills/maintain-formal-verification-skill/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/maintain-verification-skill/SKILL.md",
+      "sha256": "dd13f92146c7969368771a1b216dd042f81b54743a93c5da7a2b222637030595",
+      "size": 5051
+    },
+    {
+      "path": "skills/maintain-verification-skill/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/make-bot-ui/SKILL.md",
+      "sha256": "190887386552db7e265c02c6ac979a3089f2d846d3c734170353f96c718b0ed3",
+      "size": 4764
+    },
+    {
+      "path": "skills/make-bot-ui/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/no-comments/SKILL.md",
+      "sha256": "95c3482382714f8a7947ee7885024deb76af12be943109d38a2dfba1cff7fb21",
+      "size": 3387
+    },
+    {
+      "path": "skills/no-comments/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/no-comments/references/comment-sicko.md",
+      "sha256": "34abfa597a4a78458e8d6586f70834a4b92d45276519197c4e7a5b9d8910b570",
+      "size": 2774
+    },
+    {
+      "path": "skills/no-prose/SKILL.md",
+      "sha256": "269fa17985773e459c834c6433152ec6b7043c2e726633e33b62da59e4e8a0b2",
+      "size": 4544
+    },
+    {
+      "path": "skills/no-prose/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/poteto-help/SKILL.md",
+      "sha256": "68dac82a8b21e98b3d1f68a66f50ed018bf060ecee35dc3908512b841f8ac1bb",
+      "size": 16389
+    },
+    {
+      "path": "skills/poteto-help/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/poteto-help/references/prompting.md",
+      "sha256": "6cc08d3314461de15d9935a72ea0e2dbbf5d9fa9186bb0f454e5a2ac08e4c8e4",
+      "size": 3217
+    },
+    {
+      "path": "skills/poteto-help/references/recipes.md",
+      "sha256": "729919ff74ef3d37f2588264c345dcd89dab0ae08336a6b3a34af46170f572b0",
+      "size": 3913
+    },
+    {
+      "path": "skills/poteto-mode/SKILL.md",
+      "sha256": "66e3ecdfa796a7555e54315b4f5f38eee609213399fdb9dcc7a54ad78665af4c",
+      "size": 15807
+    },
+    {
+      "path": "skills/poteto-mode/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/authoring-a-skill.md",
+      "sha256": "67ed1b99ea6eb6b5d0e2c82977726fe4e09c4b07fbb042eec9fcd660e797cf5f",
+      "size": 939
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/autonomous-run.md",
+      "sha256": "e8d5715943e983ce3a73d5b23ce734e34ab3cd016a5e59ab17d209c4b878bffe",
+      "size": 2061
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/autopilot-full.md",
+      "sha256": "6bfa775b9c1c1bb972b8879c57fb8ffe02e18b48d3b9e87d91483224a2b1796b",
+      "size": 6857
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/autopilot-stack.md",
+      "sha256": "b065dc330e18f508a0df97be7443da3215a9462eb94239eab2246a67c73f1c22",
+      "size": 862
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/babysit.md",
+      "sha256": "4c46ff83583acb4de3e316b9c8cbcee4cbdfbc2d0dee9159775578d48a2e4485",
+      "size": 1808
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/bug-fix.md",
+      "sha256": "858278d743e3fe96de4d991591d3399c67f3054f1a6167b71c304a740dfccec9",
+      "size": 2362
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/eval.md",
+      "sha256": "fd62152902d7d31ab8d1c77bdb623b50b140ee4ec559c39612ba88e34b25129e",
+      "size": 4278
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/feature.md",
+      "sha256": "a5efe915c91105536864424a17a7f5bcc965591eb7d4276d64f9281532a3ca2d",
+      "size": 2821
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/hillclimb.md",
+      "sha256": "b7062aeb9e1b04250c3ad2be62918ba166bd36227b62c98b0a346f8d98dddb24",
+      "size": 4487
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/investigation.md",
+      "sha256": "dd54424f3de3a84cef37e8a1125df4fa9f92c03adc060ebd7cf51f5529db2c1b",
+      "size": 934
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/multi-phase-plan.md",
+      "sha256": "5a62818e5cf33998598a55bb0b7727362ff4949856c084abd1c337f62099a7b0",
+      "size": 1550
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/opening-a-pr.md",
+      "sha256": "344a07023e80ff0b2e63bf602655a0431f61473393896c57d26cd928ca384d5e",
+      "size": 854
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/pause-safely.md",
+      "sha256": "f2c7c53d90a0becde594a7d6d3c152f6ad8069edd6903fe6c2bbd4e5ff4243b4",
+      "size": 1145
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/perf-issue.md",
+      "sha256": "69dd6b36054553ca8b2e336cedab08b79cf0a749131654c3ede809d78eebb824",
+      "size": 1564
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/prototype.md",
+      "sha256": "524f466259adff554fec3f60091d80112a530c390a4d37237f0260e877d8fdb5",
+      "size": 2175
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/refactoring.md",
+      "sha256": "56e2a8ee3722449389434918c4fa13f857e7ce278ccde6cbb97ec1351cab360f",
+      "size": 3259
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/runtime-forensics.md",
+      "sha256": "7139859e955e49474c1ddb230fb1d8322d21ea0ab1a736d52ba31c9b2494e136",
+      "size": 1298
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/session-pickup.md",
+      "sha256": "5798243cb8abcde2deb749e5f5d727421159a4ce5b62fb61a7cd9fc1700c785e",
+      "size": 1835
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/shipping.md",
+      "sha256": "10cfcb994c9bee2bc14cc5264507d3e45187736287827f2bee2e92f7416cdb64",
+      "size": 4440
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/trace-forensics.md",
+      "sha256": "a83161417644953cfd5fcab7f30187e29ce56329199b0ea6a9945573a305e672",
+      "size": 1854
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/visual-parity.md",
+      "sha256": "95a4e5aea48ac667925918e2e2832b13ee1d4dad2a0923a3f8154d3057029d15",
+      "size": 1208
+    },
+    {
+      "path": "skills/poteto-mode/playbooks/worktree-cleanup.md",
+      "sha256": "6980a7cbcca7605b76bd60db52c610564e6f5b2acc5b2b7ff2306a7d39cac0be",
+      "size": 2932
+    },
+    {
+      "path": "skills/poteto-mode/references/bugbot-triage.md",
+      "sha256": "72224647315707a8795117df98e35a595d6a06f72d508edf293ddccd03148799",
+      "size": 9771
+    },
+    {
+      "path": "skills/poteto-mode/scripts/bootstrap.ts",
+      "sha256": "c4c6ce466b307464438c85dfb0ca807c838b2358bb514fbb37ac16674cf663e6",
+      "size": 1799
+    },
+    {
+      "path": "skills/poteto-mode/scripts/package.json",
+      "sha256": "6a12df5acad9b55649aae3bb16cd136aeab6c7f18c901b9c8ce54792f6638761",
+      "size": 363
+    },
+    {
+      "path": "skills/poteto-mode/scripts/watch-pr/cli.ts",
+      "sha256": "2969215cac5e58bb7a847d639fba4890bf83aabfa84d1f6e33c3b704360f140f",
+      "size": 7206
+    },
+    {
+      "path": "skills/poteto-mode/scripts/watch-pr/github.ts",
+      "sha256": "d3b6a151948f5f5cf94462dab5b1d730835a12511e870c18190f28ef8bef2a02",
+      "size": 26462
+    },
+    {
+      "path": "skills/poteto-mode/scripts/watch-pr/policy.ts",
+      "sha256": "c7e9ffa6ab452ee9fa6dbdb9e8f8c764a189819f9b92e214fc21fe7cd7009521",
+      "size": 26249
+    },
+    {
+      "path": "skills/poteto-mode/scripts/watch-pr/render.ts",
+      "sha256": "4b30521fe78d3b64f7c86c07bfa974025b9293f612d4c150210dae4d05da2c28",
+      "size": 7621
+    },
+    {
+      "path": "skills/poteto-mode/scripts/watch-pr/tsconfig.json",
+      "sha256": "cba24b7d70d6f4455d0d8f6ab557344b199d3e67a202c269f4222e79e301b465",
+      "size": 283
+    },
+    {
+      "path": "skills/poteto-mode/scripts/watch-pr/types.compile.ts",
+      "sha256": "6ec48dc1e84935ccba01a7403df5981dd7b32f6f28ccb543f419a73ac5c20e80",
+      "size": 2351
+    },
+    {
+      "path": "skills/poteto-mode/scripts/watch-pr/types.ts",
+      "sha256": "f3c19cd92a4d1b6e75a39a9b54bb12fb1ed28540124bcb5ac30a97df30d94e20",
+      "size": 13102
+    },
+    {
+      "path": "skills/poteto-mode/scripts/worktree-audit.sh",
+      "sha256": "01f434e8f32db177f3fc31ee0fba9777deb16ef535b6b2f7eb67c25e89324a8c",
+      "size": 6950
+    },
+    {
+      "path": "skills/poteto-mode/worker.md",
+      "sha256": "42907fbc5f032e2e998a5f54a368b29e161be2f9e0a1b19d1b5cee4bf279a7f2",
+      "size": 1363
+    },
+    {
+      "path": "skills/principle-attack-the-premise/SKILL.md",
+      "sha256": "3f580e11bfdfc4a6433c4cf5e1775bc6d44a1c00bbac962d02af7d166ae5d899",
+      "size": 973
+    },
+    {
+      "path": "skills/principle-attack-the-premise/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-boundary-discipline/SKILL.md",
+      "sha256": "68da1e0db6dd6f0a4ab52ddc97c69475196b5b45d1e509073214dbbef3b1a635",
+      "size": 922
+    },
+    {
+      "path": "skills/principle-boundary-discipline/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-build-the-lever/SKILL.md",
+      "sha256": "a4a3224d7e05b4dc2376a488715772ad837e7299aeeee8c63c86ac2718ab2cfa",
+      "size": 1141
+    },
+    {
+      "path": "skills/principle-build-the-lever/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-encode-lessons-in-structure/SKILL.md",
+      "sha256": "7d15a5c25fb162482c4e6aa00beeb0ecc46294fe9f30751e079dbfe0b599328a",
+      "size": 569
+    },
+    {
+      "path": "skills/principle-encode-lessons-in-structure/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-exhaust-the-design-space/SKILL.md",
+      "sha256": "07bb407e31481401ce2e61c633e5cb7cdfb007af608f20bd3b370c05ca1c5111",
+      "size": 404
+    },
+    {
+      "path": "skills/principle-exhaust-the-design-space/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-experience-first/SKILL.md",
+      "sha256": "e0ac62b729f0f15d541d4bd3a9b4403b6124d885dd1dd02a0aa4668404c41aad",
+      "size": 1203
+    },
+    {
+      "path": "skills/principle-experience-first/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-explain-the-number/SKILL.md",
+      "sha256": "dce584838449baa3c519460a791eb0993c6c67a293f6a596e8e90a83b3b03898",
+      "size": 1214
+    },
+    {
+      "path": "skills/principle-explain-the-number/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-fix-root-causes/SKILL.md",
+      "sha256": "aa0ef56463f803b54ac043c9d25c64fcf3940f939f902e711a9a446a8b0e68c8",
+      "size": 1074
+    },
+    {
+      "path": "skills/principle-fix-root-causes/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-foundational-thinking/SKILL.md",
+      "sha256": "e4b34a19629f84f1cb4af9a3e0f53e67798a6d8cf369490b26c6d215fbcca28a",
+      "size": 820
+    },
+    {
+      "path": "skills/principle-foundational-thinking/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-guard-the-context-window/SKILL.md",
+      "sha256": "85ee5d22ec92696b24d70a8d030ceb722fea86ff3476c4351e4bb03480e69581",
+      "size": 531
+    },
+    {
+      "path": "skills/principle-guard-the-context-window/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-laziness-protocol/SKILL.md",
+      "sha256": "a7fd58933078aee0076159c49ffc30e825f975d7b92633a5a15a84c5639fc402",
+      "size": 562
+    },
+    {
+      "path": "skills/principle-laziness-protocol/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-make-operations-idempotent/SKILL.md",
+      "sha256": "1394f18f53cd4211a2a1527874171b48e0eb99278e7fc61e442524ba71e5dba8",
+      "size": 1067
+    },
+    {
+      "path": "skills/principle-make-operations-idempotent/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+      "sha256": "e792dea6bb2341ce6b4217301216b8a50d837eb08a007416d2222f4edd6d68c8",
+      "size": 651
+    },
+    {
+      "path": "skills/principle-migrate-callers-then-delete-legacy-apis/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-minimize-reader-load/SKILL.md",
+      "sha256": "49b081c238a1c8671921978c1b750ca7025e27a35b8b6ad1014b943f5d00f052",
+      "size": 1019
+    },
+    {
+      "path": "skills/principle-minimize-reader-load/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-model-the-domain/SKILL.md",
+      "sha256": "54affeb7ced13b463a32f036823ad2818a081aacee18672280ad54b368c8acfb",
+      "size": 1050
+    },
+    {
+      "path": "skills/principle-model-the-domain/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-never-block-on-the-human/SKILL.md",
+      "sha256": "9ef6d0f25519585c5fb894b7cc8c69641e761d657b175a567a80ce489c5db524",
+      "size": 925
+    },
+    {
+      "path": "skills/principle-never-block-on-the-human/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-outcome-oriented-execution/SKILL.md",
+      "sha256": "db7d50f932a368dbb926d954c109288373466fe11dc9f3f61b5a1f152850eb4e",
+      "size": 1099
+    },
+    {
+      "path": "skills/principle-outcome-oriented-execution/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-prove-it-works/SKILL.md",
+      "sha256": "65229cdc0d1e2cdc7b698e6150ea20e60661a6e93ff83975f8fd5d8affdc56cd",
+      "size": 779
+    },
+    {
+      "path": "skills/principle-prove-it-works/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-redesign-from-first-principles/SKILL.md",
+      "sha256": "43b3b17dbab660576d55495ac021aa00e340836b3aff252ae7e0d14d78377771",
+      "size": 774
+    },
+    {
+      "path": "skills/principle-redesign-from-first-principles/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-separate-before-serializing-shared-state/SKILL.md",
+      "sha256": "a649940f7aa2642b0100d74110e7f576e9dac4d0897f55bed26b37a8d1b439c2",
+      "size": 958
+    },
+    {
+      "path": "skills/principle-separate-before-serializing-shared-state/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
+      "sha256": "74a6897e132a5f6d1c1b9fd30d1461616a6b55976a9f5c765558e77711afbf3e",
+      "size": 896
+    },
+    {
+      "path": "skills/principle-sequence-verifiable-units/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-subtract-before-you-add/SKILL.md",
+      "sha256": "27b8b45972f79938b661c5ac1c7b99777510935ac85fb8e948ebc25a2b1e55e1",
+      "size": 927
+    },
+    {
+      "path": "skills/principle-subtract-before-you-add/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-test-behavior-not-implementation/SKILL.md",
+      "sha256": "e66dff53fdb40e7e640f18b58d069c831373093e2d950afe08237c8fa2575e26",
+      "size": 1424
+    },
+    {
+      "path": "skills/principle-test-behavior-not-implementation/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/principle-type-system-discipline/SKILL.md",
+      "sha256": "687d9bc2aa97826b687854afa667f09dc866f172c489abaeb2e7110d6e9b2d9a",
+      "size": 1051
+    },
+    {
+      "path": "skills/principle-type-system-discipline/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/recall/SKILL.md",
+      "sha256": "f4c03e926fd5a3a95b8e3a4272fc1546b9fe18246813258eb12c21c6606b15ae",
+      "size": 6101
+    },
+    {
+      "path": "skills/recall/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/reflect/SKILL.md",
+      "sha256": "969f313b7ee5d2243d6ebb0554ec1f0f3cb23e2b01e26428bbbdcbbf18e3eb02",
+      "size": 1762
+    },
+    {
+      "path": "skills/reflect/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/reframe/SKILL.md",
+      "sha256": "9720bfca62cb09c1b27b718ac823d970c39f1f65d3019bb0acb26c6ed9648329",
+      "size": 1346
+    },
+    {
+      "path": "skills/reframe/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/setup-pstack/SKILL.md",
+      "sha256": "9073b7e8d47a11d7fc4bd72c61efa5eb58cc351841e3cc0a23d02e6f90154094",
+      "size": 13029
+    },
+    {
+      "path": "skills/sharpen/SKILL.md",
+      "sha256": "bb404a4c765837944ee21c51aee9010c7ddbdabafeaf79b9cda45c966271ffdc",
+      "size": 832
+    },
+    {
+      "path": "skills/sharpen/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/show-me-your-work/SKILL.md",
+      "sha256": "2c58130228a406ebffb92bc09fb785b95105d275b74df3227d74c6ab044caa50",
+      "size": 6908
+    },
+    {
+      "path": "skills/show-me-your-work/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/show-me-your-work/references/decision-log-template.tsv",
+      "sha256": "e41f14876ec851a603b03a168c4ce63b46c4cd2588b8e4668a8c988d9b37ffa5",
+      "size": 39
+    },
+    {
+      "path": "skills/show-me-your-work/scripts/log.sh",
+      "sha256": "edee4e84f4f8836bb712c5ae4c14c0928b5a3fe6a1cbcff7647c32e575991d8e",
+      "size": 1419
+    },
+    {
+      "path": "skills/statechart/SKILL.md",
+      "sha256": "347948615b473b75fa0e0e1b791ea234374cec3e5b1d2264b1f356a7cded7b70",
+      "size": 13435
+    },
+    {
+      "path": "skills/statechart/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/statechart/references/render.md",
+      "sha256": "4d5a07beb130923f88d5c817b707c1b96b64ac5d7f654624c651c426b381fc2e",
+      "size": 8754
+    },
+    {
+      "path": "skills/statechart/scripts/backends/cfg.ts",
+      "sha256": "0a205a8902f069c9f971af7a7d9522e0b1df42d965103c97dfc7a7c694fd07be",
+      "size": 1263
+    },
+    {
+      "path": "skills/statechart/scripts/backends/mermaid.ts",
+      "sha256": "eccab25dc42e5eb7f7bb0707cbb3d44246ed0a5d241a659ffa853982704fafcd",
+      "size": 9419
+    },
+    {
+      "path": "skills/statechart/scripts/backends/plain-text.ts",
+      "sha256": "07a8eef411cb0dadc3e1882f8103644ed08165c431f050cdb24cee49488f3111",
+      "size": 2415
+    },
+    {
+      "path": "skills/statechart/scripts/backends/report.ts",
+      "sha256": "5e24dbef65b3be2a4f26157d3f553f898cdd2fc96f478a25e01d34fdc8334864",
+      "size": 7237
+    },
+    {
+      "path": "skills/statechart/scripts/frontends/config.ts",
+      "sha256": "d02a63c3155d1b1b3df6720e996dddf73f524ce077fb18c02d02da9783524924",
+      "size": 10974
+    },
+    {
+      "path": "skills/statechart/scripts/frontends/dot.ts",
+      "sha256": "587c265f2fd2379e09b392b570989a963126ae4234183ae910bc58bb4161cfe4",
+      "size": 2673
+    },
+    {
+      "path": "skills/statechart/scripts/frontends/marks.ts",
+      "sha256": "cf5ea98e2f1190a111ff3367d3f7bc8b58dab682c54c0dc91adef4a305c0ddda",
+      "size": 3350
+    },
+    {
+      "path": "skills/statechart/scripts/frontends/messages.ts",
+      "sha256": "8760a899feab1ebbea72ff2814d553b593287dba2036f03b90918100755476c3",
+      "size": 1894
+    },
+    {
+      "path": "skills/statechart/scripts/frontends/spec.ts",
+      "sha256": "c8ada706410c8494c35600c798bf9a995fa5ec7bceeb38a228589cf1449b1c50",
+      "size": 4312
+    },
+    {
+      "path": "skills/statechart/scripts/frontends/trace.ts",
+      "sha256": "0888ef8b471ba7005332f3383b36687ad3f555439d4da7c70389d231f2314743",
+      "size": 1012
+    },
+    {
+      "path": "skills/statechart/scripts/frontends/value.ts",
+      "sha256": "8ffafeaaf2d4f44e790d49a50bbd9e2cdc4084a84045191f4f166849205b2870",
+      "size": 4923
+    },
+    {
+      "path": "skills/statechart/scripts/frontends/verdict.ts",
+      "sha256": "0a7e1f6cd7e96c702ad5d23cd27bd333c5256921fd70d177560b7712cf04c0be",
+      "size": 1796
+    },
+    {
+      "path": "skills/statechart/scripts/frontends/view.ts",
+      "sha256": "b551df17cd99968641c151186cfb93eee89af17451412e40aa2c9c5c8d04cf9a",
+      "size": 4473
+    },
+    {
+      "path": "skills/statechart/scripts/ir.ts",
+      "sha256": "0113d72320f9eee5373a8945e81ac7012557e00159c9c579caf27bae4fb6d172",
+      "size": 15688
+    },
+    {
+      "path": "skills/statechart/scripts/janitor.ts",
+      "sha256": "827af25c74652e3cedbb2c1ebe951fb2a1aca2e654a52371f1f3d00ab8addaca",
+      "size": 562
+    },
+    {
+      "path": "skills/statechart/scripts/kill.ts",
+      "sha256": "2446fc35a9a4611cb0fd4bba18649f29f8f203dc9a1f4393b66d6274857ea5e9",
+      "size": 436
+    },
+    {
+      "path": "skills/statechart/scripts/lean/Extract.lean",
+      "sha256": "7ac260dc2d1aa59ee5d3c1b3a668acd763f6a8f246dd0503f3b7b605770c5e77",
+      "size": 59855
+    },
+    {
+      "path": "skills/statechart/scripts/lean/backends/lemma-chart.ts",
+      "sha256": "6238c71c2ef4a7ce0cb15390f28ce657a66b2c29b9b400a127db2cde3272eff2",
+      "size": 9407
+    },
+    {
+      "path": "skills/statechart/scripts/lean/backends/mermaid.ts",
+      "sha256": "7cdf56f279096f4833ac225078c8354e32f776af363c084475b533cfb5b970b2",
+      "size": 6455
+    },
+    {
+      "path": "skills/statechart/scripts/lean/backends/proof-chart.ts",
+      "sha256": "9e706928176a703d15057b654d23b650e712e7fc41008544204d880130e468d0",
+      "size": 18181
+    },
+    {
+      "path": "skills/statechart/scripts/lean/backends/report.ts",
+      "sha256": "699a709e21f8e0e9a5f7dbb0839d418ff1cdd76ae15a02d7553943a459bc9dea",
+      "size": 8282
+    },
+    {
+      "path": "skills/statechart/scripts/lean/frontends/facts.ts",
+      "sha256": "529a91fc43c3dfda95341893a34b1cb9f820db60057572b8a4fbb08abcb880ea",
+      "size": 9126
+    },
+    {
+      "path": "skills/statechart/scripts/lean/frontends/view.ts",
+      "sha256": "6c5a6ab111c97edd8688d2dd5e24ea5dc42fadcf040d05fc4b837de1db103a91",
+      "size": 7542
+    },
+    {
+      "path": "skills/statechart/scripts/lean/ir.ts",
+      "sha256": "6edd92c7041b7f92ab31c9db45d9100c995860f9ace627b7ec9b90eddd865f84",
+      "size": 14516
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/attribute.ts",
+      "sha256": "a5f547288a2093711a5eb0f74fac00afbbb753fe320c863de65965905a1d3384",
+      "size": 5088
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/blocks.ts",
+      "sha256": "b943a62c3cdf4d40e373fe665ece0d74b1dfbc9df394e60552407871c75af79c",
+      "size": 890
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/budget.ts",
+      "sha256": "f305cb80dfa6087c8aa2400174b6fd4c07f4aecec8f9dd09a79ea1369e80f745",
+      "size": 5217
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/check.ts",
+      "sha256": "75e7c6e274165c160d4150c018f58949c65b3e7d8426cb88e3d97305ab4392ed",
+      "size": 3059
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/contract.ts",
+      "sha256": "4f3f4860537523faf136736b810c027a3cd4b0cd1e22e720fd87b48733146cf5",
+      "size": 5171
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/fold.ts",
+      "sha256": "07b4f861528fa33e3843ae915fe88ccc29f3bea37a9d53477461ab305c78e4b7",
+      "size": 7630
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/inline.ts",
+      "sha256": "20542a7d2490efbef054b5f6caeeecad18bc71d6671b46a5eccfe64a6000512e",
+      "size": 3367
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/mark.ts",
+      "sha256": "266a37cbb7765bbea2e74a74b7fd2946569a30c21123f8132be1879823b41c47",
+      "size": 14614
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/reduce.ts",
+      "sha256": "69dae7d4df527975d1985b9000650d4d760ad1c1f6cba699edb8de5bac740a81",
+      "size": 2054
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/trust.ts",
+      "sha256": "0461b6af1f0a0c0fd2f660aeab74e0bf13e05a868b6c40bd9736d273e3e45f9f",
+      "size": 3136
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/view-lemmas.ts",
+      "sha256": "01399ffebf40bb79d4df711c2c6e6e67245c52fbd20dfe4f32f469de9a9971e5",
+      "size": 5059
+    },
+    {
+      "path": "skills/statechart/scripts/lean/pipeline.ts",
+      "sha256": "4f3cfa68cf0e8e113dc1a83cf0c64e8eaba99a4dc8a914b0d9e876885233b73d",
+      "size": 5093
+    },
+    {
+      "path": "skills/statechart/scripts/lean/run.ts",
+      "sha256": "cdbb6263cbe46c9abbc756300e79b9ecd165cd8826035680febfd1abfa11556b",
+      "size": 13298
+    },
+    {
+      "path": "skills/statechart/scripts/lean/toolchain.ts",
+      "sha256": "b456ff6a182135c484fac2541dab49107a4094e48c6102739194af6f5f25844f",
+      "size": 2812
+    },
+    {
+      "path": "skills/statechart/scripts/package.json",
+      "sha256": "5ad9971babec9bcc323b9e2067bf3ddb020a6eeb4111f004661ab6ee3f18f38f",
+      "size": 244
+    },
+    {
+      "path": "skills/statechart/scripts/passes/annotate.ts",
+      "sha256": "d40b00772508ad1de8536e3aa7a4e586c185a7e36aa4f98cee5e4699d83bf36e",
+      "size": 3866
+    },
+    {
+      "path": "skills/statechart/scripts/passes/label.ts",
+      "sha256": "6388809c8df7a3c301a812f5309bb3ea6f08350a3a467d0fb6075b2ac51975a0",
+      "size": 8824
+    },
+    {
+      "path": "skills/statechart/scripts/passes/lift.ts",
+      "sha256": "66f3ac815b851781220dd3f56eeb7e78531b055203400fe71ec719e7f69d35fa",
+      "size": 2973
+    },
+    {
+      "path": "skills/statechart/scripts/passes/loop-check.ts",
+      "sha256": "4a7b7b51df9bdb757f67def98042befe9eed4c9de29951583bfdb8ed2cb478b6",
+      "size": 2217
+    },
+    {
+      "path": "skills/statechart/scripts/passes/paths.ts",
+      "sha256": "2d885f71e0d8da0a6e64205d77c3b7ecb642789c9382900334ccd96195024833",
+      "size": 1960
+    },
+    {
+      "path": "skills/statechart/scripts/passes/reach.ts",
+      "sha256": "7796b17c9e1fa2d10036a9e3d61ac2bd3e4e10db712d7a9f8988e2ada77f9db8",
+      "size": 4198
+    },
+    {
+      "path": "skills/statechart/scripts/passes/region-check.ts",
+      "sha256": "aefb84984827c168e4fa04da913d700b80f8e99ea70fe86d2f753cb0bb17d8ab",
+      "size": 3622
+    },
+    {
+      "path": "skills/statechart/scripts/passes/regions.ts",
+      "sha256": "fdc04944b4bef59809769f342e23e85ed1e9bad77353d28f97b02d637deba573",
+      "size": 9770
+    },
+    {
+      "path": "skills/statechart/scripts/pipeline.ts",
+      "sha256": "1f1bd4ede6906db2e324a8062a741910b40ee1efdc93725a6982902335b3acc6",
+      "size": 3007
+    },
+    {
+      "path": "skills/statechart/scripts/run.ts",
+      "sha256": "9961fd20b1ec8ea09780f36be584b48e5be6d82c30fa8bddd79266574bd88b7f",
+      "size": 18446
+    },
+    {
+      "path": "skills/statechart/scripts/statechart.ts",
+      "sha256": "2195af100dc435c1c101ab038197d1e287c4bb98d7adbc739d144eac18e3e46b",
+      "size": 8868
+    },
+    {
+      "path": "skills/statechart/scripts/tsconfig.json",
+      "sha256": "b0d1b214717903907024d56aea3406a77582306747002eada9bdc90949c210f8",
+      "size": 236
+    },
+    {
+      "path": "skills/statechart/scripts/worker.ts",
+      "sha256": "48ad745ce338f37840f9c6968b350759dffbc1fbe9ba2b3f4d28ed7990d79306",
+      "size": 2125
+    },
+    {
+      "path": "skills/swarm/SKILL.md",
+      "sha256": "cfc85a0e17eac3a74932b2d79ff74f064d631fa4bbfd5dfe0aa5efa6441c9f78",
+      "size": 3491
+    },
+    {
+      "path": "skills/swarm/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/tdd/SKILL.md",
+      "sha256": "dc438d0d5e59482d88643eaffc2d85547a248aba2987c79ed74b3b2f280a2f11",
+      "size": 3185
+    },
+    {
+      "path": "skills/tdd/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/teach/SKILL.md",
+      "sha256": "5bbbfde13d0693cdd83e564f5ed347bf4d7c573d767a91c16719fbbc4208dc04",
+      "size": 5391
+    },
+    {
+      "path": "skills/teach/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/technical-writing/SKILL.md",
+      "sha256": "bda54240ebd2ac1dd43f47cdb14d412612ec52226cc804952484ff491125473d",
+      "size": 4507
+    },
+    {
+      "path": "skills/technical-writing/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/typescript-best-practices/SKILL.md",
+      "sha256": "3b895e480f067d9888ad1ebe6ec63e385dc39c463b6a6386dd7467fe92efffba",
+      "size": 2796
+    },
+    {
+      "path": "skills/typescript-best-practices/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/typescript-best-practices/references/patterns.md",
+      "sha256": "c294fe8143f0eff1188243f3eee8aa4d5009fd286557e9126dc660560f19d24f",
+      "size": 9615
+    },
+    {
+      "path": "skills/unslop/SKILL.md",
+      "sha256": "243edd01eeadaf9da57dea4eb4f31c02e5bcf6a1a04be8409d583c5dfc11aa34",
+      "size": 2420
+    },
+    {
+      "path": "skills/unslop/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    },
+    {
+      "path": "skills/why/SKILL.md",
+      "sha256": "e3186017c324366b0390a225fcccf9750a85bf13f4c5d7666f5de110e959f758",
+      "size": 560
+    },
+    {
+      "path": "skills/why/agents/openai.yaml",
+      "sha256": "e177186aef7262edd6a8791e636b6c18cf92cb2313648ed39cd38ade76328bc7",
+      "size": 145
+    }
+  ],
+  "compiled": {
+    "hash": "91b931da52d5528014ee004a2be47b6ba630463c1b34ce62c5fb7062fc16e5d6",
+    "count": 60,
+    "playbooks": 22,
+    "agents": 2
+  }
+}

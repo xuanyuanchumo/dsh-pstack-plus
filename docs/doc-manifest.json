@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.1.0",
-  "docVersion": "0.1.0",
+  "pluginVersion": "0.2.0",
+  "docVersion": "0.2.0",
   "updated": "2026-12-28",
   "upstream": {
     "repo": "https://github.com/backnotprop/pstack",
@@ -14,35 +14,335 @@
     "upperBound": null
   },
   "docs": [
-    { "id": "docs-index", "path": "README.md", "title": "文档中心", "status": "current", "version": "0.1.0", "derivedFrom": [] },
-    { "id": "research-upstream", "path": "01-研究/01-上游pstack资产与机制研究.md", "title": "上游 pstack 资产与机制研究", "status": "current", "version": "0.1.0", "derivedFrom": [] },
-    { "id": "research-host", "path": "01-研究/02-DSH宿主能力与兼容性研究.md", "title": "DSH 宿主能力与兼容性研究", "status": "current", "version": "0.1.0", "derivedFrom": [] },
-    { "id": "research-community", "path": "01-研究/03-社区移植对标与差距分析.md", "title": "社区移植对标与差距分析", "status": "current", "version": "0.1.0", "derivedFrom": [] },
-    { "id": "req-usecases", "path": "02-需求/04-用户场景与业务需求.md", "title": "用户场景与业务需求", "status": "current", "version": "0.1.0", "derivedFrom": ["research-upstream", "research-host", "research-community"] },
-    { "id": "req-spec", "path": "02-需求/05-功能与非功能需求规格.md", "title": "功能与非功能需求规格", "status": "current", "version": "0.1.0", "derivedFrom": ["req-usecases"] },
-    { "id": "req-scope", "path": "02-需求/06-边界约束与非目标.md", "title": "边界、约束与非目标", "status": "current", "version": "0.1.0", "derivedFrom": ["research-upstream", "req-usecases"] },
-    { "id": "req-trace", "path": "02-需求/07-需求追溯矩阵.md", "title": "需求追溯矩阵", "status": "current", "version": "0.1.0", "derivedFrom": ["req-usecases", "req-spec", "req-scope"] },
-    { "id": "model-domain", "path": "03-模型与算法/08-领域模型与业务闭环.md", "title": "领域模型与业务闭环", "status": "current", "version": "0.1.0", "derivedFrom": ["req-spec"] },
-    { "id": "model-algo", "path": "03-模型与算法/09-数学模型与算法设计.md", "title": "数学模型与算法设计", "status": "current", "version": "0.1.0", "derivedFrom": ["model-domain", "req-spec"] },
-    { "id": "model-data", "path": "03-模型与算法/10-数据结构与存储模型.md", "title": "数据结构与存储模型", "status": "current", "version": "0.1.0", "derivedFrom": ["model-domain", "model-algo"] },
-    { "id": "arch-overview", "path": "04-架构与设计/11-总体架构与模块边界.md", "title": "总体架构与模块边界", "status": "current", "version": "0.1.0", "derivedFrom": ["req-spec", "req-scope", "model-domain"] },
-    { "id": "design-host-adapter", "path": "04-架构与设计/12-详细设计-DSH适配与兼容性层.md", "title": "详细设计：DSH 适配与兼容性层", "status": "current", "version": "0.1.0", "derivedFrom": ["arch-overview", "research-host"] },
-    { "id": "design-skills", "path": "04-架构与设计/13-详细设计-技能库与适配编译管线.md", "title": "详细设计：技能库与适配编译管线", "status": "current", "version": "0.1.0", "derivedFrom": ["arch-overview", "research-upstream", "model-algo"] },
-    { "id": "design-roles", "path": "04-架构与设计/14-详细设计-角色路由与委派编排.md", "title": "详细设计：角色路由与委派编排", "status": "current", "version": "0.1.0", "derivedFrom": ["arch-overview", "model-algo", "model-data"] },
-    { "id": "design-scripts", "path": "04-架构与设计/15-详细设计-脚本运行器与Doctor.md", "title": "详细设计：脚本运行器与 Doctor", "status": "current", "version": "0.1.0", "derivedFrom": ["arch-overview", "model-algo"] },
-    { "id": "design-ui", "path": "04-架构与设计/16-详细设计-客户端UI与交互.md", "title": "详细设计：客户端 UI 与交互", "status": "current", "version": "0.1.0", "derivedFrom": ["arch-overview", "req-spec", "design-roles"] },
-    { "id": "design-security", "path": "04-架构与设计/17-详细设计-安全威胁模型与隐私.md", "title": "详细设计：安全威胁模型与隐私", "status": "current", "version": "0.1.0", "derivedFrom": ["arch-overview", "design-host-adapter", "design-scripts", "design-ui"] },
-    { "id": "design-perf-obs", "path": "04-架构与设计/18-详细设计-性能预算与日志观测.md", "title": "详细设计：性能预算与日志观测", "status": "current", "version": "0.1.0", "derivedFrom": ["arch-overview", "design-host-adapter", "design-ui"] },
-    { "id": "design-lifecycle", "path": "04-架构与设计/19-详细设计-生命周期热更新与错误恢复.md", "title": "详细设计：生命周期、热更新与错误恢复", "status": "current", "version": "0.1.0", "derivedFrom": ["arch-overview", "design-host-adapter", "model-data"] },
-    { "id": "test-plan", "path": "05-验证与交付/20-测试策略与验收门禁.md", "title": "测试策略与验收门禁", "status": "current", "version": "0.1.0", "derivedFrom": ["req-spec", "req-trace", "arch-overview", "model-algo"] },
-    { "id": "release-guide", "path": "05-验证与交付/21-发布兼容与分支规范.md", "title": "发布兼容与分支规范", "status": "current", "version": "0.1.0", "derivedFrom": ["req-spec", "arch-overview", "test-plan"] },
-    { "id": "roadmap", "path": "05-验证与交付/22-实施路线图与风险登记.md", "title": "实施路线图与风险登记", "status": "current", "version": "0.1.0", "derivedFrom": ["req-spec", "arch-overview", "test-plan", "release-guide"] },
-    { "id": "adr-001", "path": "06-决策/ADR-001-包名工具名与共装策略.md", "title": "ADR-001 包名、工具名与共装策略", "status": "current", "version": "0.1.0", "derivedFrom": ["req-scope"] },
-    { "id": "adr-002", "path": "06-决策/ADR-002-无宿主上界与能力探测策略.md", "title": "ADR-002 无宿主上界与能力探测策略", "status": "current", "version": "0.1.0", "derivedFrom": ["research-host", "req-scope"] },
-    { "id": "adr-003", "path": "06-决策/ADR-003-技能构建期适配编译.md", "title": "ADR-003 技能构建期适配编译", "status": "current", "version": "0.1.0", "derivedFrom": ["research-upstream", "design-skills"] },
-    { "id": "adr-004", "path": "06-决策/ADR-004-角色路由而非Cursor模型slug.md", "title": "ADR-004 角色路由而非 Cursor 模型 slug", "status": "current", "version": "0.1.0", "derivedFrom": ["research-upstream", "research-host", "model-algo"] },
-    { "id": "adr-005", "path": "06-决策/ADR-005-JSON配置与可选侧车存储.md", "title": "ADR-005 JSON 配置与可选侧车存储", "status": "current", "version": "0.1.0", "derivedFrom": ["model-data", "design-lifecycle"] },
-    { "id": "adr-006", "path": "06-决策/ADR-006-白名单脚本运行器与无PATH策略.md", "title": "ADR-006 白名单脚本运行器与无 PATH 策略", "status": "current", "version": "0.1.0", "derivedFrom": ["design-scripts", "design-security"] },
-    { "id": "adr-007", "path": "06-决策/ADR-007-单文件行数边界与分层门禁.md", "title": "ADR-007 单文件行数边界与分层门禁", "status": "current", "version": "0.1.0", "derivedFrom": ["arch-overview"] }
+    {
+      "id": "docs-index",
+      "path": "README.md",
+      "title": "文档中心",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": []
+    },
+    {
+      "id": "research-upstream",
+      "path": "01-研究/01-上游pstack资产与机制研究.md",
+      "title": "上游 pstack 资产与机制研究",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": []
+    },
+    {
+      "id": "research-host",
+      "path": "01-研究/02-DSH宿主能力与兼容性研究.md",
+      "title": "DSH 宿主能力与兼容性研究",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": []
+    },
+    {
+      "id": "research-community",
+      "path": "01-研究/03-社区移植对标与差距分析.md",
+      "title": "社区移植对标与差距分析",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": []
+    },
+    {
+      "id": "req-usecases",
+      "path": "02-需求/04-用户场景与业务需求.md",
+      "title": "用户场景与业务需求",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "research-upstream",
+        "research-host",
+        "research-community"
+      ]
+    },
+    {
+      "id": "req-spec",
+      "path": "02-需求/05-功能与非功能需求规格.md",
+      "title": "功能与非功能需求规格",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req-usecases"
+      ]
+    },
+    {
+      "id": "req-scope",
+      "path": "02-需求/06-边界约束与非目标.md",
+      "title": "边界、约束与非目标",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "research-upstream",
+        "req-usecases"
+      ]
+    },
+    {
+      "id": "req-trace",
+      "path": "02-需求/07-需求追溯矩阵.md",
+      "title": "需求追溯矩阵",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req-usecases",
+        "req-spec",
+        "req-scope"
+      ]
+    },
+    {
+      "id": "model-domain",
+      "path": "03-模型与算法/08-领域模型与业务闭环.md",
+      "title": "领域模型与业务闭环",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req-spec"
+      ]
+    },
+    {
+      "id": "model-algo",
+      "path": "03-模型与算法/09-数学模型与算法设计.md",
+      "title": "数学模型与算法设计",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "model-domain",
+        "req-spec"
+      ]
+    },
+    {
+      "id": "model-data",
+      "path": "03-模型与算法/10-数据结构与存储模型.md",
+      "title": "数据结构与存储模型",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "model-domain",
+        "model-algo"
+      ]
+    },
+    {
+      "id": "arch-overview",
+      "path": "04-架构与设计/11-总体架构与模块边界.md",
+      "title": "总体架构与模块边界",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req-spec",
+        "req-scope",
+        "model-domain"
+      ]
+    },
+    {
+      "id": "design-host-adapter",
+      "path": "04-架构与设计/12-详细设计-DSH适配与兼容性层.md",
+      "title": "详细设计：DSH 适配与兼容性层",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "arch-overview",
+        "research-host"
+      ]
+    },
+    {
+      "id": "design-skills",
+      "path": "04-架构与设计/13-详细设计-技能库与适配编译管线.md",
+      "title": "详细设计：技能库与适配编译管线",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "arch-overview",
+        "research-upstream",
+        "model-algo"
+      ]
+    },
+    {
+      "id": "design-roles",
+      "path": "04-架构与设计/14-详细设计-角色路由与委派编排.md",
+      "title": "详细设计：角色路由与委派编排",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "arch-overview",
+        "model-algo",
+        "model-data"
+      ]
+    },
+    {
+      "id": "design-scripts",
+      "path": "04-架构与设计/15-详细设计-脚本运行器与Doctor.md",
+      "title": "详细设计：脚本运行器与 Doctor",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "arch-overview",
+        "model-algo"
+      ]
+    },
+    {
+      "id": "design-ui",
+      "path": "04-架构与设计/16-详细设计-客户端UI与交互.md",
+      "title": "详细设计：客户端 UI 与交互",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "arch-overview",
+        "req-spec",
+        "design-roles"
+      ]
+    },
+    {
+      "id": "design-security",
+      "path": "04-架构与设计/17-详细设计-安全威胁模型与隐私.md",
+      "title": "详细设计：安全威胁模型与隐私",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "arch-overview",
+        "design-host-adapter",
+        "design-scripts",
+        "design-ui"
+      ]
+    },
+    {
+      "id": "design-perf-obs",
+      "path": "04-架构与设计/18-详细设计-性能预算与日志观测.md",
+      "title": "详细设计：性能预算与日志观测",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "arch-overview",
+        "design-host-adapter",
+        "design-ui"
+      ]
+    },
+    {
+      "id": "design-lifecycle",
+      "path": "04-架构与设计/19-详细设计-生命周期热更新与错误恢复.md",
+      "title": "详细设计：生命周期、热更新与错误恢复",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "arch-overview",
+        "design-host-adapter",
+        "model-data"
+      ]
+    },
+    {
+      "id": "test-plan",
+      "path": "05-验证与交付/20-测试策略与验收门禁.md",
+      "title": "测试策略与验收门禁",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req-spec",
+        "req-trace",
+        "arch-overview",
+        "model-algo"
+      ]
+    },
+    {
+      "id": "release-guide",
+      "path": "05-验证与交付/21-发布兼容与分支规范.md",
+      "title": "发布兼容与分支规范",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req-spec",
+        "arch-overview",
+        "test-plan"
+      ]
+    },
+    {
+      "id": "roadmap",
+      "path": "05-验证与交付/22-实施路线图与风险登记.md",
+      "title": "实施路线图与风险登记",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req-spec",
+        "arch-overview",
+        "test-plan",
+        "release-guide"
+      ]
+    },
+    {
+      "id": "adr-001",
+      "path": "06-决策/ADR-001-包名工具名与共装策略.md",
+      "title": "ADR-001 包名、工具名与共装策略",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req-scope"
+      ]
+    },
+    {
+      "id": "adr-002",
+      "path": "06-决策/ADR-002-无宿主上界与能力探测策略.md",
+      "title": "ADR-002 无宿主上界与能力探测策略",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "research-host",
+        "req-scope"
+      ]
+    },
+    {
+      "id": "adr-003",
+      "path": "06-决策/ADR-003-技能构建期适配编译.md",
+      "title": "ADR-003 技能构建期适配编译",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "research-upstream",
+        "design-skills"
+      ]
+    },
+    {
+      "id": "adr-004",
+      "path": "06-决策/ADR-004-角色路由而非Cursor模型slug.md",
+      "title": "ADR-004 角色路由而非 Cursor 模型 slug",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "research-upstream",
+        "research-host",
+        "model-algo"
+      ]
+    },
+    {
+      "id": "adr-005",
+      "path": "06-决策/ADR-005-JSON配置与可选侧车存储.md",
+      "title": "ADR-005 JSON 配置与可选侧车存储",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "model-data",
+        "design-lifecycle"
+      ]
+    },
+    {
+      "id": "adr-006",
+      "path": "06-决策/ADR-006-白名单脚本运行器与无PATH策略.md",
+      "title": "ADR-006 白名单脚本运行器与无 PATH 策略",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "design-scripts",
+        "design-security"
+      ]
+    },
+    {
+      "id": "adr-007",
+      "path": "06-决策/ADR-007-单文件行数边界与分层门禁.md",
+      "title": "ADR-007 单文件行数边界与分层门禁",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "arch-overview"
+      ]
+    }
   ]
 }

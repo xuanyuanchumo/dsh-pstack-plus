@@ -1,0 +1,45 @@
+/** 客户端入口：注册左侧边栏入口与主面板；CSS 由构建脚本注入宿主 ModuleLoader stylesheets（随热更新替换）。 */
+import { PanelApp, SidebarIcon } from './App'
+import { detectLocale } from './i18n'
+
+export const PANEL_ID = 'pstack-plus'
+
+export function createClient(React: typeof import('react')): { inject: string[]; apply(ctx: unknown): () => void } {
+  void React
+  return {
+    inject: ['slots'],
+    apply(ctx: unknown): () => void {
+      const disposers: Array<() => void> = []
+      const c = ctx as { slots?: { register?: (options: Record<string, unknown>, component: unknown) => unknown; inject?: (name: string, fn: () => void) => unknown } }
+      const slots = c?.slots
+      if (!slots || typeof slots.register !== 'function') return () => {}
+      const registerWith = (slotName: string, build: () => [Record<string, unknown>, unknown]): void => {
+        const doRegister = (): void => {
+          try {
+            const [options, Component] = build()
+            const off = slots.register!(options, Component)
+            if (typeof off === 'function') disposers.push(off as () => void)
+          } catch (e) { console.warn(`[pstack-plus] register slot ${slotName} failed`, e) }
+        }
+        try {
+          const injected = typeof slots.inject === 'function' ? slots.inject(slotName, doRegister) : doRegister()
+          if (typeof injected === 'function') disposers.push(injected as () => void)
+        } catch (e) { console.warn(`[pstack-plus] inject slot ${slotName} failed`, e) }
+      }
+      registerWith('sidebar.panellist', () => [
+        { name: 'sidebar.panellist', id: PANEL_ID, label: () => (detectLocale() === 'en' ? 'pstack+' : 'pstack+'), order: 63 },
+        SidebarIcon,
+      ])
+      registerWith('main', () => [
+        { name: 'main', key: PANEL_ID },
+        PanelApp,
+      ])
+      return () => {
+        for (let i = disposers.length - 1; i >= 0; i -= 1) {
+          try { disposers[i]() } catch { /* 单个清理失败不影响其余 */ }
+        }
+        disposers.length = 0
+      }
+    },
+  }
+}

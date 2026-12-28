@@ -2,7 +2,7 @@
 title: 详细设计：DSH 适配与兼容性层
 doc_id: design-host-adapter
 status: current
-version: 0.1.0
+version: 0.2.0
 updated: 2026-12-28
 owner: pstack-plus-architecture
 source_of_truth:
@@ -15,27 +15,24 @@ derived_from:
 
 # 详细设计：DSH 适配与兼容性层
 
-> 责任：把“宿主可能的差异”全部关进 `src/host/compat/**` + `src/host/adapters/**`。业务层（`app`/`domain`）只看到端口接口与稳定结果；宿主 0.3.0-rc.5 实机可用，0.4.0-alpha.1 及以后通过能力探测与对象形式事件兼容，**不设上界**（ADR-002）。
+> 责任：把“宿主可能的差异”全部关进 `src/host/**` 适配模块。业务层（`app`/`domain`）只看到端口接口与稳定结果；宿主 0.3.0-rc.5 实机可用，0.4.0-alpha.1 及以后通过能力探测与对象形式事件兼容，**不设上界**（ADR-002）。
+>
+> **0.2.0 实现状态（与原始基线的主要偏差）**：① 仅保留 `src/host/compat/probe.ts` 这一 compat 文件，宿主调用按服务拆分到 `src/host/adapters/*`、`tools/*`、`commands/*`、`skills/provider.ts`、`workflow/reminder-hook.ts`、`api/{guard,mount}.ts`；② 客户端数据通道实际使用宿主 `webServer.register({kind:'prefix', path:'/api/pstack-plus', auth:'anonymous', handler})` 挂载的本地回环 HTTP API，不使用 Typert Remote（安全守卫见 §6 与 17 文档 T-14）；③ 工作流侧车使用文件存储，未接 `storageDomain`；④ 能力探测实际为 12 项服务布尔 + 宿主版本 + 外部工具，C-02（restrict）/C-09/C-14/C-17/C-18 尚未启用；⑤ `apply` 同步阶段做版本/配置探测与装配（含读取 `app.asar` 探测版本），异步初始化在 `ready` Promise 中。
 
 ## 1. 适配层结构
 
 ```
 src/host/compat/
-├── probe.ts            # 能力探测 C-01..C-18；纯 typeof/存在性读取；≤5ms；结果冻结
-├── types.ts            # CapabilityMatrix、HostVersion、各 Port 接口的宿主侧类型（宽松结构）
-├── events.ts           # onCompat(ctx, name, fn)：对象形式第三参（{prepend}|省略），返回 disposer
-├── ports.ts            # 把 ctx + 能力矩阵组装成 app/ports 定义的对象
-├── skills.ts           # 技能注册面（provider/register）+ resourceBase 规范化
-├── subagent.ts         # startActivation 选项构造、capabilities 读取、capacityOf、interrupt
-├── preset.ts           # agentPresets.register 及本地化降级
-├── prompt.ts           # 会话级提示注入端口（多实现按探测选择）
-├── storage.ts          # storageDomain 领域句柄 + 文件回退选择
-├── remote.ts           # Typert 服务基类与 @Remote 注册差异封装
-├── commands.ts         # 用户命令注册
-├── tools.ts            # 工具注册 + 输出 helper + restrict 封装
-├── jobs.ts             # ctx.jobs 适配（可用时）
-├── sandbox.ts          # 只读预设的 sandbox 接口封装（可用时）
-└── llm.ts              # 模型目录读取与形状规范化
+├── probe.ts                 # 宿主版本（含 Electron asar 回退）、12 项服务能力与外部工具探测；失败安全
+├── adapters/types.ts        # 宿主服务宽松结构类型（HostToolService/WebServer/Skills/Subagent/SystemPrompt/Llm 等）
+├── adapters/{clock,node-files,process,prompt,llm,subagent}.ts  # 端口实现
+├── index.ts                 # Cordis apply：装配服务、事件/提示/工具/命令/技能/Web API 挂载与 disposer
+├── effect.ts / exec-utils.ts # ctx.effect 统一 disposer 与容错服务读取
+├── api/guard.ts / api/mount.ts # 本地回环 HTTP API 安全守卫与 webServer 挂载
+├── tools/*.ts               # 7 个工具壳（delegate/roles/script/shared/index）
+├── commands/index.ts        # 4 个斜杠命令
+├── skills/provider.ts       # 60 技能 provider 与资源读取
+└── workflow/reminder-hook.ts # pre-step、session/event 与 systemPrompt.context 适配
 ```
 
 **硬规则**：
@@ -70,6 +67,8 @@ src/host/compat/
 | **C-18** | 只读沙箱策略 | `ctx.sandboxPolicy` 的只读设置接口（M0 定签名） | 缺失 → `pstack-readonly` 仍禁用写类工具（若宿主工具限制可用），但标注“无沙箱强约束” | FR-DELEGATE-03 |
 
 **必需 vs 可选**：仅 C-01 为硬必需；其余全部有降级路径。任何探测异常都被 `try/catch` 吞掉并记 `{available:false, reason}`，绝不在 `apply` 抛错。
+
+**0.2.0 实测探测范围**：`src/host/compat/probe.ts` 实际输出 `tools / commands / skills / systemPrompt / llm / subagents / forkProvider / spawnProvider / subagentProvider / agentPresets / webServer`（ready 后再加 `personaPrompts`），共 12 项；版本探测支持 `ctx.hostVersion` / 环境变量 / Electron `app.asar`（raw 解析失败时回退虚拟路径 `readFileSync(asar/package.json)`）/ CLI `@deepseek-ai/dsh` 包版本。C-02（`tools.restrict`）、C-09（`storageDomain`）、C-14（`ctx.jobs`）、C-17（Config 表单）、C-18（`sandboxPolicy`）在 0.2.0 中未启用，对应功能按下文的实际降级方式运行。
 
 **M0 探针输出**：`scripts/host-probe.mjs`（开发期）在真实宿主 profile 启动后调用 `pstack_status(verbose)` 或独立探针插件，导出：宿主版本、C-01..C-18 结果、`subagent.startActivation`/`agentOptions` 类型形状、事件名清单、`slots` 名称可用性、`remote` 注册签名。结论回写本节与 02 研究文档的“待 M0”清单。
 
@@ -124,21 +123,23 @@ spawn(input):
 
 无任何机制 → 模式开关仍持久化，但 `pstack_status` 标 `promptInjection: unsupported`。注入文本恒 ≤ 1200 字符（09 §9），注册/注销都经 disposer；压缩后是否退役由宿主提示重建语义决定（M0 验证），适配层在每次 pre-step 都按当前状态决定是否重新要求注入，不依赖一次性副作用。
 
-## 6. 客户端桥接边界（`host/compat/remote.ts` + `client/`）
+**0.2.0 实际实现**：采用宿主 `systemPrompt.context({name:'pstack-plus:workflow', order:850, interpolate:false, required:true, text})` 同步贡献，`text(context)` 读取会话 id 后调用 `WorkflowService.renderContext(sid)`；`agent/pre-step` 先执行下游 `next()` 决策，再按 `payload.agent` 推导 sessionId/turn/step 与最近一次成功压缩后的 usage（`session.snapshotEvents()`/`ownEvents()` + `requestContext().contextWindow`）推进检查点；`session/event` 的 `compaction/end`（无 error）调用 `onCompact(sid)` 重置周期。提示段注册经 `ctx.effect` 托管。
 
-- host 侧：`TypertRemoteService` 子类（`src/host/remote/service.ts`）暴露 `pstackPlus` 命名空间方法（见 10 §7）；方法体只做 wire 守卫 + 调 app 服务 + 统一错误转换，不写业务逻辑。
-- client 侧：`src/client/index.tsx` 的 `apply(ctx)` 做 4 件事：`ctx.remote.$mount(pstackClientRemote)`、`ctx.locale.register(...)`、`ctx.slots.inject(...)` 注册组件、可选 `ctx.shortcuts` 注册。全部返回 disposer 或交给 `ctx.effect`。
-- **无 client 能力**（C-12/C-13 缺失）：host 侧仍完整工作；工具/命令/手动编辑 JSON 是降级操作面。
-- 客户端不读取全局 `window` 状态、不操作宿主 DOM、不引入外部 CSS 文件；样式由 `meta.stylesheets` 以字符串注入，全部类名/变量前缀 `psp-`。
+## 6. 客户端桥接边界（`host/api/*` + `client/`）
 
-## 7. 错误与降级路径汇总
+- **host 侧**：`src/host/api/mount.ts` 通过宿主 `webServer.register({ kind: 'prefix', path: '/api/pstack-plus', auth: 'anonymous', handler })` 挂载本地路由（经 `ctx.effect` 托管），`guard.ts` 依次校验：回环对端地址 → Host 头仅允许 `localhost`/`127.x`/`::1`（防 DNS rebinding）→ `Sec-Fetch-Site` 仅 `same-origin|none`、`Origin` 必须同源或 `dsh-app://app` → 仅允许 GET/POST/PUT → 低于宿主下界时拒绝一切非 GET（403 `PSTACK_HOST_UNSUPPORTED`）→ 令牌桶限流（capacity 40，refill 20/s，429 + Retry-After）→ 写请求要求 `Content-Type: application/json` 与 `x-pstack-api: 1` 自定义头 → 请求体 ≤ 64 KiB（超限 413 + Connection: close）→ 转发 `PstackApi.handle`。所有响应附 `nosniff`、`no-referrer`、`X-Frame-Options: DENY`、`CORP: same-origin`、`CSP default-src 'none'; frame-ancestors 'none'`、`Cache-Control: no-store` 与统一错误信封。
+- **client 侧**：`src/client/index.tsx` 的 `apply(ctx)` 注入 `slots` 服务，注册 `sidebar.panellist`（入口图标）与 `main`（`PanelApp` 四标签面板），每个注册返回的 disposer 收集到统一清理函数；面板通过 `src/client/api.ts` 相对当前页面路径调用 `/api/pstack-plus/*`（写请求携带 `x-pstack-api: 1` 与 JSON 头），不读取/保存 token，不直接访问宿主内部对象。
+- **无 client/webServer 能力**：host 侧仍完整工作；工具、4 个 `/pstack-*` 命令与手动编辑 JSON 是降级操作面；`mountWebApi` 返回空 disposer 并记录诊断。
+- 客户端不读取全局 `window` 状态、不操作宿主 DOM、不引入外部 CSS 文件；样式由构建脚本以字符串注入宿主 ModuleLoader 的 stylesheet 元数据，全部类名/变量前缀 `psp-`。
+
 
 | 宿主故障 | 适配层行为 | 用户可见结果 |
 | --- | --- | --- |
 | `tools.register` 缺失 | 根插件启动失败并记录 | 诊断输出 `PSTACK_HOST_UNSUPPORTED`（宿主版本与缺失面） |
 | `startActivation` 抛策略/容量错 | 映射到稳定码；不重试策略错误 | 对应 `PSTACK_MODEL_POLICY_DENIED` / `PSTACK_DELEGATE_CAPACITY` + 建议 |
 | `storageDomain` 打不开（版本/后端） | `StoragePort=null` → 文件回退 | 诊断显示 `storage: file-fallback` |
-| Remote 注册抛错 | 禁用远程服务，注册命令/工具兜底 | UI 不可用但 `/pstack-*` 与工具仍可用 |
+| Web API 挂载失败/无 `webServer` | 记录 `web.mount_failed`，不注册路由 | 面板数据接口不可用（404），`/pstack-*` 与工具仍可用 |
+| 宿主版本低于下界 | 不拒绝加载，进入只读模式 | 面板与 doctor 可读，写 API 返回 403 并提示升级 |
 | 客户端插槽名缺失 | 跳过该插槽，记录诊断 | 页面/选择器按可用性显示 |
 | 事件名不存在 | 退化到可用的会话事件或显式状态命令 | 检查点提醒可能延迟到下次查询，诊断明确标注 |
 
@@ -146,5 +147,5 @@ spawn(input):
 
 - 契约测试（TC-HOST-01）：18 项能力逐项缺失/存在组合（至少单缺 + 全缺 + 全有）驱动装配，断言只影响对应功能、无异常泄漏。
 - 版本范围（TC-HOST-02）：`check-install.mjs` 验证 `engines.dsh` 与未来稳定版；M0 记录 `0.4.0-alpha.1` 形状差异夹具。
-- 真机（TC-NFR-COMPAT-01）：`host:smoke.mjs` 安装到临时 profile/真实桌面 profile（只读验证），断言单挂载层、无重复注册、工具调用可用、Remote 可读。
+- 真机（TC-NFR-COMPAT-01）：`host:smoke.mjs` 安装到临时 profile/真实桌面 profile（只读验证），断言单挂载层、无重复注册、工具注册 7 项、技能 60 项、真实 `/api/pstack-plus/*` 与同源守卫、宿主登录后客户端 bundle 可加载、日志无初始化失败（当前不含真实模型工具调用，见 20 §2.6）。
 - 探针脚本（M0 交付）：`scripts/host-probe.mjs`（导出宿主面 JSON）与 `scripts/host-smoke.mjs`（真机断言）；输出脱敏后写入测试产物供后续回归对比。

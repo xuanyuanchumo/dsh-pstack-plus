@@ -1,0 +1,141 @@
+{
+  "transformVersion": 1,
+  "banner": {
+    "skill": "poteto-mode",
+    "text": "## DSH 运行时（由 dsh-pstack-plus 构建期注入）\n\n- 本技能在 DeepSeek Harness (DSH) 上运行：技能通过 `/name` 或技能选择器加载；本文件及兄弟文件的相对路径由技能的 resourceBase 目录解析。\n- 子代理：上游所说的 `Task` 一律使用 `pstack_subagent` 工具，参数 `prompt`（必填）、`agent_preset`（`general` | `poteto-agent` | `comment-sicko` | `pstack-readonly`）、可选 `role` 或显式 `provider`/`model`/`reasoning_effort`，以及 `name`/`label`/`timeout_ms`。启动子代理的首行提示词写明 `Read {{SKILL_DIR:poteto-mode}}/worker.md before anything else.`。\n- 模型路由：角色到模型的选择由 `pstack_roles` 读取、`pstack_setup` 写入（`$DSH_HOME/pstack-plus/models.json`），默认全部 `inherit-parent`（跟随父会话模型）；可用 `pstack_models` 查看可用提供方与模型。不要写 Cursor slug 或 `models.mdc` 规则文件。\n- 脚本：上游所说的 `watch-pr` / `worktree-audit` / `statechart` 等脚本一律通过 `pstack_script` 调用（白名单、无 shell 注入、输出写入 scratch）；工具链缺失时先运行 `pstack_script(action=\"doctor\")` 或 `/pstack-doctor`。\n- 工作流模式：`/pstack-mode on|off|status` 可开启会话级检查点提醒；`pstack_status` 查看能力矩阵、技能健康度与最近错误。\n"
+  },
+  "rules": [
+    {
+      "id": "R-01",
+      "description": "Task 子代理调用改为 pstack_subagent",
+      "replacements": [
+        { "pattern": "`Task`", "flags": "g", "replace": "`pstack_subagent`" },
+        { "pattern": "\\bTask subagent\\b", "flags": "g", "replace": "pstack_subagent 子代理" },
+        { "pattern": "\\bTask\\s+tool\\b", "flags": "g", "replace": "pstack_subagent 工具" }
+      ]
+    },
+    {
+      "id": "R-02",
+      "description": "Cursor subagent_type 字段改为 agent_preset",
+      "replacements": [
+        { "pattern": "subagent_type", "flags": "g", "replace": "agent_preset" },
+        { "pattern": "run_in_background", "flags": "g", "replace": "background" },
+        { "pattern": "\"general-purpose\"", "flags": "g", "replace": "\"general\"" },
+        { "pattern": "\\bgeneralPurpose\\b", "flags": "g", "replace": "general" }
+      ]
+    },
+    {
+      "id": "R-03",
+      "description": "移除 Cursor 云端子代理参数",
+      "replacements": [
+        { "pattern": "environment\\s*:\\s*\"?cloud\"?", "flags": "g", "replace": "run_mode: \"local\"（在本地会话/工作树运行）" },
+        { "pattern": "`environment`\\s*参数[^\\n。]*", "flags": "g", "replace": "本地运行说明（DSH 无云端子代理环境）" }
+      ]
+    },
+    {
+      "id": "R-04",
+      "description": "Cursor/Claude/Agents 模型规则文件改为 DSH 角色配置",
+      "replacements": [
+        { "pattern": "~?/?\\.cursor/rules/pstack-models\\.mdc", "flags": "g", "replace": "$DSH_HOME/pstack-plus/models.json（由 pstack_roles / pstack_setup 管理）" },
+        { "pattern": "~?/?\\.claude/rules/pstack-models\\.md", "flags": "g", "replace": "$DSH_HOME/pstack-plus/models.json（由 pstack_roles / pstack_setup 管理）" },
+        { "pattern": "~?/?\\.agents/pstack-models\\.md", "flags": "g", "replace": "$DSH_HOME/pstack-plus/models.json（由 pstack_roles / pstack_setup 管理）" },
+        { "pattern": "pstack-models\\.mdc", "flags": "g", "replace": "models.json" },
+        { "pattern": "pstack-models\\.md", "flags": "g", "replace": "models.json" }
+      ]
+    },
+    {
+      "id": "R-05",
+      "description": "Cursor 模型 slug 改为角色继承语义",
+      "replacements": [
+        { "pattern": "\\bclaude-(?:opus|fable|sonnet|haiku)-[a-z0-9][a-z0-9.-]*", "flags": "g", "replace": "inherit-parent" },
+        { "pattern": "\\bgemini-[a-z0-9][a-z0-9.-]*", "flags": "g", "replace": "inherit-parent" },
+        { "pattern": "\\bgrok-[a-z0-9][a-z0-9.-]*", "flags": "g", "replace": "inherit-parent" }
+      ]
+    },
+    {
+      "id": "R-06",
+      "description": "Cursor 结构化提问工具改为编号选项提问",
+      "replacements": [
+        { "pattern": "AskQuestion|AskUserQuestion", "flags": "g", "replace": "编号选项提问（宿主提供提问工具时优先使用）" }
+      ]
+    },
+    {
+      "id": "R-07",
+      "description": "Cursor 技能/插件目录改为 DSH 技能说明",
+      "replacements": [
+        { "pattern": "~?/?\\.cursor/plugins/?[^\\s`\\n]*", "flags": "g", "replace": "dsh-pstack-plus 技能目录（skills/dist）" },
+        { "pattern": "~?/?\\.cursor/skills|~?/?\\.claude/skills|~?/?\\.pi/skills", "flags": "g", "replace": "DSH 技能目录（由宿主技能注册表管理）" },
+        { "pattern": "\\.cursor/", "flags": "g", "replace": "DSH " },
+        { "pattern": "\\.cursor\\b", "flags": "g", "replace": "DSH" }
+      ]
+    },
+    {
+      "id": "R-08",
+      "description": "cursor-team-kit 插件段落改为宿主可用替代路径",
+      "replacements": [
+        { "pattern": "cursor-team-kit", "flags": "g", "replace": "宿主内置能力（无对应插件时手动执行）" },
+        { "pattern": "/deslop", "flags": "g", "replace": "重读 diff 自删 slop" },
+        { "pattern": "\\bcontrol-ui\\b", "flags": "g", "replace": "宿主 UI 自动化能力" },
+        { "pattern": "\\bcontrol-cli\\b", "flags": "g", "replace": "宿主 CLI 自动化能力" }
+      ]
+    },
+    {
+      "id": "R-09",
+      "description": "脚本调用统一改为 pstack_script",
+      "replacements": [
+        { "pattern": "[^\\s`\"']*scripts/watch-pr", "flags": "g", "replace": "pstack_script {id:\"watch-pr\"}" },
+        { "pattern": "[^\\s`\"']*worktree-audit\\.sh", "flags": "g", "replace": "pstack_script {id:\"worktree-audit\"}" },
+        { "pattern": "[^\\s`\"']*show-me-your-work/scripts/log\\.sh", "flags": "g", "replace": "pstack_script {id:\"decision-log\"}" },
+        { "pattern": "[^\\s`\"']*scripts/log\\.sh", "flags": "g", "replace": "pstack_script {id:\"decision-log\"}" }
+      ]
+    },
+    {
+      "id": "R-10",
+      "description": "statechart 脚本调用改为 pstack_script",
+      "replacements": [
+        { "pattern": "[^\\s`\"']*statechart/scripts/[a-z0-9./-]+\\.ts", "flags": "g", "replace": "pstack_script {id:\"statechart-tla\" 或 \"statechart-lean\"}（--out 由运行器强制指向 scratch）" }
+      ]
+    },
+    {
+      "id": "R-11",
+      "description": "poteto-mode worker.md 路径使用运行时占位符",
+      "replacements": [
+        { "pattern": "Read <path>/worker\\.md", "flags": "g", "replace": "Read {{SKILL_DIR:poteto-mode}}/worker.md" },
+        { "pattern": "<path>/worker\\.md", "flags": "g", "replace": "{{SKILL_DIR:poteto-mode}}/worker.md" }
+      ]
+    },
+    {
+      "id": "R-12",
+      "description": "外部评审机器人品牌中性化",
+      "replacements": [
+        { "pattern": "Bugbot", "flags": "g", "replace": "外部评审机器人" }
+      ]
+    },
+    {
+      "id": "R-13",
+      "description": "/loop 轮询改为 sleep + 宿主后台",
+      "replacements": [
+        { "pattern": "/loop\\b", "flags": "g", "replace": "sleep 轮询检查（宿主后台/定时能力可用时优先）" }
+      ]
+    },
+    {
+      "id": "R-14",
+      "description": "create-skill 改为 Agent Skills 创作流程",
+      "replacements": [
+        { "pattern": "\\bcreate-skill\\b", "flags": "g", "replace": "技能创作流程（Agent Skills 规范）" }
+      ]
+    },
+    {
+      "id": "R-15",
+      "description": "用户绝对路径改为波浪线路径",
+      "replacements": [
+        { "pattern": "/Users/[A-Za-z0-9._-]+/", "flags": "g", "replace": "~/" }
+      ]
+    },
+    {
+      "id": "R-16",
+      "description": "poteto-mode 顶部注入 DSH 运行时前缀（由 banner 字段执行）",
+      "replacements": []
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "manifestVersion": "0.15",
+  "id": "dsh-pstack-plus",
+  "name": "dsh-pstack-plus",
+  "version": "0.2.0",
+  "license": "MIT",
+  "facets": {
+    "host": {
+      "entry": "dist/host/index.js",
+      "apiVersion": "v1alpha1"
+    },
+    "client": {
+      "entry": "dist/client.js",
+      "platforms": ["web"]
+    }
+  },
+  "requires": {
+    "contracts": [
+      { "apiVersion": "tools.dsh/v1alpha1", "kind": "Tool" }
+    ]
+  },
+  "permissions": [
+    {
+      "name": "pstack-plus.fs.read",
+      "scope": "filesystem-read",
+      "reason": "只读包内 skills/dist 技能资源、$DSH_HOME/pstack-plus 数据目录与会话工作区输入文件（realpath 越界校验）；不读凭据/密钥。"
+    },
+    {
+      "name": "pstack-plus.data.write",
+      "scope": "plugin-data-write",
+      "reason": "仅在 $DSH_HOME/pstack-plus/** 写入角色模型配置（原子写+锁+CAS+备份）、会话侧车、脱敏日志/指标/审计与脚本 scratch；可经维护接口清理 7 天前 scratch。"
+    },
+    {
+      "name": "pstack-plus.fs.write",
+      "scope": "filesystem-write",
+      "reason": "受限写入：仅数据目录内备份/隔离区与脚本 scratch 目录（含 decision-log TSV）；不修改宿主 profile 配置与用户仓库。"
+    },
+    {
+      "name": "pstack-plus.web.routes",
+      "scope": "network-local",
+      "reason": "在宿主 webServer 挂载本地面板数据接口 /api/pstack-plus/*；回环地址+Host 白名单+同源校验+令牌桶限流，变更请求要求 application/json 与 x-pstack-api:1；ui.enabled=false 时停用。"
+    }
+  ],
+  "contributes": {
+    "x-display": [
+      {
+        "title": "pstack+（DSH 原生版）",
+        "description": "pstack 的 DSH 原生插件化：角色化子代理路由与预算、poteto 工作流模式、上游技能库（60 技能/22 playbook）、白名单脚本运行器、统一诊断与现代化设置面板。"
+      }
+    ],
+    "x-prompt-sections": [
+      {
+        "name": "pstack-plus:workflow",
+        "order": 850,
+        "summary": "工作流模式开启时经 systemPrompt.context 注入 checkpoint 提醒（首次前 6 轮/35% 用量，其后每 4 轮，每会话上限 8 次）；关闭时为空。"
+      }
+    ],
+    "x-tool-namespaces": [
+      {
+        "serverName": "dsh-pstack-plus",
+        "transport": "in-process",
+        "source": "src/host/tools 注册 7 个 pstack_* 工具（宿主 tools 服务缺失时逐面降级）",
+        "publicPrefix": "pstack_",
+        "tools": ["setup", "roles", "models", "subagent", "interrupt", "script", "status"],
+        "shellPermission": "仅 pstack_script 经白名单注册表启动 5 个固定脚本（argv 数组、无 shell、环境白名单、超时/取消、输出 256KiB 截断、任务树清理）；statechart/watch-pr 等可能经 gh/mise 联网，doctor 明示，插件自身无出站网络。"
+      }
+    ],
+    "x-components": [
+      {
+        "id": "dsh-pstack-plus",
+        "entry": "dsh-pstack-plus",
+        "defaultEnabled": true,
+        "platforms": ["win32", "linux", "darwin"],
+        "slots": ["main", "sidebar.panellist"],
+        "presentation": "左侧边栏入口「pstack+」→ 主面板四标签（概览/角色/技能/诊断）；失败仅降级 UI，不影响工具与技能。",
+        "tools": [
+          "pstack_setup", "pstack_roles", "pstack_models", "pstack_subagent",
+          "pstack_interrupt", "pstack_script", "pstack_status"
+        ],
+        "notes": "单包单组件；宿主侧工具、命令、技能 provider 与本地 API 独立挂载；客户端 bundle 经 ModuleLoader 加载、CSS 经 meta.stylesheets 安装并在热更新时替换；缺失 slots 服务时 fail-soft。"
+      }
+    ],
+    "x-routes": [
+      {
+        "prefix": "/api/pstack-plus",
+        "routes": [
+          { "path": "/api/pstack-plus/summary", "method": "GET", "name": "pstack-plus.summary" },
+          { "path": "/api/pstack-plus/roles", "method": "GET", "name": "pstack-plus.roles.get" },
+          { "path": "/api/pstack-plus/roles", "method": "PUT", "name": "pstack-plus.roles.put" },
+          { "path": "/api/pstack-plus/roles/reset", "method": "POST", "name": "pstack-plus.roles.reset" },
+          { "path": "/api/pstack-plus/roles/budget", "method": "POST", "name": "pstack-plus.roles.budget" },
+          { "path": "/api/pstack-plus/catalog", "method": "GET", "name": "pstack-plus.catalog" },
+          { "path": "/api/pstack-plus/skills", "method": "GET", "name": "pstack-plus.skills.list" },
+          { "path": "/api/pstack-plus/skills/:name", "method": "GET", "name": "pstack-plus.skills.detail" },
+          { "path": "/api/pstack-plus/doctor", "method": "GET", "name": "pstack-plus.doctor" },
+          { "path": "/api/pstack-plus/doctor/repair", "method": "POST", "name": "pstack-plus.doctor.repair" },
+          { "path": "/api/pstack-plus/metrics", "method": "GET", "name": "pstack-plus.metrics" },
+          { "path": "/api/pstack-plus/workflow", "method": "GET", "name": "pstack-plus.workflow" },
+          { "path": "/api/pstack-plus/mode", "method": "POST", "name": "pstack-plus.mode" },
+          { "path": "/api/pstack-plus/settings", "method": "GET", "name": "pstack-plus.settings" },
+          { "path": "/api/pstack-plus/maintenance/cleanup", "method": "POST", "name": "pstack-plus.maintenance.cleanup" }
+        ]
+      }
+    ]
+  },
+  "subscriptions": []
+}

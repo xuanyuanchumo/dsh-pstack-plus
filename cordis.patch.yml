@@ -1,0 +1,22 @@
+# 单包单挂载层（ADR-001）：id 与包名一致。后层按相同 id 整行覆盖 config。
+- insert:
+    - id: dsh-pstack-plus
+      name: dsh-pstack-plus
+      config:
+        skills:
+          enabled: true
+          rank: 600
+        roles:
+          enabled: true
+        delegate:
+          enabled: true
+          maxActivePerParent: 6
+          maxDepth: 2
+          defaultAgentPreset: general
+        workflow:
+          enabled: true
+          defaultMode: off
+        scripts:
+          enabled: true
+        ui:
+          enabled: true

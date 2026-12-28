@@ -2,7 +2,7 @@
 title: DSH 宿主能力与兼容性研究
 doc_id: research-host
 status: current
-version: 0.1.0
+version: 0.2.0
 updated: 2026-12-28
 owner: pstack-plus-architecture
 source_of_truth:

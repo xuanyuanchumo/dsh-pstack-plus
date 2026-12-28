@@ -1,0 +1,60 @@
+import * as React from 'react'
+import { useMemo, useState } from 'react'
+import { createUiKit } from './ui'
+import { detectLocale, makeT } from './i18n'
+import { OverviewTab } from './tabs/OverviewTab'
+import { RolesTab } from './tabs/RolesTab'
+import { SkillsTab } from './tabs/SkillsTab'
+import { DoctorTab } from './tabs/DoctorTab'
+
+type TabKey = 'overview' | 'roles' | 'skills' | 'doctor'
+
+export function SidebarIcon(): JSX.Element {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 6h16M4 12h10M4 18h7" />
+      <circle cx="18" cy="15" r="3" />
+      <path d="M18 12v-1M18 19v-1M15 15h-1M22 15h-1" />
+    </svg>
+  )
+}
+
+export function PanelApp(): JSX.Element {
+  const [tab, setTab] = useState<TabKey>('overview')
+  const locale = useMemo(() => detectLocale(), [])
+  const t = makeT(locale)
+  const ui = useMemo(() => createUiKit(React as unknown as typeof import('react')), [])
+  const tabs: Array<{ key: TabKey; label: string }> = [
+    { key: 'overview', label: t('tabOverview') },
+    { key: 'roles', label: t('tabRoles') },
+    { key: 'skills', label: t('tabSkills') },
+    { key: 'doctor', label: t('tabDoctor') },
+  ]
+  return (
+    <div className="psp-root" lang={locale === 'en' ? 'en' : 'zh-CN'}>
+      <header className="psp-header">
+        <div className="psp-header__brand">
+          <span className="psp-logo" aria-hidden="true">P+</span>
+          <div>
+            <h1 className="psp-title">{t('title')}</h1>
+            <p className="psp-subtitle">{t('subtitle')}</p>
+          </div>
+        </div>
+        <nav className="psp-tabs" role="tablist" aria-label="pstack-plus">
+          {tabs.map((x) => (
+            <button key={x.key} type="button" role="tab" id={`psp-tab-${x.key}`} aria-selected={tab === x.key} aria-controls={`psp-panel-${x.key}`}
+              className={`psp-tab-btn${tab === x.key ? ' psp-tab-btn--active' : ''}`} onClick={() => setTab(x.key)}>
+              {x.label}
+            </button>
+          ))}
+        </nav>
+      </header>
+      <main className="psp-main" id={`psp-panel-${tab}`} role="tabpanel" aria-labelledby={`psp-tab-${tab}`} tabIndex={0}>
+        {tab === 'overview' && <OverviewTab locale={locale} ui={ui} />}
+        {tab === 'roles' && <RolesTab locale={locale} ui={ui} />}
+        {tab === 'skills' && <SkillsTab locale={locale} ui={ui} />}
+        {tab === 'doctor' && <DoctorTab locale={locale} ui={ui} />}
+      </main>
+    </div>
+  )
+}
