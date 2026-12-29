@@ -23,7 +23,9 @@ All notable changes to `dsh-pstack-plus` are documented here. Format follows Kee
 
 ### Verification
 - `npm run verify` 全绿：build、静态门禁（边界 141 文件 0 error / 17 条 >300 行预警（400 硬上限全过）、安装 manifest 0.8.0 0 warning、上游漂移 clean、docs 37 篇 0/0）、客户端确定性校验（`dist/client.js` 79,145 bytes，code 55,517 + CSS 21,452）、`verify:pack`（306 条目 tarball 必备文件齐全）、三项性能门禁（bundle/perf/UI 0.8.0 基线；复测 `applyP95Ms=11.181`、`disposeP95Ms=10.505`、UI `13.09ms` 均在容差与预算内）、i18n zh=158/en=158（used=117）、`vp check --deny-warnings` 0 warning/0 error、Vitest **26 文件 / 105 项**。
-- **隔离真机冒烟 / GitHub 发布**：待发布回写（`host:smoke`、`host:github`、`v0.8.0` Release 资产与 SHA256）。
+- **隔离真机冒烟**：`host:smoke` 隔离真实宿主（DSH `0.3.0-rc.5`，本地 `file:` 安装）**PASS（16.2s）**：`client.slots` 断言 `conversation.session.header.actions` 存在且隔离 profile 中实际安装的插件 bundle 无 `conversation.input.left`（`pluginInputLeft=false`）；本地预构建 tarball 安装冒烟 **PASS（13.2s）**。
+- **GitHub 发布**：`main` 发布提交 `804b8511e7ffe779a59e8c539be89cac0c5060de`（squash 自 `d0e1787`，树 `c3b62564c1ee876fa4b2db6fb0b85f21282194af` 与本地一致；本机 git HTTPS 不稳定，经 GitHub Git Data API 推送）与 annotated tag `v0.8.0`（远端 tag 对象 `c9a8bec5b7a401f8096071739def1fb917809944`）已推送远端；GitHub Release `https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/tag/v0.8.0` 已创建并设为 latest，上传 `dsh-pstack-plus-0.8.0.tgz`（457,496 bytes，SHA256 `2abfadc1045d61052c96bc656948567a36a4deadd8ca7c1353adbaf424b0f029`）、稳定别名 `dsh-pstack-plus.tgz`（同 SHA256）与 `SHA256SUMS`。
+- **GitHub 真机验证**：`npm run host:github` 从真实 Release URL（`https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/download/v0.8.0/dsh-pstack-plus-0.8.0.tgz`）在隔离真实宿主安装/启动/全量断言 **PASS（27.3s）**：`summary.plugin=0.8.0`、`client.slots`（新插槽存在、安装插件 bundle 无 `conversation.input.left`）、storageDomain、Typert Remote、doctor、skills 60/9 角色、API 守卫、日志无 `bootstrap_failed`；`https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz` 返回 200（`Content-Length: 457496`），线上资产 digest 与 `SHA256SUMS` 一致。
 - **L6 / npm 状态**：L6 真实模型 e2e 仍因无模型凭据安全 SKIP；本机 `npm whoami` 未登录，npm registry 发布未执行，不宣称已上架 npm。
 
 ## [0.7.0] — 2026-12-29
