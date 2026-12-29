@@ -1,4 +1,4 @@
-import test from 'node:test'
+import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
 import { fakeCtx } from './helpers/host-fakes.mjs'
 
@@ -15,7 +15,7 @@ function workflowStub(initial = 'off') {
     loads: [],
     async load(sid) { this.loads.push(sid); return { mode } },
     onModeChange(fn) { listeners.add(fn); return () => listeners.delete(fn) },
-    setMode(next) { mode = next; for (const fn of [...listeners]) fn('s1', next, 'ui') },
+    setMode(next) { mode = next; for (const fn of Array.from(listeners)) fn('s1', next, 'ui') },
     listeners,
   }
 }

@@ -1,4 +1,4 @@
-import test from 'node:test'
+import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
@@ -48,5 +48,9 @@ test('client bundle: 注册 sidebar/main/settings.section/conversation.input.lef
   assert.equal(byName['conversation.input.left'].order, 30)
   cleanup()
   assert.equal(disposals.length, 8, '4 个 inject + 4 个 register disposer 全部清理')
-  assert.equal(typeof loaded.meta().stylesheets['src/client/styles.css'].text(), 'string')
+  const cssText = loaded.meta().stylesheets['src/client/styles.css'].text()
+  assert.equal(typeof cssText, 'string')
+  assert.equal(cssText.includes('$vite$'), false, 'Vite 内部 CSS 占位标记不得泄漏到宿主样式表')
+  const sourceCss = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  assert.equal(cssText, sourceCss, 'Vite 提取的 CSS 应与源样式逐字节一致（cssMinify=false）')
 })

@@ -18,6 +18,7 @@ export interface UiKit {
 }
 
 export function createUiKit(React: ReactLike): UiKit {
+  if (!React || typeof React.createElement !== 'function') throw new TypeError('createUiKit requires a React instance')
   function Card({ title, extra, children, className }: { title?: string; extra?: ReactNode; children: ReactNode; className?: string }): JSX.Element {
     return (
       <section className={`psp-card${className ? ` ${className}` : ''}`}>

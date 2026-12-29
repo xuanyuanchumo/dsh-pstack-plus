@@ -1,9 +1,9 @@
-import test from 'node:test'
+import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
 import { FakeClock } from '../dist/host/adapters/clock.js'
 import { DelegationService } from '../dist/app/delegation-service.js'
 import { normalizeSettings } from '../dist/app/settings.js'
-import { ok, fail } from '../dist/shared/errors.js'
+import { fail } from '../dist/shared/errors.js'
 
 const routePick = (over = {}) => {
   const picked = { kind: 'route', provider: 'anthropic', model: 'claude-a', effort: 'high', baseEffort: 'xhigh', vendor: 'anthropic' }

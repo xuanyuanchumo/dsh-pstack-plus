@@ -2,7 +2,7 @@
 
 export const PLUGIN_ID = 'dsh-pstack-plus'
 export const PLUGIN_NAME = 'pstack-plus'
-export const PLUGIN_VERSION = '0.3.0'
+export const PLUGIN_VERSION = '0.4.0'
 export const CONFIG_SCHEMA_VERSION = 2
 export const SESSION_SCHEMA_VERSION = 1
 export const STORAGE_NS = 'pstack-plus'

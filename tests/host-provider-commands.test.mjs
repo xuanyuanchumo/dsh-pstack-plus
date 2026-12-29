@@ -1,4 +1,4 @@
-import test from 'node:test'
+import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
 import { fakeCtx } from './helpers/host-fakes.mjs'
 
@@ -56,7 +56,7 @@ function makeCommandsHarness(opts = {}) {
   const c = fakeCtx(services)
   const wfCalls = []
   const wf = {
-    status: async (sid) => ({ state: { mode: 'on', remindersUsed: 2, lastReminderTurn: 3, compactPending: false } }),
+    status: async () => ({ state: { mode: 'on', remindersUsed: 2, lastReminderTurn: 3, compactPending: false } }),
     setMode: async (sid, m) => { wfCalls.push(['setMode', sid, m]); return { ok: true, value: { mode: m, state: { mode: m, remindersUsed: 0, compactPending: false } } } },
     resetForCompact: async (sid) => { wfCalls.push(['reset', sid]); return { ok: true, value: { mode: 'on', remindersUsed: 0, pending: true } } },
   }
@@ -94,7 +94,7 @@ function makeCommandsHarness(opts = {}) {
     }),
   }
   const delegation = {
-    list: (sid) => ({
+    list: () => ({
       active: [{ rid: 'r1', name: 'w1', role: 'feature', state: 'running' }],
       recent: [{ rid: 'r0', name: 'w0', role: 'bug-fix', state: 'done', errorCode: 'E' }],
     }),

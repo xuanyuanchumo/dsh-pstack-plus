@@ -1,6 +1,6 @@
 {
   "name": "dsh-pstack-plus",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "pstack for DeepSeek Harness — native skill library, role-based subagent routing, workflow mode, whitelisted scripts and a modern settings panel.",
   "keywords": [
     "dsh",
@@ -51,14 +51,19 @@
     "build": "npm run build:skills && npm run build:host && npm run build:client",
     "build:skills": "node scripts/build-skills.mjs",
     "build:host": "tsc -p tsconfig.json",
-    "build:client": "node scripts/build-client.mjs",
+    "build:client": "vp build",
     "verify:client": "node scripts/build-client.mjs --check && tsc -p tsconfig.client.json",
     "verify:static": "node scripts/check-boundaries.mjs && node scripts/check-install.mjs && node scripts/drift-check.mjs && node docs/check-docs.mjs",
     "verify:i18n": "node scripts/check-i18n.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "verify:lint": "vp check --deny-warnings",
+    "test": "vp test run",
+    "test:watch": "vp test watch",
+    "perf:check": "node scripts/perf-baseline.mjs",
+    "perf:update": "node scripts/perf-baseline.mjs --update",
+    "verify:perf": "node scripts/perf-baseline.mjs",
     "host:probe": "node scripts/host-probe.mjs",
     "host:smoke": "node scripts/host-smoke.mjs",
-    "verify": "npm run build && npm run verify:static && npm run verify:client && npm run verify:i18n && npm test"
+    "verify": "npm run build && npm run verify:static && npm run verify:client && npm run verify:perf && npm run verify:i18n && npm run verify:lint && npm test"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.2.0-0",
@@ -85,10 +90,18 @@
     "url": "git+https://github.com/xuanyuanchumo/dsh-pstack-plus.git"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.10.0",
     "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.4.0",
     "commander": "^14.0.0",
-    "esbuild": "^0.25.0",
-    "typescript": "^5.7.0"
+    "jsdom": "^31.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.7.0",
+    "vite-plus": "^1.12.0",
+    "vitest": "^5.1.2"
   }
 }

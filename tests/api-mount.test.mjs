@@ -1,4 +1,4 @@
-import test from 'node:test'
+import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { createApiHandler, mountWebApi } from '../dist/host/api/mount.js'
@@ -82,7 +82,7 @@ test('mount HTTP security chain over loopback', async () => {
     settings: () => ({ uiEnabled }),
     rateLimit: { capacity: 50, refillPerSecond: 0 },
   })
-  const server = http.createServer((req, res) => { handler(req, res) })
+  const server = http.createServer((req, res) => { void handler(req, res) })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const port = server.address().port
   const base = `http://127.0.0.1:${port}`
@@ -144,7 +144,7 @@ test('mount HTTP security chain over loopback', async () => {
     settings: () => ({ uiEnabled: true }),
     rateLimit: { capacity: 2, refillPerSecond: 1 },
   })
-  const rlServer = http.createServer((req, res) => { rlHandler(req, res) })
+  const rlServer = http.createServer((req, res) => { void rlHandler(req, res) })
   await new Promise((r) => rlServer.listen(0, '127.0.0.1', r))
   const rlPort = rlServer.address().port
   try {
@@ -173,7 +173,7 @@ test('mount: 前缀边界拒绝 /api/pstack-plusX；只读降级拒绝变更但�
     api, clock: new FakeClock(), logger, settings: () => ({ uiEnabled: true }),
     rateLimit: { capacity: 50, refillPerSecond: 50 }, readOnlyReason: () => '宿主低于最低要求，插件只读降级',
   })
-  const server = http.createServer((req, res) => { handler(req, res) })
+  const server = http.createServer((req, res) => { void handler(req, res) })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const port = server.address().port
   try {

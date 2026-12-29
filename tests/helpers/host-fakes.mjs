@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-/** 宿主 surface 测试共用假件（不参与 node --test 收集）。 */
+/** 宿主 surface 测试共用假件（不参与 Vitest 测试收集）。 */
 /** 复刻宿主 enforced JSON Schema subset 静态检查（与 dsh-tools/src/json-schema.ts 一致）。 */
 export function checkSchemaSubset(node, path = '$') {
   assert.ok(node && typeof node === 'object' && !Array.isArray(node), `${path}: 必须是对象`)

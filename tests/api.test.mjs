@@ -1,12 +1,9 @@
-import test from 'node:test'
+import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
-import http from 'node:http'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PstackApi, formatApiError } from '../dist/app/api-handler.js'
-import { createApiHandler, mountWebApi } from '../dist/host/api/mount.js'
-import { TokenBucket, checkMutationHeaders, isAllowedHost, isLoopback, isSameOrigin } from '../dist/host/api/guard.js'
 import { NodeFilePort } from '../dist/host/adapters/node-files.js'
 import { FakeClock } from '../dist/host/adapters/clock.js'
 import { createPaths } from '../dist/app/paths.js'
@@ -52,8 +49,8 @@ async function makeApi(over = {}) {
     recordError: (...a) => { calls.recordError.push(a) },
     flush: async () => { calls.flush += 1 },
   }
-  const host = { version: '0.3.0-rc.5', nodeVersion: '24', presetsRegistered: ['general'], storage: paths.base, mode: 'ok', capabilities: { tools: true, skills: true }, ...(over.host ?? {}) }
-  const api = new PstackApi({ roles, catalog, skills, workflow, scripts, doctor, observability, settings, host, pluginRoot: root, ...(over.deps ?? {}) })
+  const host = { version: '0.3.0-rc.5', nodeVersion: '24', presetsRegistered: ['general'], storage: paths.base, mode: 'ok', capabilities: { tools: true, skills: true }, ...over.host }
+  const api = new PstackApi({ roles, catalog, skills, workflow, scripts, doctor, observability, settings, host, pluginRoot: root, ...over.deps })
   await obs.init()
   return {
     api, root, clock, files, paths, roles, workflow, catalog, settings, calls, skills, scripts, host,

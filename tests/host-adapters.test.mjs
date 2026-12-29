@@ -1,4 +1,4 @@
-import test from 'node:test'
+import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -79,7 +79,7 @@ test('probe: capabilities, refresh, which cache and summary are failure-safe', a
   probe.setCapability('custom', true)
   probe.presetsRegistered = ['general']
   const sum = probe.summary()
-  assert.equal(sum.pluginVersion, '0.3.0')
+  assert.equal(sum.pluginVersion, '0.4.0')
   assert.equal(sum.hostVersion, '0.3.0-test')
   assert.equal(sum.capabilities.custom, true)
   assert.deepEqual(sum.presetsRegistered, ['general'])

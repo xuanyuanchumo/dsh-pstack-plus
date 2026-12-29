@@ -1,7 +1,7 @@
-import test from 'node:test'
+import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
 import {
-  ROLE_DEFS, ROLE_KEYS, BUDGETS, BUDGET_OFFSET, EFFORTS, SESSION_ID_RE, SCRIPT_IDS,
+  ROLE_DEFS, ROLE_KEYS, BUDGETS, BUDGET_OFFSET, SCRIPT_IDS,
   CROSS_JUDGE_KEY, MAX_PANEL_ENTRIES,
 } from '../dist/shared/constants.js'
 import { ERROR_CATALOG, PstackError, ok, fail, fromError, correlationId, formatFailure, problem } from '../dist/shared/errors.js'

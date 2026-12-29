@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import * as React from 'react'
+import { afterEach, describe, expect, test, vi } from 'vite-plus/test'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { ModeToggle } from '../src/client/ModeToggle'
+import { PanelApp, SettingsSection } from '../src/client/App'
+
+Object.defineProperty(window.navigator, 'language', { value: 'zh-CN', configurable: true })
+
+function jsonResponse(data: unknown, status = 200): { ok: boolean; status: number; json: () => Promise<unknown> } {
+  return { ok: status >= 200 && status < 300, status, json: async () => ({ ok: true, data }) }
+}
+
+function errorResponse(code: string, message: string, status = 500): { ok: boolean; status: number; json: () => Promise<unknown> } {
+  return { ok: false, status, json: async () => ({ ok: false, error: { code, message, hint: 'retry' } }) }
+}
+
+function stubFetch(handler: (url: string, init?: RequestInit) => unknown) {
+  const mock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    return Promise.resolve(handler(url, init))
+  })
+  vi.stubGlobal('fetch', mock)
+  return mock
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('ModeToggle (conversation.input.left)', () => {
+  test('无 sessionId 时不渲染也不发起请求', () => {
+    const fetchMock = stubFetch(() => { throw new Error('should not fetch') })
+    const { container } = render(<ModeToggle />)
+    expect(container.firstChild).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  test('加载状态、切换 POST 契约（x-pstack-api/同源）与 aria-pressed 更新', async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    stubFetch((url, init) => {
+      calls.push({ url, init })
+      if (url.includes('/workflow?session_id=s1')) {
+        return jsonResponse({ available: true, sessionId: 's1', state: { mode: 'off', remindersUsed: 0 } })
+      }
+      if (url.endsWith('/mode')) return jsonResponse({ sessionId: 's1', mode: 'on' })
+      throw new Error(`unexpected ${url}`)
+    })
+    render(<ModeToggle sessionId="s1" />)
+    const button = screen.getByRole('button') as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    expect(button.getAttribute('aria-busy')).toBeNull()
+    await waitFor(() => expect(button.disabled).toBe(false))
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(button.textContent).toContain('工作流')
+    expect(button.textContent).toContain('已关闭')
+
+    fireEvent.click(button)
+    await waitFor(() => expect(button.getAttribute('aria-pressed')).toBe('true'))
+    expect(button.textContent).toContain('已开启')
+    expect(button.getAttribute('aria-busy')).toBeNull()
+
+    const post = calls.find((c) => c.url.endsWith('/api/pstack-plus/mode'))
+    if (!post) throw new Error('missing POST /mode call')
+    const init = post.init
+    if (!init) throw new Error('missing POST init')
+    expect(init.method).toBe('POST')
+    expect(init.credentials).toBe('same-origin')
+    expect((init.headers as Record<string, string>)['x-pstack-api']).toBe('1')
+    const body = init.body
+    expect(typeof body).toBe('string')
+    expect(JSON.parse(body as string)).toEqual({ sessionId: 's1', mode: 'on' })
+  })
+
+  test('workflow.enabled=false（available=false）时禁用且给出不可用提示', async () => {
+    stubFetch(() => jsonResponse({ available: false, sessionId: 's1', state: { mode: 'off', remindersUsed: 0 } }))
+    render(<ModeToggle sessionId="s1" />)
+    const button = screen.getByRole('button') as HTMLButtonElement
+    await waitFor(() => expect(button.textContent).toContain('已关闭'))
+    expect(button.disabled).toBe(true)
+    expect(button.title).toContain('工作流未启用')
+  })
+
+  test('GET 失败展示 role=alert 且保留重试禁用态', async () => {
+    stubFetch(() => Promise.reject(new Error('network down')))
+    render(<ModeToggle sessionId="s1" />)
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('状态同步失败')
+    expect(alert.getAttribute('title')).toContain('PSTACK_CATALOG_UNAVAILABLE')
+    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  test('卸载时中止在途请求，避免资源泄漏与卸载后 setState', async () => {
+    let captured: AbortSignal | undefined
+    stubFetch((_url, init) => {
+      captured = init?.signal ?? undefined
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+      })
+    })
+    const { unmount } = render(<ModeToggle sessionId="s1" />)
+    await waitFor(() => expect(captured).toBeTruthy())
+    expect(captured?.aborted).toBe(false)
+    unmount()
+    expect(captured?.aborted).toBe(true)
+    await Promise.resolve()
+  })
+
+  test('sessionId 切换竞态：旧会话的迟到响应不覆盖新会话状态', async () => {
+    let resolveOld: ((value: unknown) => void) | undefined
+    const oldPromise = new Promise((resolve) => { resolveOld = resolve })
+    stubFetch((url) => {
+      if (url.includes('session_id=s1')) return oldPromise
+      if (url.includes('session_id=s2')) {
+        return jsonResponse({ available: true, sessionId: 's2', state: { mode: 'on', remindersUsed: 1 } })
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+    const { rerender } = render(<ModeToggle sessionId="s1" />)
+    await waitFor(() => expect(screen.getByRole('button')).toBeTruthy())
+    rerender(<ModeToggle sessionId="s2" />)
+    const button = screen.getByRole('button') as HTMLButtonElement
+    await waitFor(() => expect(button.getAttribute('aria-pressed')).toBe('true'))
+    resolveOld?.(jsonResponse({ available: true, sessionId: 's1', state: { mode: 'off', remindersUsed: 0 } }))
+    await Promise.resolve()
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(button.textContent).toContain('已开启')
+  })
+})
+
+describe('SettingsSection / PanelApp (settings.section)', () => {
+  test('SettingsSection 透传 close 并提供可访问关闭按钮与四个标签', async () => {
+    stubFetch(() => errorResponse('PSTACK_CATALOG_UNAVAILABLE', 'offline'))
+    const onClose = vi.fn()
+    render(<SettingsSection close={onClose} />)
+    const closeButton = screen.getByRole('button', { name: '关闭设置分区' })
+    fireEvent.click(closeButton)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(screen.getAllByRole('tab')).toHaveLength(4)
+    const rolesTab = screen.getByRole('tab', { name: '角色模型' })
+    fireEvent.click(rolesTab)
+    expect(rolesTab.getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tabpanel').id).toBe('psp-panel-roles')
+    await waitFor(() => expect(screen.getAllByText(/offline/).length).toBeGreaterThan(0))
+  })
+
+  test('PanelApp 无 onClose 时不渲染关闭按钮（sidebar/main 入口）', async () => {
+    stubFetch(() => errorResponse('PSTACK_CATALOG_UNAVAILABLE', 'offline'))
+    render(<PanelApp />)
+    expect(screen.queryByRole('button', { name: '关闭设置分区' })).toBeNull()
+    expect(screen.getByRole('tablist').getAttribute('aria-label')).toBe('pstack-plus')
+    await waitFor(() => expect(screen.getAllByText(/offline/).length).toBeGreaterThan(0))
+  })
+})

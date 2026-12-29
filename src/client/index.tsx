@@ -1,12 +1,12 @@
-/** 客户端入口：注册左侧边栏入口与主面板；CSS 由构建脚本注入宿主 ModuleLoader stylesheets（随热更新替换）。 */
+/** 客户端入口：注册左侧边栏入口与主面板；CSS 经 Vite 构建提取后由宿主 ModuleLoader stylesheets 承载（随热更新替换）。 */
+import './styles.css'
 import { PanelApp, SettingsSection, SidebarIcon } from './App'
 import { ModeToggle } from './ModeToggle'
 import { detectLocale } from './i18n'
 
 export const PANEL_ID = 'pstack-plus'
 
-export function createClient(React: typeof import('react')): { inject: string[]; apply(ctx: unknown): () => void } {
-  void React
+export function createClient(): { inject: string[]; apply(ctx: unknown): () => void } {
   return {
     inject: ['slots'],
     apply(ctx: unknown): () => void {

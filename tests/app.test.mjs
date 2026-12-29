@@ -1,18 +1,17 @@
-import test from 'node:test'
+import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, readFile, writeFile, mkdir, readdir } from 'node:fs/promises'
+import { mkdtemp, rm, readFile, writeFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { NodeFilePort } from '../dist/host/adapters/node-files.js'
-import { FakeClock, SystemClock } from '../dist/host/adapters/clock.js'
+import { FakeClock } from '../dist/host/adapters/clock.js'
 import { normalizeSettings, defaultSettings } from '../dist/app/settings.js'
 import { createPaths } from '../dist/app/paths.js'
 import { ObservabilityService } from '../dist/app/observability.js'
 import { ModelCatalogService } from '../dist/app/model-catalog.js'
 import { RoleService } from '../dist/app/role-service.js'
 import { WorkflowService } from '../dist/app/workflow-service.js'
-import { CONFIG_SCHEMA_VERSION, ROLE_KEYS } from '../dist/shared/constants.js'
-import { revisionOf } from '../dist/shared/util.js'
+import { CONFIG_SCHEMA_VERSION } from '../dist/shared/constants.js'
 
 async function tmp(prefix = 'psp-') { return mkdtemp(join(tmpdir(), prefix)) }
 function makeStack(root, settingsRaw = {}, catalogPort) {
