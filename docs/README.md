@@ -2,7 +2,7 @@
 title: 文档中心
 doc_id: docs-index
 status: current
-version: 0.7.0
+version: 0.8.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -14,7 +14,7 @@ derived_from: []
 
 本目录是 `dsh-pstack-plus` 的**唯一文档入口**。组织方式沿用「研究 → 需求 → 模型算法 → 架构设计 → 验证交付 → 决策」的单链结构，一条链走完，不设第二套说法。
 
-当前版本：**v0.7.0（GitHub 安装闭环与预构建 Release 包版：DSH Desktop/CLI 可从 GitHub Release 直接安装预构建 tarball（无需构建授权/无需 npm 账号），也可用 `github:owner/repo#tag` 固定版本源码安装（自包含 `prepare` + `allowBuilds`）；新增 `pack:release` / `host:github` 与 tarball 契约门禁；仓库页加入安装命令卡并扩展 zh/en 本地化（各 158 键）；Vitest 26 文件 / 102 项；文档 36 篇；已发布 GitHub Release v0.7.0，npm registry 因无登录凭据仍未上架）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与设计基线的偏差、仍未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.7.0 实现状态」说明为准。
+当前版本：**v0.8.0（会话视图模式开关与生命周期加固版：工作流模式开关从聊天输入区 `conversation.input.left` 迁移至项目会话视图标题栏 `conversation.session.header.actions`（`id: pstack-mode`, order 30，ADR-014），重设计为与宿主标题栏齐平的 28px 紧凑开关；闭环 GET/POST `AbortController`、`busyRef` 防重入、会话切换 busy 复位与 `A→B→A` 迟到响应隔离；Vitest 26 文件 / 105 项；文档 37 篇；bundle 79,145 bytes / gzip 22,381；i18n zh/en 各 158 键；GitHub Release v0.8.0 与隔离真实宿主安装证据见 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0.1；npm registry 因无登录凭据仍未上架）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与设计基线的偏差、仍未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.8.0 实现状态」说明为准。
 
 ## 1. 文档地图
 
@@ -55,6 +55,7 @@ derived_from: []
 | 决策 | [ADR-011 L7 性能基线与 L6 真实模型 E2E 门禁](06-决策/ADR-011-L7性能基线与L6真实模型E2E门禁.md) | `adr-011` | 计时/内存/泄漏/CPU/渲染基线怎么测、L6 如何门控 |
 | 决策 | [ADR-012 仓库链接入口与外部链接安全策略](06-决策/ADR-012-仓库链接入口与外部链接安全策略.md) | `adr-012` | GitHub 入口/仓库页怎么展示、外链如何防 opener 与避免网络/凭据访问 |
 | 决策 | [ADR-013 GitHub 源码安装与预构建 Release 资产策略](06-决策/ADR-013-GitHub源码安装与预构建Release资产策略.md) | `adr-013` | DSH Desktop 如何从 GitHub 安装（`prepare` + `allowBuilds` 与预构建 tarball 双路径） |
+| 决策 | [ADR-014 工作流模式开关迁移至会话视图标题栏](06-决策/ADR-014-工作流模式开关迁移至会话视图标题栏.md) | `adr-014` | 为什么模式开关从输入区迁到 `conversation.session.header.actions`、标题栏 UX 与 GET/POST 竞态闭环 |
 
 ## 2. 推荐阅读顺序
 
@@ -69,7 +70,7 @@ derived_from: []
 
 | 对象 | 来源 | 当前值 | 约束 |
 | --- | --- | --- | --- |
-| 插件/文档版本 | 根 `package.json` 与 `doc-manifest.json` | `0.7.0` | 两者版本号与全部文档 frontmatter 强一致 |
+| 插件/文档版本 | 根 `package.json` 与 `doc-manifest.json` | `0.8.0` | 两者版本号与全部文档 frontmatter 强一致 |
 | 开发工具链 | `vite.config.ts` / `package.json` devDependencies | TypeScript 5.x、React 18、Vite 8（Vite+ 内置 Rolldown）、Vitest 5.1.2、Vite+ 1.12 | 仅开发期；Node 需 22.18+/24.11+（Vite+ 要求），发布包运行时不依赖 |
 | 上游 pstack 基线 | `skills/upstream.lock.json` 与本文档站内常量 | `0.15.51` @ `8b6f0a1` | 同步上游必须同步锁与漂移门禁 |
 | 项目仓库 | GitHub `origin` | `https://github.com/xuanyuanchumo/dsh-pstack-plus` | 发布 tag 为 `vX.Y.Z`，与 `package.json` 版本一致 |

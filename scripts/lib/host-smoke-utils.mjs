@@ -169,10 +169,18 @@ export async function assertHostIntegrity(originUrl, base, dshHome, expectedHost
     `status=${bundle.status} bytes=${js.length}`,
     checks,
   )
+  const requiredSlots = ['settings.section', 'conversation.session.header.actions', 'pstack-mode', 'sidebar.panellist']
+  // 组合 bundle 含宿主自身的 conversation.input.left 插槽声明，不能对整包断言不存在；
+  // 对隔离 profile 中实际安装的插件 dist/client.js 做精确断言。
+  const installedPluginBundle = join(dshHome, 'profiles', 'smoke', 'node_modules', 'dsh-pstack-plus', 'dist', 'client.js')
+  const pluginJs = existsSync(installedPluginBundle) ? readFileSync(installedPluginBundle, 'utf8') : ''
   check(
     'client.slots',
-    ['settings.section', 'conversation.input.left', 'pstack-mode', 'sidebar.panellist'].every((s) => js.includes(s)),
-    `hasSlots=${['settings.section', 'conversation.input.left', 'pstack-mode', 'sidebar.panellist'].filter((s) => js.includes(s)).join(',')}`,
+    requiredSlots.every((s) => js.includes(s)) &&
+      pluginJs.length > 0 &&
+      requiredSlots.every((s) => pluginJs.includes(s)) &&
+      !pluginJs.includes('conversation.input.left'),
+    `hasSlots=${requiredSlots.filter((s) => js.includes(s)).join(',')} pluginBytes=${pluginJs.length} pluginInputLeft=${pluginJs.includes('conversation.input.left')}`,
     checks,
   )
   check(

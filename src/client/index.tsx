@@ -58,8 +58,11 @@ export function createClient(): { inject: string[]; apply(ctx: unknown): () => v
         },
         SettingsSection,
       ])
-      // 会话输入区工作流模式芯片（session scope，标准 props 含 sessionId）
-      registerWith('conversation.input.left', () => [{ name: 'conversation.input.left', id: 'pstack-mode', order: 30 }, ModeToggle])
+      // 会话视图标题栏工作流模式开关（session scope，标准 props 含 sessionId）
+      registerWith('conversation.session.header.actions', () => [
+        { name: 'conversation.session.header.actions', id: 'pstack-mode', order: 30 },
+        ModeToggle,
+      ])
       return () => {
         for (let i = disposers.length - 1; i >= 0; i -= 1) {
           try {

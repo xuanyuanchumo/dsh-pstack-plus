@@ -2,7 +2,7 @@
 title: DSH 宿主能力与兼容性研究
 doc_id: research-host
 status: current
-version: 0.7.0
+version: 0.8.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -84,7 +84,7 @@ derived_from: []
 - `ctx.commands.register(...)`：注册 `/pstack-mode`、`/pstack-doctor`、`/pstack-roles` 等非模型命令；处理器同步返回文本，无 UI 时是唯一可用入口。命令作用域随 fiber，fiber 卸载自动消失。
 - Remote：host 侧 `TypertRemoteService` 子类 + `@Remote` 方法；client 侧 `ctx.remote.$mount(namespace)`；调用自动同源鉴权，读写失败分类为 `settings/conflict` 等结构化错误。**0.4.0-alpha.1 的 `typert` 与 0.3 的注册细节可能不同**，适配层只依赖 `dsh-api-remotes` 公开客户端/服务基类，M0 记录确切口径。
 - Client 模块：包 `package.json` 声明 `dsh.client: { platform: 'web' }` + `exports["./client"]` 指向构建产物；宿主 `/plugins/??<pkg>/client.js` combo 加载与 HMR（按 mtime/ctime/size 派生 rev）。浏览器入口导出 `inject`（`remote`、`slots`、`locale`）、`stylesheets`、`apply(ctx)`。
-- 插槽（已验证存在于社区实践，M0 在 0.3.0-rc.5 复核）：`plugins.detail.actions`（插件详情操作 → 打开配置对话框/页）、`conversation.input.left`（输入区左侧 → 技能选择器与模式徽标）。宿主 UI 原语来自 `@deepseek-ai/dsh-client-ui-primitives`，样式由插件 `meta.stylesheets` 托管并随 HMR/卸载清理；不得直接操作宿主 DOM 或引入独立主题。
+- 插槽（0.3.0-rc.5 实装复核）：`settings.section`（设置分区）、`conversation.session.header.actions`（会话视图标题栏操作区，`list` + `session` scope，标准 props 含 `sessionId`）、`conversation.session.header.utilities`、`sidebar.panellist`、`main`；`plugins.detail.actions` 与 `conversation.input.left` 为早期社区/旧版考察项，不再作为本插件模式开关落点（ADR-014）。宿主 UI 原语来自 `@deepseek-ai/dsh-client-ui-primitives`，样式由插件 `meta.stylesheets` 托管并随 HMR/卸载清理；不得直接操作宿主 DOM 或引入独立主题。
 - 快捷键：`ctx.shortcuts`（社区代码使用 `dsh-client-shortcuts/client` 注册命令）；缺失时 UI 仍可点击切换。
 
 ### 3.6 其他能力（可选）
@@ -124,9 +124,11 @@ derived_from: []
 - `ctx.agentPresets.register` 的入参（id、label、description、plugins 行、tools 限制）与 `locale` 支持。
 - `ctx.tools.restrict` / `setSandboxMode` / `ctx.jobs` 是否存在及签名。
 - 压缩事件、会话创建/恢复事件的公开名称与载荷字段。
-- 客户端插槽名 `plugins.detail.actions`、`conversation.input.left` 与 `slots.register` 签名；`ctx.locale`/`ctx.shortcuts` 命名空间。
+- 客户端插槽名 `settings.section`、`conversation.session.header.actions`（0.3.0-rc.5 实装已确认）、`sidebar.panellist`、`main` 与 `slots.register` 签名；`conversation.input.left` 仅作历史考察，不用于模式开关；`ctx.locale`/`ctx.shortcuts` 命名空间。
 - Typert 服务注册与 `ctx.remote.$mount` 的 0.3 形状。
 
 > **0.5.0 实证回写（来自宿主 0.3.0-rc.5 实装源码与隔离冒烟）**：① `storageDomain` 可用：`open(domain, version, schema)` 返回带 `KvTable`（`get/put/delete/update/entries/keys/size`）的域句柄，`Domain.close()` 幂等；插件接入域 `pstack_plus_sessions`。② Gateway/Typert Remote：宿主 `dsh-api-gateway` 识别 `type:'service'` 服务，读取实例 `typertRemote={service,serviceKey,namespace}` 并按原型标记 `@deepseek-ai/dsh-typert-protocol/remote-methods`（`{version:1, methods:[{method:'read', invocation:{kind:'direct'}},{method:'write', ...}]}`）解析单参数普通方法；客户端贡献 descriptor 含 `id/service/namespace/method/implementation/invocation:{kind:'direct'}/parameters:[{name:'input',wire:'input',source:'json',codec}]/result`，严格 codec 为 `{mode:'strict',typeSymbol,create:()=>({parse})}`；客户端经 `ctx.get('remote.pstackPlus')` 获取命名空间方法。③ 子代理 provider 仅 `fork`（`capabilities: {agentOptions:true, agentPreset:false, outputSchema:true, depthLimit:true}, inheritsParentContext:true`），`agentPresets.list()` 返回数组（含 `id/broken`）；因此委派预设实机走 `prompt-fallback`（ADR-010），不复制标准预设 YAML。④ 实机 `ctx.reflect.provide`/`ctx.provide` 注册 `pstackPlus` 服务成功，冒烟断言 `capabilities.typertRemote=true` 与 `remote.service_registered`。
+>
+> **0.8.0 插槽实证回写（本机 0.3.0-rc.5 实装源码）**：`conversation.session.header.actions` 与 `.utilities` 均为 `list` + `session` scope，owner props 仅占位字段（`children?: never`），条目从标准 Session props 获取确定存在的 `sessionId`；标题栏 `.titleRow` 最小高度 30px、面包屑按钮高 28px。`conversation.session.panel.section` 存在于较新 KB 快照但 0.3.0-rc.5 bundle 中 0 次出现，不能作为当前验证基线的唯一落点。`ModeToggle` 按 ADR-014 注册到 `conversation.session.header.actions`（id `pstack-mode`, order 30），移除 `conversation.input.left`；`slots.inject` 随 owner 声明/折叠自动挂载与清理。
 
 > 以上每条都给 [22 路线图](../05-验证与交付/22-实施路线图与风险登记.md) 的 M0 探针脚本提供目标；探针结论回写本表与 [12 适配层设计](../04-架构与设计/12-详细设计-DSH适配与兼容性层.md) 的 C-* 能力矩阵。

@@ -2,7 +2,7 @@
 title: 上游 pstack 资产与机制研究
 doc_id: research-upstream
 status: current
-version: 0.7.0
+version: 0.8.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:

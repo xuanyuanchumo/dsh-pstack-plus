@@ -788,7 +788,7 @@
     width: 100%;
   }
 }
-/* 设置分区头部与输入区模式芯片（独立于 .psp-root，自带主题回退变量） */
+/* 设置分区头部与会话视图模式开关（独立于 .psp-root，自带主题回退变量） */
 .psp-header__row {
   display: flex;
   align-items: center;
@@ -849,9 +849,9 @@
   --psp-chip-on-bg: rgba(21, 128, 61, 0.12);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   height: 28px;
-  padding: 0 9px;
+  padding: 0 10px 0 8px;
   border-radius: 999px;
   border: 1px solid var(--psp-chip-border);
   background: transparent;
@@ -880,17 +880,35 @@
   background: var(--psp-chip-on-bg);
   color: var(--psp-chip-on);
 }
-.psp-mode-chip__dot {
-  width: 7px;
-  height: 7px;
+.psp-mode-chip__switch {
+  position: relative;
+  width: 22px;
+  height: 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--psp-chip-muted) 32%, transparent);
+  flex: 0 0 auto;
+  transition: background-color 0.15s ease;
+}
+.psp-mode-chip__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--psp-chip-muted);
-  flex: 0 0 auto;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
 }
-.psp-mode-chip--on .psp-mode-chip__dot {
+.psp-mode-chip--on .psp-mode-chip__switch {
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+.psp-mode-chip--on .psp-mode-chip__thumb {
   background: currentColor;
+  transform: translateX(9px);
 }
-.psp-mode-chip--busy .psp-mode-chip__dot {
+.psp-mode-chip--busy .psp-mode-chip__switch {
   animation: psp-chip-pulse 1s ease-in-out infinite;
 }
 .psp-mode-chip__label {
@@ -904,12 +922,15 @@
   opacity: 0.85;
 }
 .psp-mode-chip__err {
-  font-size: 11px;
-  color: var(--dsh-danger-color, #b91c1c);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
-  max-width: 120px;
+  border: 0;
 }
 @keyframes psp-chip-pulse {
   0%,
@@ -1022,10 +1043,12 @@
   margin: 4px 0 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .psp-mode-chip--busy .psp-mode-chip__dot {
+  .psp-mode-chip--busy .psp-mode-chip__switch {
     animation: none;
   }
-  .psp-mode-chip {
+  .psp-mode-chip,
+  .psp-mode-chip__switch,
+  .psp-mode-chip__thumb {
     transition: none;
   }
 }

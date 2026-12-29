@@ -6,13 +6,14 @@
 
 把 [backnotprop/pstack](https://github.com/backnotprop/pstack)（cursor/plugins 的独立镜像，pstack `0.15.51`，镜像提交 `8b6f0a1`）原生插件化到 **DeepSeek Harness（DSH）** 的下一代实现。`plus` 的含义不是堆功能，而是把社区移植中尚未闭环的环节一次做完整：技能适配编译、角色路由、子代理编排、会话工作流状态（storageDomain 主存 + 文件侧车）、Typert Remote 优先 + 本地 HTTP 降级、脚本运行器与 doctor、可解释配置 UI、统一错误与日志、无宿主上界兼容、完整生命周期与热更新、L7 性能基线与 L6 真实模型 e2e 门控。
 
-> **当前阶段：v0.7.0 GitHub 安装闭环与预构建 Release 包版。** 仓库地址：[https://github.com/xuanyuanchumo/dsh-pstack-plus](https://github.com/xuanyuanchumo/dsh-pstack-plus)（GitHub Releases / Issues 已开放）。DSH Desktop/CLI 可直接从 GitHub 安装：**推荐使用 Release 预构建 tarball（无需构建授权、无需 npm 账号）**，也支持固定版本源码安装（需在 profile 的 `pnpm-workspace.yaml` 的 `allowBuilds` 允许 `dsh-pstack-plus`）。工具链为 **TypeScript + React 18 + Vite 8（Vite+ 内置 Rolldown）+ Vitest 5.1.2 + Vite+ 1.12**；`vp check --deny-warnings`（含全仓 fmt）0 warning/0 error；Vitest **26 文件 / 102 项**；bundle **78,082 bytes**（code 55,041 + CSS 20,888，gzip 22,156）；`tests/baselines/` 维护 `bundle-size.json` / `perf.json` / `ui-perf.json` 三项基线；隔离真实宿主（DSH `0.3.0-rc.5`）冒烟覆盖 storageDomain、Typert Remote、预设策略、doctor、客户端仓库入口与 GitHub 安装路径。面板包含 GitHub 头部快捷入口 + 仓库信息页（第 5 标签，含安装命令卡），所有客户端标签页完成 zh/en 双语（各 158 键）。L6 真实模型 e2e 已提供门控脚本（`npm run host:e2e`），本机无模型凭据时安全 SKIP。偏差与剩余限制见 [`docs/05-验证与交付/22-实施路线图与风险登记.md`](docs/05-验证与交付/22-实施路线图与风险登记.md)。
+> **当前阶段：v0.8.0 会话视图模式开关与生命周期加固版。** 仓库地址：[https://github.com/xuanyuanchumo/dsh-pstack-plus](https://github.com/xuanyuanchumo/dsh-pstack-plus)（GitHub Releases / Issues 已开放）。工作流模式开关已从聊天输入区迁移到**项目会话视图标题栏** `conversation.session.header.actions`（id `pstack-mode`, order 30，ADR-014），彻底移除 `conversation.input.left`；重新设计为与宿主标题栏齐平的 28px 紧凑开关，并闭环 GET/POST 请求取消、防重入、会话切换 busy 复位与 `A→B→A` 迟到响应隔离。DSH Desktop/CLI 可直接从 GitHub 安装：**推荐使用 Release 预构建 tarball（无需构建授权、无需 npm 账号）**，也支持固定版本源码安装（需在 profile 的 `pnpm-workspace.yaml` 的 `allowBuilds` 允许 `dsh-pstack-plus`）。工具链为 **TypeScript + React 18 + Vite 8（Vite+ 内置 Rolldown）+ Vitest 5.1.2 + Vite+ 1.12**；`vp check --deny-warnings`（含全仓 fmt）0 warning/0 error；Vitest **26 文件 / 105 项**；bundle **79,145 bytes**（code 55,517 + CSS 21,452，gzip 22,381）；`tests/baselines/` 维护 `bundle-size.json` / `perf.json` / `ui-perf.json` 三项基线；隔离真实宿主（DSH `0.3.0-rc.5`）冒烟覆盖 storageDomain、Typert Remote、预设策略、doctor、客户端会话视图标题栏插槽、仓库入口与 GitHub 安装路径。面板包含 GitHub 头部快捷入口 + 仓库信息页（第 5 标签，含安装命令卡），所有客户端标签页完成 zh/en 双语（各 158 键）。文档集 **37 篇**。L6 真实模型 e2e 已提供门控脚本（`npm run host:e2e`），本机无模型凭据时安全 SKIP。偏差与剩余限制见 [`docs/05-验证与交付/22-实施路线图与风险登记.md`](docs/05-验证与交付/22-实施路线图与风险登记.md)。
 
-## 已实现能力（v0.7.0）
+## 已实现能力（v0.8.0）
 
 | 面 | 内容 |
 | --- | --- |
-| GitHub 安装（0.7.0） | **预构建 Release tarball（推荐）**：`dsh plugin --profile desktop add https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz`；**固定版本源码**：`dsh plugin --profile desktop add github:xuanyuanchumo/dsh-pstack-plus#v0.7.0`（需 `allowBuilds` 允许 `dsh-pstack-plus`）；`prepare` 自包含构建（skills → tsc host → vp build）；`pack:release` 产出 `dsh-pstack-plus-<version>.tgz`、稳定别名 `dsh-pstack-plus.tgz` 与 `SHA256SUMS`；`host:github` 在隔离真实宿主验证 GitHub 安装（ADR-013） |
+| 会话视图模式开关（0.8.0） | `ModeToggle` 唯一注册在项目会话视图标题栏 `conversation.session.header.actions`（id `pstack-mode`, order 30，ADR-014），**不再注册**聊天输入区 `conversation.input.left`；28px 紧凑开关（轨道+滑块+标签+状态）与宿主标题栏齐平；`aria-pressed`/`aria-busy`/按 locale 的 `aria-label`/`title`/错误 `role=alert`；GET/POST `AbortController`、`busyRef` 防重入、会话切换 busy 复位、GET/POST `A→B→A` 迟到响应隔离；缺插槽时以 `/pstack-mode`、`/pstack-status` 与总览面板兜底 |
+| GitHub 安装（0.7.0） | **预构建 Release tarball（推荐）**：`dsh plugin --profile desktop add https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz`；**固定版本源码**：`dsh plugin --profile desktop add github:xuanyuanchumo/dsh-pstack-plus#v0.8.0`（需 `allowBuilds` 允许 `dsh-pstack-plus`）；`prepare` 自包含构建（skills → tsc host → vp build）；`pack:release` 产出 `dsh-pstack-plus-<version>.tgz`、稳定别名 `dsh-pstack-plus.tgz` 与 `SHA256SUMS`；`host:github` 在隔离真实宿主验证 GitHub 安装（ADR-013） |
 | 宿主适配 | Cordis 单挂载层；`engines.dsh` 仅设下界（`>=0.3.0-rc.5 \|\| >=0.4.0-alpha.1 \|\| >=0.5.0-0`）不设上界；组合根 `host/assembly.ts`；探测 14 项基础能力 + `personaPrompts` / `typertRemote` 动态位；按面 fail-soft 降级；低于下界进入只读模式 |
 | 工具（7） | `pstack_setup`、`pstack_roles`、`pstack_models`、`pstack_subagent`、`pstack_interrupt`、`pstack_script`、`pstack_status` |
 | 命令（4） | `/pstack-mode`、`/pstack-doctor`、`/pstack-status`、`/pstack-roles` |
@@ -24,10 +25,10 @@
 | 工作流模式 | `systemPrompt.context` 装配当前步骤前同步推进检查点（同轮复用、跨轮清理、压缩允许同轮重注入）；`agent/created` 预加载；`tools.restrict` 工具收拢（`workflow.restrictNativeTools` 默认开，缺失/失败 fail-soft 并如实诊断） |
 | 脚本运行器 | 白名单脚本、argv 数组直传（`shell:false`）、环境变量白名单、cwd/输入 realpath 约束、超时/取消/进程树回收、256 KiB 输出上限、并发 2、scratch 清理 |
 | 数据接口（双通道） | **Typert Remote 优先（ADR-009）**：`pstackPlus` 服务（`read`/`write` direct 单参数方法），独立令牌桶 80/40、64 KiB body、query 8 键/512 字符、路径规范化、只读写 403、ui 关闭 404、纯 JSON envelope、`PSTACK_INTERNAL` 收敛；**本地回环 HTTP 自动降级** `/api/pstack-plus/*`（回环 + Host/Origin 同源 + `x-pstack-api:1` + 40/20 限流 + 安全头）；应用级错误不回退 |
-| 客户端 UI | 五个真实插槽入口：`sidebar.panellist` + `main` 五标签面板（总览 / 角色模型 / 技能目录 / 诊断维护 / 仓库）+ `settings.section` 设置分区 + `conversation.input.left` 工作流模式芯片；头部 GitHub 快捷入口与仓库信息页（仓库/作者/版本/MIT/上游 + Releases/Issues/README/CHANGELOG/docs 外链 + 「从 GitHub 安装」命令卡；统一 `noopener noreferrer`，零网络请求）；zh/en 完整双语（各 158 键，used=117）、响应式、深浅色变量、减少动效；Remote 优先 + HTTP 自动回退；Overview 展示预设策略与存储后端 |
+| 客户端 UI | 四个真实插槽入口：`sidebar.panellist` + `main` 五标签面板（总览 / 角色模型 / 技能目录 / 诊断维护 / 仓库）+ `settings.section` 设置分区 + `conversation.session.header.actions` 会话视图标题栏工作流开关；头部 GitHub 快捷入口与仓库信息页（仓库/作者/版本/MIT/上游 + Releases/Issues/README/CHANGELOG/docs 外链 + 「从 GitHub 安装」命令卡；统一 `noopener noreferrer`，零网络请求）；zh/en 完整双语（各 158 键，used=117）、响应式、深浅色变量、减少动效；Remote 优先 + HTTP 自动回退；Overview 展示预设策略与存储后端 |
 | Doctor / 观测 | 系统/运行时检查拆分（`doctor-checks-system` / `doctor-checks-runtime`）：版本、能力、配置、数据目录、`storage.domain`、技能、目录、角色、`presets`（native/prompt-fallback 与原因）、外部工具链、脚本、工具收拢、Web API；结构化脱敏日志、指标与近期错误；`/pstack-doctor repair\|clean` |
 | 性能与 E2E 门禁 | `verify:perf` 串联 bundle 基线 + 运行时基线（apply/dispose/泄漏/probe/roles/status/models/预检/技能视图/搜索/内存/空闲 CPU，1.5× 回归容差）+ UI 首屏渲染基线（Overview p95 ≤120ms，`max(base*2.5, base+20)`）；`npm run host:e2e` 默认安全 SKIP，`PSTACK_E2E_LIVE=1` + 模型凭据显式执行（ADR-011） |
-| 工程门禁 | ADR-007 边界/分层/禁止 API/循环依赖/行数门禁（源码 400 硬上限、300 预警、单行 200 预警，141 文件 0 error / 17 条 >300 预警）；ADR-008 全仓 `fmt` + 类型感知 lint + typecheck（`vp check --deny-warnings`）；ADR-012 仓库/外链安全；ADR-013 GitHub 安装/tarball 契约；`verify:pack` tarball 条目校验；文档 36 篇一致性、安装范围、上游漂移、客户端构建确定性、i18n、Vitest 离线测试 |
+| 工程门禁 | ADR-007 边界/分层/禁止 API/循环依赖/行数门禁（源码 400 硬上限、300 预警、单行 200 预警，141 文件 0 error / 17 条 >300 预警）；ADR-008 全仓 `fmt` + 类型感知 lint + typecheck（`vp check --deny-warnings`）；ADR-012 仓库/外链安全；ADR-013 GitHub 安装/tarball 契约；ADR-014 会话视图模式开关；`verify:pack` tarball 条目校验；文档 37 篇一致性、安装范围、上游漂移、客户端构建确定性、i18n、Vitest 离线测试 |
 
 ## 快速入口
 
@@ -42,15 +43,16 @@
 | [研究：DSH 宿主能力](docs/01-研究/02-DSH宿主能力与兼容性研究.md) | 实机 `0.3.0-rc.5` 的 storageDomain/Typert Remote/agentPresets 实证回写 |
 | [需求规格](docs/02-需求/05-功能与非功能需求规格.md) | `FR-*` / `NFR-*` 编号、验收口径、优先级 |
 | [总体架构](docs/04-架构与设计/11-总体架构与模块边界.md) | 分层、模块边界、单文件行数约束、依赖规则 |
-| [实施路线图](docs/05-验证与交付/22-实施路线图与风险登记.md) | 里程碑状态、0.5.0 缺口闭环证据、剩余限制与风险登记 |
+| [实施路线图](docs/05-验证与交付/22-实施路线图与风险登记.md) | 里程碑状态、0.8.0 闭环证据、剩余限制与风险登记 |
 | [ADR-009 Remote](docs/06-决策/ADR-009-Typert-Remote优先与HTTP降级.md) | 为什么 Remote 优先、如何自动回退 HTTP、通道守卫如何对齐 |
 | [ADR-010 预设边界](docs/06-决策/ADR-010-委派预设原生能力边界与降级收敛.md) | 何时用宿主原生 agentPreset、何时受控回退 prompt 前缀 |
 | [ADR-011 性能/E2E](docs/06-决策/ADR-011-L7性能基线与L6真实模型E2E门禁.md) | 计时/内存/泄漏/CPU/渲染基线怎么测、L6 如何门控 |
 | [ADR-012 仓库入口](docs/06-决策/ADR-012-仓库链接入口与外部链接安全策略.md) | GitHub 入口/仓库信息页与外部链接安全策略 |
 | [ADR-013 GitHub 安装](docs/06-决策/ADR-013-GitHub源码安装与预构建Release资产策略.md) | `prepare` + `allowBuilds` 源码安装与预构建 Release tarball 双路径 |
-| [变更日志](CHANGELOG.md) | 0.7.0 与历史版本实现内容、修复与验证记录 |
+| [ADR-014 会话视图模式开关](docs/06-决策/ADR-014-工作流模式开关迁移至会话视图标题栏.md) | 为什么从聊天输入区迁到会话视图标题栏，以及标题栏 UX 与 GET/POST 竞态闭环 |
+| [变更日志](CHANGELOG.md) | 0.8.0 与历史版本实现内容、修复与验证记录 |
 
-## 从 GitHub 安装到 DSH Desktop / CLI（v0.7.0）
+## 从 GitHub 安装到 DSH Desktop / CLI（v0.7.0+，当前 v0.8.0）
 
 DSH 插件安装由 `dsh plugin --profile <name> add <spec>` 驱动内置 pnpm。DSH Desktop 使用名为 `desktop` 的 profile（可在桌面端插件页按同样来源安装，或直接用下面命令）。
 
@@ -60,12 +62,12 @@ DSH 插件安装由 `dsh plugin --profile <name> add <spec>` 驱动内置 pnpm�
 # 稳定别名：始终指向最新正式版
 dsh plugin --profile desktop add https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz
 
-# 固定版本（示例 0.7.0）
-dsh plugin --profile desktop add https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/download/v0.7.0/dsh-pstack-plus-0.7.0.tgz
+# 固定版本（示例 0.8.0）
+dsh plugin --profile desktop add https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/download/v0.8.0/dsh-pstack-plus-0.8.0.tgz
 
 # 或先下载到本地再安装（可用发布页的 SHA256SUMS 校验）
-gh release download v0.7.0 -R xuanyuanchumo/dsh-pstack-plus -p dsh-pstack-plus-0.7.0.tgz
-dsh plugin --profile desktop add ./dsh-pstack-plus-0.7.0.tgz
+gh release download v0.8.0 -R xuanyuanchumo/dsh-pstack-plus -p dsh-pstack-plus-0.8.0.tgz
+dsh plugin --profile desktop add ./dsh-pstack-plus-0.8.0.tgz
 
 # 安装后重启/重新加载 DSH Desktop
 ```
@@ -75,7 +77,7 @@ tarball 已包含 `dist/`、`skills/dist/`、`dsh-plugin.json`、`cordis.patch.y
 ### 方式二：GitHub 固定版本源码（需 pnpm 构建授权）
 
 ```powershell
-dsh plugin --profile desktop add github:xuanyuanchumo/dsh-pstack-plus#v0.7.0
+dsh plugin --profile desktop add github:xuanyuanchumo/dsh-pstack-plus#v0.8.0
 ```
 
 首次安装会被 pnpm 拦截并提示需要在 profile 的 `pnpm-workspace.yaml` 中加入精确键。编辑 `%USERPROFILE%\.dsh\profiles\desktop\pnpm-workspace.yaml`，增加（键名以 pnpm 报错提示的 `name@url#sha` 或包名为准）：
@@ -85,7 +87,7 @@ allowBuilds:
   dsh-pstack-plus: true
 ```
 
-然后重跑 `dsh plugin --profile desktop add github:xuanyuanchumo/dsh-pstack-plus#v0.7.0`。`prepare` 会按 `skills → tsc host → vp build` 自包含构建并校验产物；缺少构建依赖时按提示改用方式一。
+然后重跑 `dsh plugin --profile desktop add github:xuanyuanchumo/dsh-pstack-plus#v0.8.0`。`prepare` 会按 `skills → tsc host → vp build` 自包含构建并校验产物；缺少构建依赖时按提示改用方式一。
 
 > 说明：`github:` 源码安装依赖本机 git 能直连 `github.com`，且 pnpm ≥10 要求显式 `allowBuilds`；本项目的自动验证在不可直连环境下用本地 git 仓库等价验证 `prepare` + `allowBuilds`，GitHub 真实安装路径通过 Release tarball URL 在隔离真实宿主验证（`npm run host:github`）。npm registry 发布仍需 npm 登录凭据，当前未上架。
 
@@ -131,16 +133,18 @@ dsh plugin --profile <profile> add "file:D:/Projects/TraeProjects/dsh-pstack-plu
 - **数据通道**：Typert Remote 优先 + 本地回环 HTTP 自动降级（ADR-009）。
 - **工程质量**：单文件 400 行硬上限 / 300 预警；分层依赖门禁；统一 `PSTACK_*` 错误码与脱敏日志；bundle + runtime + UI 三项性能基线门禁；`vp check` 全仓 fmt/lint/typecheck（ADR-007、ADR-008、ADR-011）。
 
-## 0.7.0 已知限制
+## 0.8.0 已知限制
 
-- **npm registry**：仓库 GitHub 与 Release v0.7.0（含预构建 tarball）已发布；本机未登录 npm，`npm publish` 仍待配置 npm 凭据后执行（`npm run build && npm publish`），不宣称已上架 npm。
-- **`github:` 源码直装验证边界**：本机到 `github.com` 的 git 443 连接不稳定，`github:xuanyuanchumo/dsh-pstack-plus#v0.7.0` 的 `prepare` + `allowBuilds` 机制改用本地 git 仓库等价验证；GitHub 侧以 Release tarball URL 在隔离真实宿主完成安装/启动/断言。
+- **npm registry**：仓库 GitHub 与 Release v0.8.0（含预构建 tarball）已发布；本机未登录 npm，`npm publish` 仍待配置 npm 凭据后执行（`npm run build && npm publish`），不宣称已上架 npm。
+- **`github:` 源码直装验证边界**：本机到 `github.com` 的 git 443 连接不稳定，`github:xuanyuanchumo/dsh-pstack-plus#v0.8.0` 的 `prepare` + `allowBuilds` 机制继续用本地 git 仓库等价验证；GitHub 侧以 Release tarball URL 在隔离真实宿主完成安装/启动/断言（`npm run host:github`）。
+- **会话视图标题栏插槽**：模式开关只注册 `conversation.session.header.actions`（本机 0.3.0-rc.5 实装存在；较新 KB 的 `conversation.session.panel.section` 在 0.3.0-rc.5 不存在）；若未来宿主移除该插槽，开关不显示并以 `/pstack-mode`、`/pstack-status` 与总览面板兜底，**不会回退到聊天输入区**。
+- **错误恢复边界**：会话视图标题栏内 GET 失败时开关禁用并显示失败态，详细原因在 `title`；需切换会话/重挂载或使用总览面板恢复；POST 失败保留旧状态并可直接点击重试。
 - **L6 真实模型 e2e**：脚本与门控已闭环（`scripts/e2e-live.mjs`、`tests/e2e-contract.test.mjs`），本机无模型 provider API key，实际执行结果为 SKIP；配置凭据后以 `PSTACK_E2E_LIVE=1 npm run host:e2e` 验证。
 - **只读预设**：`pstack-readonly` 仍为 prompt 级只读约束 + 服务层写类脚本拒绝，不宣称宿主 `sandboxPolicy` 强制隔离。
 - **原生预设**：实机 0.3.0-rc.5 fork provider 不支持 `agentPreset`，三个 persona 走 `prompt-fallback`；宿主能力满足时自动切换 `native`。
 - **工具收拢边界**：只 deny 默认原生工具名 `subagent` 与 `subagent_fork`；宿主缺 `agent.ctx.tools.restrict` 或异常时状态为 `unsupported/failed`，仅提示词引导，不虚报。
 - **未接入项**：`ctx.jobs`、Config 表单、`sandboxPolicy`、dev watcher HMR（依赖宿主重挂载）；17 个 >300 行文件处于预警区（均 ≤400 硬上限）。
-- **隔离真机冒烟**：覆盖注册/真实 HTTP API/登录/客户端 bundle 与插槽/storageDomain/Typert Remote 日志与能力/doctor/预设策略/仓库入口/安装命令与元数据；不覆盖真实模型调用与真实浏览器 GUI 渲染走查。
+- **隔离真机冒烟**：覆盖注册/真实 HTTP API/登录/客户端 bundle 与插槽（`conversation.session.header.actions`，且不含 `conversation.input.left`）/storageDomain/Typert Remote 日志与能力/doctor/预设策略/仓库入口/安装命令与元数据；不覆盖真实模型调用与真实浏览器 GUI 渲染走查。
 
 ## 上游与致谢
 

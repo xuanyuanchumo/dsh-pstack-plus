@@ -88,7 +88,7 @@ test('probe: capabilities, refresh, which cache and summary are failure-safe', a
   probe.setCapability('custom', true)
   probe.presetsRegistered = ['general']
   const sum = probe.summary()
-  assert.equal(sum.pluginVersion, '0.7.0')
+  assert.equal(sum.pluginVersion, '0.8.0')
   assert.equal(sum.hostVersion, '0.3.0-test')
   assert.equal(sum.capabilities.custom, true)
   assert.deepEqual(sum.presetsRegistered, ['general'])

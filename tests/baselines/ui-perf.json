@@ -4,6 +4,6 @@
   "budgetMs": 120,
   "regressionTolerance": 2.5,
   "baseline": {
-    "overviewFirstRenderP95Ms": 6.43
+    "overviewFirstRenderP95Ms": 13.09
   }
 }

@@ -29,7 +29,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('ModeToggle (conversation.input.left)', () => {
+describe('ModeToggle (conversation.session.header.actions)', () => {
   test('无 sessionId 时不渲染也不发起请求', () => {
     const fetchMock = stubFetch(() => {
       throw new Error('should not fetch')
@@ -55,12 +55,14 @@ describe('ModeToggle (conversation.input.left)', () => {
     expect(button.getAttribute('aria-busy')).toBeNull()
     await waitFor(() => expect(button.disabled).toBe(false))
     expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(button.getAttribute('aria-label')).toBe('工作流：已关闭')
     expect(button.textContent).toContain('工作流')
     expect(button.textContent).toContain('已关闭')
 
     fireEvent.click(button)
     await waitFor(() => expect(button.getAttribute('aria-pressed')).toBe('true'))
     expect(button.textContent).toContain('已开启')
+    expect(button.getAttribute('aria-label')).toBe('工作流：已开启')
     expect(button.getAttribute('aria-busy')).toBeNull()
 
     const post = calls.find((c) => c.url.endsWith('/api/pstack-plus/mode'))
@@ -84,13 +86,95 @@ describe('ModeToggle (conversation.input.left)', () => {
     expect(button.title).toContain('工作流未启用')
   })
 
-  test('GET 失败展示 role=alert 且保留重试禁用态', async () => {
+  test('GET 失败展示 role=alert 且按钮显示失败态并禁用', async () => {
     stubFetch(() => Promise.reject(new Error('network down')))
     render(<ModeToggle sessionId="s1" />)
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('状态同步失败')
     expect(alert.getAttribute('title')).toContain('PSTACK_CATALOG_UNAVAILABLE')
-    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true)
+    const button = screen.getByRole('button') as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    expect(button.textContent).toContain('状态同步失败')
+    expect(button.getAttribute('aria-pressed')).toBeNull()
+  })
+
+  test('POST 失败展示可访问错误并在结束后恢复可重试状态', async () => {
+    let posts = 0
+    stubFetch((url) => {
+      if (url.includes('/workflow?session_id=s1')) {
+        return jsonResponse({ available: true, sessionId: 's1', state: { mode: 'off', remindersUsed: 0 } })
+      }
+      if (url.endsWith('/mode')) {
+        posts += 1
+        return errorResponse('PSTACK_STATE_IO', 'disk full', 503)
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+    render(<ModeToggle sessionId="s1" />)
+    const button = screen.getByRole('button') as HTMLButtonElement
+    await waitFor(() => expect(button.disabled).toBe(false))
+    fireEvent.click(button)
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('状态同步失败')
+    expect(alert.getAttribute('title')).toContain('disk full')
+    await waitFor(() => expect(button.disabled).toBe(false))
+    expect(button.textContent).toContain('状态同步失败')
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(posts).toBe(1)
+  })
+
+  test('POST 在途防重入；会话切换中止旧请求并复位 busy，迟到响应不覆盖新会话', async () => {
+    const posts: Array<{ sid: string; signal?: AbortSignal; resolve: (value: unknown) => void }> = []
+    stubFetch((url, init) => {
+      if (url.includes('/workflow?session_id=s1')) {
+        return jsonResponse({ available: true, sessionId: 's1', state: { mode: 'off', remindersUsed: 0 } })
+      }
+      if (url.includes('/workflow?session_id=s2')) {
+        return jsonResponse({ available: true, sessionId: 's2', state: { mode: 'on', remindersUsed: 1 } })
+      }
+      if (url.endsWith('/mode')) {
+        const rawBody = init?.body
+        if (typeof rawBody !== 'string') throw new Error('mode 请求体必须是 JSON 字符串')
+        const body = JSON.parse(rawBody) as { sessionId: string; mode: string }
+        return new Promise((resolve) => {
+          posts.push({ sid: body.sessionId, signal: init?.signal ?? undefined, resolve })
+        })
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+    const button = () => screen.getByRole('button') as HTMLButtonElement
+    const { rerender } = render(<ModeToggle sessionId="s1" />)
+    await waitFor(() => expect(button().disabled).toBe(false))
+    fireEvent.click(button())
+    fireEvent.click(button())
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(button().getAttribute('aria-busy')).toBe('true')
+    expect(posts[0].signal?.aborted).toBe(false)
+
+    rerender(<ModeToggle sessionId="s2" />)
+    expect(posts[0].signal?.aborted).toBe(true)
+    await waitFor(() => expect(button().getAttribute('aria-pressed')).toBe('true'))
+    await waitFor(() => expect(button().disabled).toBe(false))
+    expect(button().getAttribute('aria-busy')).toBeNull()
+
+    // A→B→A 后发起的新 POST，其 busy 不能被第一次 A 请求的迟到收尾错误复位。
+    rerender(<ModeToggle sessionId="s1" />)
+    await waitFor(() => expect(button().getAttribute('aria-pressed')).toBe('false'))
+    await waitFor(() => expect(button().disabled).toBe(false))
+    fireEvent.click(button())
+    await waitFor(() => expect(posts).toHaveLength(2))
+    expect(posts[1].sid).toBe('s1')
+    expect(button().getAttribute('aria-busy')).toBe('true')
+
+    posts[0].resolve(jsonResponse({ sessionId: 's1', mode: 'on' }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(button().getAttribute('aria-busy')).toBe('true')
+    expect(button().disabled).toBe(true)
+
+    posts[1].resolve(jsonResponse({ sessionId: 's1', mode: 'on' }))
+    await waitFor(() => expect(button().getAttribute('aria-pressed')).toBe('true'))
+    await waitFor(() => expect(button().disabled).toBe(false))
+    expect(button().textContent).toContain('已开启')
   })
 
   test('卸载时中止在途请求，避免资源泄漏与卸载后 setState', async () => {
@@ -130,6 +214,34 @@ describe('ModeToggle (conversation.input.left)', () => {
     await Promise.resolve()
     expect(button.getAttribute('aria-pressed')).toBe('true')
     expect(button.textContent).toContain('已开启')
+  })
+
+  test('GET A→B→A 竞态：已中止的旧 A 响应不得覆盖新 A 会话', async () => {
+    const pending: Array<{ resolve: (value: unknown) => void; signal?: AbortSignal }> = []
+    stubFetch((url, init) => {
+      if (url.includes('session_id=s1')) {
+        return new Promise((resolve) => {
+          pending.push({ resolve, signal: init?.signal ?? undefined })
+        })
+      }
+      if (url.includes('session_id=s2')) {
+        return jsonResponse({ available: true, sessionId: 's2', state: { mode: 'off', remindersUsed: 0 } })
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+    const { rerender } = render(<ModeToggle sessionId="s1" />)
+    await waitFor(() => expect(pending).toHaveLength(1))
+    rerender(<ModeToggle sessionId="s2" />)
+    await waitFor(() => expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(false))
+    rerender(<ModeToggle sessionId="s1" />)
+    await waitFor(() => expect(pending).toHaveLength(2))
+    expect(pending[0].signal?.aborted).toBe(true)
+    pending[1].resolve(jsonResponse({ available: true, sessionId: 's1', state: { mode: 'on', remindersUsed: 0 } }))
+    const button = screen.getByRole('button') as HTMLButtonElement
+    await waitFor(() => expect(button.getAttribute('aria-pressed')).toBe('true'))
+    pending[0].resolve(jsonResponse({ available: true, sessionId: 's1', state: { mode: 'off', remindersUsed: 0 } }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(button.getAttribute('aria-pressed')).toBe('true')
   })
 })
 

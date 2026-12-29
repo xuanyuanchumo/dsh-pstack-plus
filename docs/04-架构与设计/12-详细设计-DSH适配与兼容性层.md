@@ -2,7 +2,7 @@
 title: 详细设计：DSH 适配与兼容性层
 doc_id: design-host-adapter
 status: current
-version: 0.7.0
+version: 0.8.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -59,7 +59,7 @@ src/host/compat/
 | **C-10** | 用户命令 | `typeof ctx.commands?.register === 'function'` | 缺失 → `/pstack-*` 不可用；UI 与工具仍可用 | FR-MODE-05、FR-SCRIPT-05 |
 | **C-11** | 模型目录 | `ctx.llm` 列 provider/model 的方法存在（M0 定名），或 `ctx.modelController?.catalog` | 全缺 → 目录不可用：显式路由报 `PSTACK_CATALOG_UNAVAILABLE`；未配置角色仍走继承 | FR-MODEL-01 |
 | **C-12** | Remote 服务 | 宿主 typert 注册基类 + `@Remote` 可用 | 缺失 → 设置页不可用，保留命令/工具/手动编辑 JSON 路径；诊断标注 | FR-UI-01/02 |
-| **C-13** | 客户端插槽 | 客户端能力：`ctx.slots`（真实 `settings.section`、`conversation.input.left`、`sidebar.panellist`、`main`） | 逐插槽 `slots.inject` 注册；缺 `settings.section` → 仅侧边栏主面板；缺输入区 → 仅面板/命令；全缺 → 仅 host 面 | FR-UI-01/02/03 |
+| **C-13** | 客户端插槽 | 客户端能力：`ctx.slots`（真实 `settings.section`、`conversation.session.header.actions`、`sidebar.panellist`、`main`；ADR-014） | 逐插槽 `slots.inject` 注册并随 owner 声明/折叠自动挂载/清理；缺 `settings.section` → 仅侧边栏主面板；缺会话视图标题栏插槽 → 开关不显示，用 `/pstack-mode`、`/pstack-status` 与总览面板兜底（不回退输入区）；全缺 → 仅 host 面 | FR-UI-01/02/03 |
 | **C-14** | 后台任务 | `ctx.jobs` 具备创建/查询/取消 | 缺失 → 内部 job 表（内存 + 有界日志），长任务仍可后台但不跨宿主重启 | FR-SCRIPT-04 |
 | **C-15** | 会话事件 | `ctx.on('agent/pre-step')` 可用；另探测压缩/会话恢复事件（M0 定名） | 缺压缩事件 → 周期只在会话恢复时重置并告警；缺 pre-step → 检查点只在显式 `pstack_status` 时推进（降级） | FR-MODE-03 |
 | **C-16** | 快捷键与本地化 | 客户端 `ctx.shortcuts`、`ctx.locale` | 缺快捷键 → 仅按钮；缺 locale → 用宿主语言默认文案（内置 zh/en 兜底） | FR-UI-04 |
@@ -68,7 +68,7 @@ src/host/compat/
 
 **必需 vs 可选**：仅 C-01 为硬必需；其余全部有降级路径。任何探测异常都被 `try/catch` 吞掉并记 `{available:false, reason}`，绝不在 `apply` 抛错。
 
-**0.5.0 实测探测范围**：`src/host/compat/probe.ts` 静态输出 `tools / toolsRestrict / commands / skills / systemPrompt / llm / subagents / forkProvider / spawnProvider / subagentProvider / agentPresets / storageDomain / typertGateway / webServer` 共 14 项，ready 后动态追加 `personaPrompts`、Remote 注册成功后追加 `typertRemote`（最多 16 项）；版本探测支持 `ctx.hostVersion` / 环境变量 / Electron `app.asar`（raw 解析失败时回退虚拟路径 `readFileSync(asar/package.json)`）/ CLI `@deepseek-ai/dsh` 包版本。C-02 已启用，C-09（`storageDomain`）已启用由 `storage/session-domain.ts` 接入；C-14（`ctx.jobs`）、C-17（Config 表单）、C-18（`sandboxPolicy`）仍未启用，对应功能按实际降级方式运行。
+**0.5.0 实测探测范围**：`src/host/compat/probe.ts` 静态输出 `tools / toolsRestrict / commands / skills / systemPrompt / llm / subagents / forkProvider / spawnProvider / subagentProvider / agentPresets / storageDomain / typertGateway / webServer` 共 14 项，ready 后动态追加 `personaPrompts`、Remote 注册成功后追加 `typertRemote`（最多 16 项）；版本探测支持 `ctx.hostVersion` / 环境变量 / Electron `app.asar`（raw 解析失败时回退虚拟路径 `readFileSync(asar/package.json)`）/ CLI `@deepseek-ai/dsh` 包版本。C-02 已启用，C-09（`storageDomain`）已启用由 `storage/session-domain.ts` 接入；C-14（`ctx.jobs`）、C-17（Config 表单）、C-18（`sandboxPolicy`）仍未启用，对应功能按实际降级方式运行。**0.8.0 客户端插槽（C-13）更新（ADR-014）**：本机 0.3.0-rc.5 实装确认 `conversation.session.header.actions`（`list`、`session` scope、owner props 占位）存在；`conversation.session.panel.section` 在较新 KB 出现但 0.3.0-rc.5 实装不存在，因此模式开关落在 `conversation.session.header.actions`（id `pstack-mode`, order 30），并移除 `conversation.input.left`；`slots.inject` 在 owner 缺失时等待且不影响 host 面。
 
 **M0 探针输出**：`scripts/host-probe.mjs`（开发期）在真实宿主 profile 启动后调用 `pstack_status(verbose)` 或独立探针插件，导出：宿主版本、C-01..C-18 结果、`subagent.startActivation`/`agentOptions` 类型形状、事件名清单、`slots` 名称可用性、`remote` 注册签名。结论回写本节与 02 研究文档的“待 M0”清单。
 

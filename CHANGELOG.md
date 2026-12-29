@@ -2,6 +2,30 @@
 
 All notable changes to `dsh-pstack-plus` are documented here. Format follows Keep a Changelog; versioning follows SemVer.
 
+## [0.8.0] — 2026-12-29
+
+### Changed
+- **工作流模式开关迁移到项目会话视图标题栏（ADR-014）**：`ModeToggle` 唯一注册位由聊天输入区 `conversation.input.left` 改为 `conversation.session.header.actions`（`id: pstack-mode`, order 30；`list` + `session` scope，标准 props 含 `sessionId`），彻底移除输入区注册，零宿主私有 DOM 依赖；依据本机 DSH `0.3.0-rc.5` 实装源码确认该插槽存在，较新 KB 的 `conversation.session.panel.section` 在 0.3.0-rc.5 不存在（不作为当前基线）。缺插槽时开关不渲染，以 `/pstack-mode`、`/pstack-status` 与总览面板兜底，不回退输入区。
+- **标题栏紧凑开关重设计**：28px 高、22×13 开关轨道 + 9px 滑块 + 标签（工作流/Workflow）+ 状态文本（读取…/已开启/已关闭/状态同步失败），与宿主 28px 面包屑齐平、不撑高标题栏；`aria-pressed`/`aria-busy`/按 locale 使用 `：` 或 `: ` 的 `aria-label`/`title`；错误 `role=alert` 视觉隐藏播报 + 按钮短文案，POST 失败保留旧状态并可直接重试；深浅色与 `prefers-reduced-motion` 保持；i18n 无新增 key（zh/en 各 158 键，used=117）。
+- 版本同步 `0.8.0`：`package.json`、`package-lock.json`、`dsh-plugin.json`、`src/shared/constants.ts`、`docs/doc-manifest.json` 与全部 37 篇文档 frontmatter；`tests/host-adapters.test.mjs`、`tests/ui-perf.test.tsx` fixture 同步。
+- 性能基线刷新（0.8.0）：bundle `79,145` bytes（code `55,517` + CSS `21,452`，gzip `22,381`）；runtime 因本轮环境负载重采 `applyP95Ms=8.251`、`disposeP95Ms=8.03`、`capabilityProbeP95Ms=0.012`、`rolesP95Ms=0.453`、`statusP95Ms=0.889`、`modelsP95Ms=0.898`、`skillCatalogViewMs=0.073`、`skillSearchMsPer60=0.0391`、`memoryDeltaMbAfter50Loops=0.063`、`subagentPrecheckP95Ms=0.061`、`mountUnmountLeakCount=0`、`idleCpuPercent=0`；UI `overviewFirstRenderP95Ms=13.09`（预算 120ms）。无 host 运行时逻辑改动，均远低于预算。
+
+### Fixed
+- **POST 在途切会话导致开关永久禁用**：切换会话清理时中止在途 POST 并在新 effect 复位 `busy`/`busyRef`；POST 收尾仅在 `postCtrl.current === ctrl` 时复位 busy，避免旧会话/旧代请求覆盖新会话状态。
+- **GET/POST `A→B→A` 迟到响应串状态**：GET 与 POST 的 `then/catch/finally` 同时校验 `ctrl.signal.aborted`、`alive`、`currentSid` 与 `postCtrl` 身份，旧 A 请求的迟到响应/收尾不会覆盖重新进入的 A 会话。
+- **POST 缺少取消与同帧重复提交**：新增 POST `AbortController`（卸载/会话切换中止并清理）与 `busyRef` 同步防重入。
+- **错误态与 i18n 细节**：GET 失败时按钮显示“状态同步失败”而非停留“读取…”，详细错误码/关联 ID 保留在 `title`；`aria-label` 不再在英文 locale 使用全角中文冒号；`role=alert` 改为视觉隐藏样式避免标题栏被错误文本撑宽。
+
+### Added
+- **ADR-014**：`docs/06-决策/ADR-014-工作流模式开关迁移至会话视图标题栏.md`（插槽实证、候选对比、UX/a11y 规格、GET/POST 生命周期与降级）。
+- **测试**：`tests/client-component.test.tsx` 11 项（ModeToggle 9 项：新增 POST 失败可重试、POST 防重入+会话切换中止/复位 busy、GET `A→B→A` 隔离；原卸载 abort/session 竞态保留）；`tests/client-slots.test.mjs` 断言注入新插槽且 bundle 不含 `conversation.input.left`；`scripts/lib/host-smoke-utils.mjs` 真机冒烟校验新插槽字符串且旧输入区插槽不存在。
+- **文档**：`docs/doc-manifest.json` 与全部 37 篇文档统一 0.8.0；同步 FR-UI-03、FR-SKILL-06、用户场景、边界、领域模型、研究 02/03、11/12/14/16/19/20/21/22、README 与 docs/README。
+
+### Verification
+- `npm run verify` 全绿：build、静态门禁（边界 141 文件 0 error / 17 条 >300 行预警（400 硬上限全过）、安装 manifest 0.8.0 0 warning、上游漂移 clean、docs 37 篇 0/0）、客户端确定性校验（`dist/client.js` 79,145 bytes，code 55,517 + CSS 21,452）、`verify:pack`（306 条目 tarball 必备文件齐全）、三项性能门禁（bundle/perf/UI 0.8.0 基线；复测 `applyP95Ms=11.181`、`disposeP95Ms=10.505`、UI `13.09ms` 均在容差与预算内）、i18n zh=158/en=158（used=117）、`vp check --deny-warnings` 0 warning/0 error、Vitest **26 文件 / 105 项**。
+- **隔离真机冒烟 / GitHub 发布**：待发布回写（`host:smoke`、`host:github`、`v0.8.0` Release 资产与 SHA256）。
+- **L6 / npm 状态**：L6 真实模型 e2e 仍因无模型凭据安全 SKIP；本机 `npm whoami` 未登录，npm registry 发布未执行，不宣称已上架 npm。
+
 ## [0.7.0] — 2026-12-29
 
 ### Added
