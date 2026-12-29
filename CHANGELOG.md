@@ -23,7 +23,10 @@ All notable changes to `dsh-pstack-plus` are documented here. Format follows Kee
 ### Verification
 - `npm run verify` 全绿：build、静态门禁（`check-boundaries` 143 文件 0 error/17 条 >300 行预警，均 ≤400 硬上限、无单行过长提示；`check-install` manifest 0.9.0 0 warning；`drift:check` clean；`check-docs` 38 篇 0/0）、`verify:client`（`dist/client.js` 83,248 bytes，code 59,504 + CSS 21,562）、`verify:pack`、三项性能门禁（0.9.0 基线，复测在预算与容差内）、i18n zh=167/en=167（used=126）、`vp check --deny-warnings` 0 warning/0 error、Vitest **27 文件 / 109 项**。
 - **诊断实测**：修复前 `node scripts/github-update-doctor.mjs --offline --profile desktop` 报告 `pnpm-workspace.yaml:25` 非布尔占位符；修复后实时诊断：`githubConnectionTimeoutMs=20000`（来源 `cordis.patch.yml`）、insteadOf 已匹配、`allowBuilds` 无非法占位符、宿主等价预检 **PASS 5161ms**。
-- **发布与真机记录（发布后补齐）**：GitHub `main`/`v0.9.0`/Release 资产、`host:smoke`、`host:github` 与桌面 profile 恢复安装结果见后续提交的 Verification 更新与 22 §0.2.1。
+- **隔离真机冒烟**：`npm run host:smoke` **PASS（13,122ms）**（`client.repo_entry` 校验更新排障标记、`client.slots` 含 `conversation.session.header.actions`/`pstack-mode` 且 `pluginInputLeft=false`）；`npm run host:github` 从真实 Release URL 安装/启动/全量断言 **PASS（20,342ms）**；`node scripts/host-smoke.mjs --install github:xuanyuanchumo/dsh-pstack-plus#v0.9.0 --allow-build dsh-pstack-plus@https://codeload.github.com/xuanyuanchumo/dsh-pstack-plus/tar.gz/a9b616369da0db06be334703e8a16a06c4970d1a` 经真实宿主预检（SSH 443 重写）+ pnpm 拉取 + `prepare` 自包含构建 **PASS（63,343ms）**。
+- **GitHub 发布**：`main` 提交 `a9b616369da0db06be334703e8a16a06c4970d1a` 与 annotated tag `v0.9.0` 已推送；GitHub Release `https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/tag/v0.9.0` 已创建并设为 latest，上传 `dsh-pstack-plus-0.9.0.tgz`（462,973 bytes，SHA256 `b90ad35f94841f70bcbed961f214b1d423ae7a141a12ab22e9a74bb3dc9c4f3f`）、稳定别名 `dsh-pstack-plus.tgz`（同 SHA256）与 `SHA256SUMS`；稳定别名与固定版本 URL 均返回 200（`Content-Length: 462973`）。
+- **桌面 profile 恢复安装**：`dsh plugin --profile desktop add github:xuanyuanchumo/dsh-pstack-plus` exit 0（50.8s，真实宿主源码安装 + `prepare`），profile 依赖恢复 `github:xuanyuanchumo/dsh-pstack-plus`、`bundles` 含 `dsh-pstack-plus`、已安装版本 `0.9.0`；实时 `node scripts/github-update-doctor.mjs --profile desktop`：超时 20000ms（`cordis.patch.yml`）、已安装 `0.9.0`、insteadOf 已匹配、`allowBuilds` 无非法占位符、宿主等价预检 **PASS 4511ms**、退出码 0。
+- **L6 / npm 状态**：L6 真实模型 e2e 仍因无模型凭据安全 SKIP；本机 `npm whoami` 未登录，npm registry 发布未执行，不宣称已上架 npm。
 
 ## [0.8.0] — 2026-12-29
 

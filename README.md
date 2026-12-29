@@ -176,7 +176,7 @@ dsh plugin --profile <profile> add "file:D:/Projects/TraeProjects/dsh-pstack-plu
 
 - **宿主 GitHub 预检行为**：`github:` 源码更新的 `git ls-remote` 预检属于宿主 `plugin-manager` 行为，插件无法在运行时绕过；只能通过调大 `githubConnectionTimeoutMs`、修复 Git 传输（代理/TLS/SSH 443 重写）或改用预构建 tarball 更新。
 - **npm registry**：仓库 GitHub 与 Release v0.9.0（含预构建 tarball）已发布；本机未登录 npm，`npm publish` 仍待配置 npm 凭据后执行（`npm run build && npm publish`），不宣称已上架 npm。
-- **`github:` 源码直装验证边界**：本机到 `github.com:443` 的 git HTTPS 连接不稳定，`github:xuanyuanchumo/dsh-pstack-plus#v0.9.0` 的 `prepare` + `allowBuilds` 机制在隔离宿主通过 `host:smoke --install github:...#v0.9.0 --allow-build <精确键>` 验证（依赖本机 git SSH 443 重写），GitHub 侧同步保留 Release tarball URL 验证（`npm run host:github`）；未配置可用 Git 传输的环境应直接使用 tarball。
+- **`github:` 源码直装验证边界**：本机到 `github.com:443` 的 git HTTPS 连接不稳定，`github:xuanyuanchumo/dsh-pstack-plus#v0.9.0` 的 `prepare` + `allowBuilds` 机制已在隔离真实宿主通过 `host:smoke --install github:...#v0.9.0 --allow-build <精确键>` 验证 **PASS（63.3s）**（依赖本机 git SSH 443 重写），桌面 profile 也已通过真实 DSH CLI 源码安装恢复为 `0.9.0`；GitHub 侧同步保留 Release tarball URL 验证（`npm run host:github`，PASS 20.3s）；未配置可用 Git 传输的环境应直接使用 tarball。
 - **会话视图标题栏插槽**：模式开关只注册 `conversation.session.header.actions`（本机 0.3.0-rc.5 实装存在；较新 KB 的 `conversation.session.panel.section` 在 0.3.0-rc.5 不存在）；若未来宿主移除该插槽，开关不显示并以 `/pstack-mode`、`/pstack-status` 与总览面板兜底，**不会回退到聊天输入区**。
 - **错误恢复边界**：会话视图标题栏内 GET 失败时开关禁用并显示失败态，详细原因在 `title`；需切换会话/重挂载或使用总览面板恢复；POST 失败保留旧状态并可直接点击重试。
 - **L6 真实模型 e2e**：脚本与门控已闭环（`scripts/e2e-live.mjs`、`tests/e2e-contract.test.mjs`），本机无模型 provider API key，实际执行结果为 SKIP；配置凭据后以 `PSTACK_E2E_LIVE=1 npm run host:e2e` 验证。
