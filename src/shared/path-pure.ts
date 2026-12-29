@@ -5,7 +5,7 @@ export function isAbsolutePath(p: string): boolean {
 }
 
 function styleOf(base: string): '\\' | '/' {
-  return (base.includes('\\') || /^[A-Za-z]:/.test(base)) ? '\\' : '/'
+  return base.includes('\\') || /^[A-Za-z]:/.test(base) ? '\\' : '/'
 }
 
 /** 解析并规范化路径（语义对齐 node:path.resolve 的常用子集；支持 Windows 盘符与 POSIX）。 */
@@ -22,12 +22,21 @@ export function resolvePathPure(base: string, ...parts: string[]): string {
   let drive = ''
   let rest = combined
   const dm = /^([A-Za-z]):\//.exec(combined)
-  if (dm) { drive = `${dm[1]}:`; rest = combined.slice(3) } else if (combined.startsWith('//')) { rest = combined.slice(2) }
+  if (dm) {
+    drive = `${dm[1]}:`
+    rest = combined.slice(3)
+  } else if (combined.startsWith('//')) {
+    rest = combined.slice(2)
+  }
   const leading = combined.startsWith('/') || drive ? '/' : ''
   const segs: string[] = []
   for (const seg of rest.split('/')) {
     if (!seg || seg === '.') continue
-    if (seg === '..') { if (segs.length && segs[segs.length - 1] !== '..') segs.pop(); else if (!drive && !leading) segs.push('..'); continue }
+    if (seg === '..') {
+      if (segs.length && segs[segs.length - 1] !== '..') segs.pop()
+      else if (!drive && !leading) segs.push('..')
+      continue
+    }
     segs.push(seg)
   }
   let out = drive + leading + segs.join('/')

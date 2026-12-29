@@ -2,8 +2,12 @@ import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
 import { fakeCtx } from './helpers/host-fakes.mjs'
 
-const { ToolRestrictionController, registerToolRestrictionHooks } = await import(new URL('../dist/host/workflow/tool-restriction.js', import.meta.url).href)
-const { registerWorkflowPreload, readSessionTimeline } = await import(new URL('../dist/host/workflow/reminder-hook.js', import.meta.url).href)
+const { ToolRestrictionController, registerToolRestrictionHooks } = await import(
+  new URL('../dist/host/workflow/tool-restriction.js', import.meta.url).href
+)
+const { registerWorkflowPreload, readSessionTimeline } = await import(
+  new URL('../dist/host/workflow/reminder-hook.js', import.meta.url).href
+)
 const { WorkflowService } = await import(new URL('../dist/app/workflow-service.js', import.meta.url).href)
 const { normalizeSettings, defaultSettings } = await import(new URL('../dist/app/settings.js', import.meta.url).href)
 const { FakeClock } = await import(new URL('../dist/host/adapters/clock.js', import.meta.url).href)
@@ -13,9 +17,18 @@ function workflowStub(initial = 'off') {
   let mode = initial
   return {
     loads: [],
-    async load(sid) { this.loads.push(sid); return { mode } },
-    onModeChange(fn) { listeners.add(fn); return () => listeners.delete(fn) },
-    setMode(next) { mode = next; for (const fn of Array.from(listeners)) fn('s1', next, 'ui') },
+    async load(sid) {
+      this.loads.push(sid)
+      return { mode }
+    },
+    onModeChange(fn) {
+      listeners.add(fn)
+      return () => listeners.delete(fn)
+    },
+    setMode(next) {
+      mode = next
+      for (const fn of Array.from(listeners)) fn('s1', next, 'ui')
+    },
     listeners,
   }
 }
@@ -29,7 +42,11 @@ function fakeAgent(sid, restrictImpl) {
       tools: {
         restrict(filter) {
           calls.push(filter)
-          return restrictImpl ? restrictImpl(filter, disposals) : () => { disposals.push(filter) }
+          return restrictImpl
+            ? restrictImpl(filter, disposals)
+            : () => {
+                disposals.push(filter)
+              }
         },
       },
     }
@@ -88,7 +105,9 @@ test('tool-restriction: 缺 restrict/抛错如实记录 unsupported/failed；配
 
   const unsupported = fakeAgent('s1', null)
   await c.emit('agent/created', { agent: unsupported.agent })
-  const failing = fakeAgent('s1', () => { throw new Error('unscoped context') })
+  const failing = fakeAgent('s1', () => {
+    throw new Error('unscoped context')
+  })
   await c.emit('agent/created', { agent: failing.agent })
   let snap = controller.snapshot()
   assert.equal(snap.unsupported, 1)
@@ -144,7 +163,9 @@ test('workflow preload + timeline: agent/created 预加载状态；turn/start �
 })
 
 test('workflow service: contextForStep 同步推进当前步骤提醒、同轮幂等、跨轮清理、压缩可同轮重注入', async () => {
-  const root = await (await import('node:fs/promises')).mkdtemp((await import('node:path')).join((await import('node:os')).tmpdir(), 'psp-wf-sync-'))
+  const root = await (
+    await import('node:fs/promises')
+  ).mkdtemp((await import('node:path')).join((await import('node:os')).tmpdir(), 'psp-wf-sync-'))
   try {
     const { NodeFilePort } = await import('../dist/host/adapters/node-files.js')
     const { createPaths } = await import('../dist/app/paths.js')

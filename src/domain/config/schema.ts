@@ -3,8 +3,14 @@
  * 纯函数零 IO。
  */
 import {
-  BUDGETS, CONFIG_SCHEMA_VERSION, EFFORTS, MAX_PANEL_ENTRIES, ROLE_KEYS,
-  isAlias, type Budget, type Effort,
+  BUDGETS,
+  CONFIG_SCHEMA_VERSION,
+  EFFORTS,
+  MAX_PANEL_ENTRIES,
+  ROLE_KEYS,
+  isAlias,
+  type Budget,
+  type Effort,
 } from '../../shared/constants.js'
 import { fail, ok, type Result } from '../../shared/errors.js'
 import { findRole, isPanelRole, type RoleEntry, type RoleValue } from '../roles/resolve.js'
@@ -20,7 +26,10 @@ export interface ModelsDocument {
   extensions: Record<string, unknown>
 }
 
-export interface DocProblem { path: string; message: string }
+export interface DocProblem {
+  path: string
+  message: string
+}
 
 export interface ParsedDocument {
   doc: ModelsDocument
@@ -58,7 +67,8 @@ export function validateEntries(roleKey: string, entries: unknown, path: string)
     for (const key of Object.keys(r)) {
       if (!['provider', 'model', 'effort'].includes(key)) out.push({ path: `${p}.${key}`, message: `未知字段 "${key}"` })
     }
-    if (typeof r.provider !== 'string' || r.provider.trim() === '') out.push({ path: `${p}.provider`, message: 'provider 必须是非空字符串' })
+    if (typeof r.provider !== 'string' || r.provider.trim() === '')
+      out.push({ path: `${p}.provider`, message: 'provider 必须是非空字符串' })
     else if (r.provider.includes('/')) out.push({ path: `${p}.provider`, message: 'provider 不应包含 "/"（provider 与 model 分开填写）' })
     if (typeof r.model !== 'string' || r.model.trim() === '') out.push({ path: `${p}.model`, message: 'model 必须是非空字符串' })
     if (r.effort !== undefined && !isEffortValue(r.effort)) out.push({ path: `${p}.effort`, message: `effort 必须是 ${EFFORTS.join('|')}` })
@@ -69,11 +79,14 @@ export function validateEntries(roleKey: string, entries: unknown, path: string)
 /** 独立校验整个文档（不依赖宿主）。 */
 export function validateModelsDocument(doc: unknown): { ok: boolean; problems: DocProblem[] } {
   const problems: DocProblem[] = []
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return { ok: false, problems: [{ path: '$', message: '文档必须是 JSON 对象' }] }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc))
+    return { ok: false, problems: [{ path: '$', message: '文档必须是 JSON 对象' }] }
   const d = doc as Record<string, unknown>
-  if (d.schemaVersion !== CONFIG_SCHEMA_VERSION) problems.push({ path: 'schemaVersion', message: `仅支持 schemaVersion ${CONFIG_SCHEMA_VERSION}` })
+  if (d.schemaVersion !== CONFIG_SCHEMA_VERSION)
+    problems.push({ path: 'schemaVersion', message: `仅支持 schemaVersion ${CONFIG_SCHEMA_VERSION}` })
   if (!BUDGETS.includes(d.budget as Budget)) problems.push({ path: 'budget', message: `budget 必须是 ${BUDGETS.join('|')}` })
-  if (d.updatedAt !== undefined && (typeof d.updatedAt !== 'string' || Number.isNaN(Date.parse(d.updatedAt)))) problems.push({ path: 'updatedAt', message: 'updatedAt 必须是 ISO 时间字符串' })
+  if (d.updatedAt !== undefined && (typeof d.updatedAt !== 'string' || Number.isNaN(Date.parse(d.updatedAt))))
+    problems.push({ path: 'updatedAt', message: 'updatedAt 必须是 ISO 时间字符串' })
   if (d.updatedBy !== undefined && (typeof d.updatedBy !== 'string' || !UPDATED_BY.includes(d.updatedBy))) {
     problems.push({ path: 'updatedBy', message: 'updatedBy 枚举不合法' })
   }
@@ -83,10 +96,16 @@ export function validateModelsDocument(doc: unknown): { ok: boolean; problems: D
     const seen = new Set<string>()
     for (const [key, val] of Object.entries(d.roles as Record<string, unknown>)) {
       const def = findRole(key)
-      if (!def) { problems.push({ path: `roles.${key}`, message: `未知角色 "${key}"` }); continue }
+      if (!def) {
+        problems.push({ path: `roles.${key}`, message: `未知角色 "${key}"` })
+        continue
+      }
       if (seen.has(def.key)) problems.push({ path: `roles.${key}`, message: `角色重复（规范化后为 "${def.key}"）` })
       seen.add(def.key)
-      if (!val || typeof val !== 'object' || Array.isArray(val)) { problems.push({ path: `roles.${key}`, message: '值必须是 {entries: [...]}' }); continue }
+      if (!val || typeof val !== 'object' || Array.isArray(val)) {
+        problems.push({ path: `roles.${key}`, message: '值必须是 {entries: [...]}' })
+        continue
+      }
       const v = val as Record<string, unknown>
       for (const k of Object.keys(v)) if (k !== 'entries') problems.push({ path: `roles.${key}.${k}`, message: `未知字段 "${k}"` })
       problems.push(...validateEntries(def.key, v.entries, `roles.${key}.entries`))
@@ -105,8 +124,15 @@ export function normalizeDocument(doc: ModelsDocument): ModelsDocument {
   const unknownRoles: Record<string, unknown> = { ...(unknown.unknownRoles as Record<string, unknown> | undefined) }
   for (const [key, val] of Object.entries(doc.roles ?? {})) {
     const def = findRole(key)
-    if (!def || !val || !Array.isArray(val.entries)) { unknownRoles[key] = val; continue }
-    roles[def.key] = { entries: val.entries.map((e) => (isAlias(e) ? e : { provider: e.provider.trim(), model: e.model.trim(), ...(e.effort ? { effort: e.effort } : {}) })) }
+    if (!def || !val || !Array.isArray(val.entries)) {
+      unknownRoles[key] = val
+      continue
+    }
+    roles[def.key] = {
+      entries: val.entries.map((e) =>
+        isAlias(e) ? e : { provider: e.provider.trim(), model: e.model.trim(), ...(e.effort ? { effort: e.effort } : {}) },
+      ),
+    }
   }
   if (Object.keys(unknownRoles).length) unknown.unknownRoles = unknownRoles
   else delete unknown.unknownRoles
@@ -136,9 +162,12 @@ export function migrateV1toV2(raw: unknown): unknown {
     }
   }
   return {
-    schemaVersion: 2, budget: d.budget ?? 'large',
+    schemaVersion: 2,
+    budget: d.budget ?? 'large',
     ...(d.updatedAt ? { updatedAt: d.updatedAt } : {}),
-    updatedBy: 'migration', roles: rolesOut, extensions: (d.extensions as Record<string, unknown>) ?? {},
+    updatedBy: 'migration',
+    roles: rolesOut,
+    extensions: (d.extensions as Record<string, unknown>) ?? {},
   }
 }
 
@@ -152,20 +181,29 @@ export interface ParseOutcome {
 /** 解析 JSON 文本：支持 v1 迁移；未来版本（>2）标记 unsupported 只读。 */
 export function parseModelsDocument(text: string): ParseOutcome {
   let raw: unknown
-  try { raw = JSON.parse(text) } catch (e) {
+  try {
+    raw = JSON.parse(text)
+  } catch (e) {
     return { doc: defaultDocument(), problems: [{ path: '$', message: `JSON 解析失败：${(e as Error).message}` }] }
   }
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
   const version = typeof obj.schemaVersion === 'number' ? obj.schemaVersion : 0
   if (version > CONFIG_SCHEMA_VERSION) {
-    return { doc: defaultDocument(), unsupportedVersion: version, problems: [{ path: 'schemaVersion', message: `配置版本 v${version} 高于当前支持的 v${CONFIG_SCHEMA_VERSION}，已只读` }] }
+    return {
+      doc: defaultDocument(),
+      unsupportedVersion: version,
+      problems: [{ path: 'schemaVersion', message: `配置版本 v${version} 高于当前支持的 v${CONFIG_SCHEMA_VERSION}，已只读` }],
+    }
   }
   let migratedFrom: number | undefined
   let candidate = raw
-  if (version === 1) { candidate = migrateV1toV2(raw); migratedFrom = 1 }
-  else if (version === 0) {
+  if (version === 1) {
+    candidate = migrateV1toV2(raw)
+    migratedFrom = 1
+  } else if (version === 0) {
     // 无 schemaVersion：若是早期无版本 doc 则视为 v1 尝试迁移
-    candidate = migrateV1toV2({ ...obj, schemaVersion: 1 }); migratedFrom = 0
+    candidate = migrateV1toV2({ ...obj, schemaVersion: 1 })
+    migratedFrom = 0
   }
   const validated = validateModelsDocument(candidate)
   if (!validated.ok) return { doc: defaultDocument(), problems: validated.problems }
@@ -178,7 +216,10 @@ export type SetupIntent =
   | { action: 'set_budget'; budget: Budget }
   | { action: 'reset'; role?: string }
 
-export interface IntentOutcome { doc: ModelsDocument; changed: string[] }
+export interface IntentOutcome {
+  doc: ModelsDocument
+  changed: string[]
+}
 
 /** 应用 pstack_setup 意图；不做 IO。空 entries 等价删除该行。 */
 export function applyIntent(current: ModelsDocument, intent: SetupIntent): Result<IntentOutcome> {
@@ -190,7 +231,10 @@ export function applyIntent(current: ModelsDocument, intent: SetupIntent): Resul
   const changed: string[] = []
   const applyBudget = (b: unknown): Result<'ok'> => {
     if (!BUDGETS.includes(b as Budget)) return fail('PSTACK_ARG_INVALID', undefined, `budget 必须是 ${BUDGETS.join('|')}`)
-    if (next.budget !== b) { next.budget = b as Budget; changed.push('budget') }
+    if (next.budget !== b) {
+      next.budget = b as Budget
+      changed.push('budget')
+    }
     return ok('ok')
   }
   if (intent.action === 'set_budget') {
@@ -201,17 +245,24 @@ export function applyIntent(current: ModelsDocument, intent: SetupIntent): Resul
     if (intent.role !== undefined) {
       const def = findRole(intent.role)
       if (!def) return fail('PSTACK_ROLE_UNKNOWN', undefined, `"${intent.role}"`)
-      if (def.key in next.roles) { delete next.roles[def.key]; changed.push(`roles.${def.key}`) }
+      if (def.key in next.roles) {
+        delete next.roles[def.key]
+        changed.push(`roles.${def.key}`)
+      }
     } else {
       const hasRoles = Object.keys(next.roles).length > 0
       next.roles = {}
       if (hasRoles) changed.push('roles.*')
-      if (next.budget !== 'large') { next.budget = 'large'; changed.push('budget') }
+      if (next.budget !== 'large') {
+        next.budget = 'large'
+        changed.push('budget')
+      }
     }
     return ok({ doc: next, changed })
   }
   if (intent.action !== 'set_roles') return fail('PSTACK_ARG_INVALID', undefined, '未知 action')
-  if (!intent.roles || typeof intent.roles !== 'object' || Array.isArray(intent.roles)) return fail('PSTACK_ARG_INVALID', undefined, 'roles 必须是映射')
+  if (!intent.roles || typeof intent.roles !== 'object' || Array.isArray(intent.roles))
+    return fail('PSTACK_ARG_INVALID', undefined, 'roles 必须是映射')
   if (intent.budget !== undefined) {
     const r = applyBudget(intent.budget)
     if (!r.ok) return r
@@ -221,14 +272,22 @@ export function applyIntent(current: ModelsDocument, intent: SetupIntent): Resul
     const def = findRole(name)
     if (!def) return fail('PSTACK_ROLE_UNKNOWN', undefined, `"${name}"；可选：${ROLE_KEYS.join(' | ')}`)
     if (!Array.isArray(entries)) return fail('PSTACK_CFG_INVALID', undefined, `roles.${name}.entries 必须是数组`)
-    if (entries.length === 0) { normalizedAssignments[def.key] = []; continue }
+    if (entries.length === 0) {
+      normalizedAssignments[def.key] = []
+      continue
+    }
     const probs = validateEntries(def.key, entries, `roles.${name}.entries`)
     if (probs.length) return fail('PSTACK_CFG_INVALID', probs, probs.map((p) => `${p.path}: ${p.message}`).join('；'))
-    normalizedAssignments[def.key] = entries.map((e) => (isAlias(e) ? e : { provider: e.provider.trim(), model: e.model.trim(), ...(e.effort ? { effort: e.effort } : {}) }))
+    normalizedAssignments[def.key] = entries.map((e) =>
+      isAlias(e) ? e : { provider: e.provider.trim(), model: e.model.trim(), ...(e.effort ? { effort: e.effort } : {}) },
+    )
   }
   for (const [key, entries] of Object.entries(normalizedAssignments)) {
     if (entries.length === 0) {
-      if (key in next.roles) { delete next.roles[key]; changed.push(`roles.${key}`) }
+      if (key in next.roles) {
+        delete next.roles[key]
+        changed.push(`roles.${key}`)
+      }
     } else {
       // 规范化后内容完全一致时不记为变更，避免无意义写盘/备份与伪 diff。
       const existing = next.roles[key]?.entries

@@ -56,32 +56,57 @@ export function RoleEntryRow(props: {
 
   return (
     <div className="psp-entry" data-index={index}>
-      <select className="psp-select psp-entry__mode" aria-label={`条目 ${index + 1} 模式`} value={mode} disabled={disabled}
-        onChange={(ev) => changeMode(ev.target.value as 'inherit' | 'auto' | 'custom')}>
+      <select
+        className="psp-select psp-entry__mode"
+        aria-label={`条目 ${index + 1} 模式`}
+        value={mode}
+        disabled={disabled}
+        onChange={(ev) => changeMode(ev.target.value as 'inherit' | 'auto' | 'custom')}
+      >
         <option value="inherit">inherit-parent</option>
         <option value="auto">auto</option>
-        <option value="custom" disabled={!options.length}>指定路由</option>
+        <option value="custom" disabled={!options.length}>
+          指定路由
+        </option>
       </select>
       {mode === 'custom' && (
         <>
-          <select className="psp-select psp-entry__route" aria-label={`条目 ${index + 1} 模型路由`} value={routeKey} disabled={disabled}
-            onChange={(ev) => changeRoute(ev.target.value)}>
+          <select
+            className="psp-select psp-entry__route"
+            aria-label={`条目 ${index + 1} 模型路由`}
+            value={routeKey}
+            disabled={disabled}
+            onChange={(ev) => changeRoute(ev.target.value)}
+          >
             {!current && routeKey && <option value={routeKey}>{routeKey}（当前目录不可用）</option>}
             {options.map((r) => (
               <option key={`${r.provider}/${r.model}`} value={`${r.provider}/${r.model}`}>
-                {r.provider}/{r.model}{r.vendor ? ` · ${r.vendor}` : ''}{r.isDefault ? ' ★' : ''}
+                {r.provider}/{r.model}
+                {r.vendor ? ` · ${r.vendor}` : ''}
+                {r.isDefault ? ' ★' : ''}
               </option>
             ))}
           </select>
-          <select className="psp-select psp-entry__effort" aria-label={`条目 ${index + 1} effort`} value={(entry as RouteRef).effort ?? ''} disabled={disabled || !current}
-            onChange={(ev) => changeEffort(ev.target.value)}>
+          <select
+            className="psp-select psp-entry__effort"
+            aria-label={`条目 ${index + 1} effort`}
+            value={(entry as RouteRef).effort ?? ''}
+            disabled={disabled || !current}
+            onChange={(ev) => changeEffort(ev.target.value)}
+          >
             <option value="">默认 effort</option>
-            {(current?.efforts ?? []).map((ef) => <option key={ef} value={ef}>{ef}</option>)}
+            {(current?.efforts ?? []).map((ef) => (
+              <option key={ef} value={ef}>
+                {ef}
+              </option>
+            ))}
           </select>
         </>
       )}
       {canRemove && !disabled && (
-        <button type="button" className="psp-btn psp-btn--subtle psp-btn--sm" onClick={onRemove} aria-label={`移除条目 ${index + 1}`}>×</button>
+        <button type="button" className="psp-btn psp-btn--subtle psp-btn--sm" onClick={onRemove} aria-label={`移除条目 ${index + 1}`}>
+          ×
+        </button>
       )}
     </div>
   )

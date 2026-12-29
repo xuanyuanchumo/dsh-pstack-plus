@@ -1,5 +1,11 @@
 /** 无上界语义版本比较（仅用于宿主下界探测，不限制宿主上界）。 */
-export interface ParsedVersion { major: number; minor: number; patch: number; pre: (number | string)[]; raw: string }
+export interface ParsedVersion {
+  major: number
+  minor: number
+  patch: number
+  pre: (number | string)[]
+  raw: string
+}
 
 export function parseVersion(input: string): ParsedVersion | null {
   const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(String(input).trim())
@@ -13,10 +19,14 @@ function cmpPre(a: (number | string)[], b: (number | string)[]): number {
   if (!a.length) return 1 // 正式版 > 预发布
   if (!b.length) return -1
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const x = a[i]; const y = b[i]
+    const x = a[i]
+    const y = b[i]
     if (x === undefined) return -1
     if (y === undefined) return 1
-    if (typeof x === 'number' && typeof y === 'number') { if (x !== y) return x < y ? -1 : 1; continue }
+    if (typeof x === 'number' && typeof y === 'number') {
+      if (x !== y) return x < y ? -1 : 1
+      continue
+    }
     if (typeof x === 'number') return -1
     if (typeof y === 'number') return 1
     if (x !== y) return x < y ? -1 : 1
@@ -25,7 +35,8 @@ function cmpPre(a: (number | string)[], b: (number | string)[]): number {
 }
 
 export function compareVersions(a: string, b: string): number | null {
-  const pa = parseVersion(a); const pb = parseVersion(b)
+  const pa = parseVersion(a)
+  const pb = parseVersion(b)
   if (!pa || !pb) return null
   if (pa.major !== pb.major) return pa.major < pb.major ? -1 : 1
   if (pa.minor !== pb.minor) return pa.minor < pb.minor ? -1 : 1

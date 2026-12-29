@@ -4,7 +4,13 @@ import type { Envelope } from './types'
 const API_BASE = '/api/pstack-plus'
 
 export class ApiCallError extends Error {
-  constructor(public readonly code: string, message: string, public readonly hint: string, public readonly correlationId?: string, public readonly status?: number) {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly hint: string,
+    public readonly correlationId?: string,
+    public readonly status?: number,
+  ) {
     super(message)
     this.name = 'ApiCallError'
   }
@@ -17,6 +23,97 @@ export interface RequestOptions {
   timeoutMs?: number
 }
 
+/** Typert Remote 调用描述（ADR-009）；由 remote-transport.ts 注册，返回 {status, envelope} 或 undefined 触发 HTTP 回退。 */
+export interface RemoteInvocation {
+  method: 'GET' | 'POST' | 'PUT'
+  path: string
+  query?: Record<string, string>
+  body?: unknown
+}
+type RemoteInvoker = (invocation: RemoteInvocation) => Promise<unknown>
+let remoteInvoker: RemoteInvoker | undefined
+
+/** 供 remote-transport 注册/注销原生调用器；传 undefined 恢复纯 HTTP。 */
+export function setRemoteInvoker(invoker: RemoteInvoker | undefined): void {
+  remoteInvoker = invoker
+}
+
+function splitApiPath(path: string): { pathname: string; query?: Record<string, string> } {
+  const idx = path.indexOf('?')
+  const rawPath = idx >= 0 ? path.slice(0, idx) : path
+  const pathname = rawPath === '' ? '/' : rawPath.startsWith('/') ? rawPath : `/${rawPath}`
+  if (idx < 0) return { pathname }
+  const query: Record<string, string> = {}
+  for (const [k, v] of new URLSearchParams(path.slice(idx + 1)).entries()) query[k] = v
+  return Object.keys(query).length > 0 ? { pathname, query } : { pathname }
+}
+
+function abortError(): ApiCallError {
+  return new ApiCallError('PSTACK_CATALOG_UNAVAILABLE', '请求超时或已取消', '稍后重试', undefined, undefined)
+}
+
+function raceSignal<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (signal.aborted) {
+      reject(abortError())
+      return
+    }
+    const onAbort = (): void => {
+      reject(abortError())
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort)
+        resolve(value)
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort)
+        reject(error)
+      },
+    )
+  })
+}
+
+async function tryRemote<T>(
+  path: string,
+  opts: RequestOptions,
+  method: 'GET' | 'POST' | 'PUT',
+  signal: AbortSignal,
+): Promise<{ handled: true; data: T } | { handled: false }> {
+  const invoker = remoteInvoker
+  if (!invoker) return { handled: false }
+  const split = splitApiPath(path)
+  const invocation: RemoteInvocation =
+    method === 'GET'
+      ? { method, path: split.pathname, ...(split.query ? { query: split.query } : {}) }
+      : { method, path: split.pathname, body: opts.body ?? {} }
+  let raw: unknown
+  try {
+    raw = await raceSignal(
+      Promise.resolve().then(() => invoker(invocation)),
+      signal,
+    )
+  } catch (e) {
+    if (e instanceof ApiCallError) throw e
+    return { handled: false }
+  }
+  if (!raw || typeof raw !== 'object') return { handled: false }
+  const res = raw as { status?: unknown; envelope?: Envelope<T> }
+  if (typeof res.status !== 'number' || !res.envelope || typeof res.envelope !== 'object') return { handled: false }
+  if (!res.envelope.ok || res.envelope.data === undefined) {
+    const e = res.envelope.error
+    throw new ApiCallError(
+      e?.code ?? 'PSTACK_INTERNAL',
+      e?.message ?? `Remote ${res.status}`,
+      e?.hint ?? '查看 /pstack-doctor 或插件日志',
+      e?.correlationId,
+      res.status,
+    )
+  }
+  return { handled: true, data: res.envelope.data }
+}
+
 function joinSignal(outer: AbortSignal | undefined, timeoutMs: number): { signal: AbortSignal; cleanup: () => void } {
   const ctrl = new AbortController()
   const timer = window.setTimeout(() => ctrl.abort(new Error('timeout')), timeoutMs)
@@ -25,7 +122,13 @@ function joinSignal(outer: AbortSignal | undefined, timeoutMs: number): { signal
     else {
       const onAbort = (): void => ctrl.abort(outer.reason)
       outer.addEventListener('abort', onAbort, { once: true })
-      return { signal: ctrl.signal, cleanup: () => { window.clearTimeout(timer); outer.removeEventListener('abort', onAbort) } }
+      return {
+        signal: ctrl.signal,
+        cleanup: () => {
+          window.clearTimeout(timer)
+          outer.removeEventListener('abort', onAbort)
+        },
+      }
     }
   }
   return { signal: ctrl.signal, cleanup: () => window.clearTimeout(timer) }
@@ -33,11 +136,28 @@ function joinSignal(outer: AbortSignal | undefined, timeoutMs: number): { signal
 
 async function parseEnvelope<T>(res: Response): Promise<T> {
   let env: Envelope<T> | null = null
-  try { env = await res.json() as Envelope<T> } catch { /* 非 JSON 响应 */ }
-  if (!env) throw new ApiCallError('PSTACK_INTERNAL', `HTTP ${res.status}：响应不是合法 JSON`, '检查插件 Web API 是否正常挂载', undefined, res.status)
+  try {
+    env = (await res.json()) as Envelope<T>
+  } catch {
+    /* 非 JSON 响应 */
+  }
+  if (!env)
+    throw new ApiCallError(
+      'PSTACK_INTERNAL',
+      `HTTP ${res.status}：响应不是合法 JSON`,
+      '检查插件 Web API 是否正常挂载',
+      undefined,
+      res.status,
+    )
   if (!env.ok || env.data === undefined) {
     const e = env.error
-    throw new ApiCallError(e?.code ?? 'PSTACK_INTERNAL', e?.message ?? `HTTP ${res.status}`, e?.hint ?? '查看 /pstack-doctor 或插件日志', e?.correlationId, res.status)
+    throw new ApiCallError(
+      e?.code ?? 'PSTACK_INTERNAL',
+      e?.message ?? `HTTP ${res.status}`,
+      e?.hint ?? '查看 /pstack-doctor 或插件日志',
+      e?.correlationId,
+      res.status,
+    )
   }
   return env.data
 }
@@ -45,6 +165,18 @@ async function parseEnvelope<T>(res: Response): Promise<T> {
 export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const method = opts.method ?? 'GET'
   const { signal, cleanup } = joinSignal(opts.signal, opts.timeoutMs ?? 20_000)
+  // 原生 Typert Remote 优先；不可用/撤销/传输失败时回退本地回环 HTTP。
+  let remote: { handled: true; data: T } | { handled: false }
+  try {
+    remote = await tryRemote<T>(path, opts, method, signal)
+  } catch (e) {
+    cleanup()
+    throw e
+  }
+  if (remote.handled) {
+    cleanup()
+    return remote.data
+  }
   const headers: Record<string, string> = { accept: 'application/json' }
   const init: RequestInit = { method, headers, credentials: 'same-origin', signal }
   if (method !== 'GET') {
@@ -61,15 +193,23 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   } catch {
     cleanup()
     if (signal.aborted) throw new ApiCallError('PSTACK_CATALOG_UNAVAILABLE', '请求超时或已取消', '稍后重试', undefined, undefined)
-    throw new ApiCallError('PSTACK_CATALOG_UNAVAILABLE', '无法连接本地数据接口', '确认插件已启用 ui.enabled 且宿主已提供 webServer', undefined, undefined)
+    throw new ApiCallError(
+      'PSTACK_CATALOG_UNAVAILABLE',
+      '无法连接本地数据接口',
+      '确认插件已启用 ui.enabled 且宿主已提供 webServer',
+      undefined,
+      undefined,
+    )
   }
   cleanup()
   return parseEnvelope<T>(res)
 }
 
 export const apiGet = <T>(path: string, signal?: AbortSignal): Promise<T> => api<T>(path, { method: 'GET', ...(signal ? { signal } : {}) })
-export const apiPost = <T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> => api<T>(path, { method: 'POST', body, ...(signal ? { signal } : {}) })
-export const apiPut = <T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> => api<T>(path, { method: 'PUT', body, ...(signal ? { signal } : {}) })
+export const apiPost = <T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> =>
+  api<T>(path, { method: 'POST', body, ...(signal ? { signal } : {}) })
+export const apiPut = <T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> =>
+  api<T>(path, { method: 'PUT', body, ...(signal ? { signal } : {}) })
 
 export function describeError(e: unknown): string {
   if (e instanceof ApiCallError) return `[${e.code}] ${e.message}${e.correlationId ? `（关联 ${e.correlationId}）` : ''}`

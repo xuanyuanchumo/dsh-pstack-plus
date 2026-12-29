@@ -12,7 +12,9 @@ import { ModelCatalogService } from '../dist/app/model-catalog.js'
 import { RoleService } from '../dist/app/role-service.js'
 import { WorkflowService } from '../dist/app/workflow-service.js'
 
-async function tmp(prefix = 'psp-') { return mkdtemp(join(tmpdir(), prefix)) }
+async function tmp(prefix = 'psp-') {
+  return mkdtemp(join(tmpdir(), prefix))
+}
 function makeStack(root, settingsRaw = {}, catalogPort) {
   const clock = new FakeClock()
   const files = new NodeFilePort()
@@ -23,10 +25,14 @@ function makeStack(root, settingsRaw = {}, catalogPort) {
     available: () => true,
     policy: async () => ({ defaultRoute: { provider: 'anthropic', model: 'claude-a' } }),
     providers: async () => [{ id: 'anthropic', name: 'Anthropic' }],
-    models: async () => [{ id: 'claude-a', vendor: 'anthropic' }, { id: 'claude-plain', vendor: 'anthropic' }],
-    detail: async (_p, m) => (m === 'claude-a'
-      ? { efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'medium', vendor: 'anthropic', contextWindow: 1000 }
-      : { efforts: [], vendor: 'anthropic' }),
+    models: async () => [
+      { id: 'claude-a', vendor: 'anthropic' },
+      { id: 'claude-plain', vendor: 'anthropic' },
+    ],
+    detail: async (_p, m) =>
+      m === 'claude-a'
+        ? { efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'medium', vendor: 'anthropic', contextWindow: 1000 }
+        : { efforts: [], vendor: 'anthropic' },
   }
   const catalog = new ModelCatalogService(port, clock, obs)
   const roles = new RoleService({ files, clock, paths, catalog, observability: obs, logger: obs, settings })
@@ -35,7 +41,8 @@ function makeStack(root, settingsRaw = {}, catalogPort) {
 }
 
 test('workflow service: mode, checkpoint at turn, compact consumed once, persistence, corrupt quarantine', async () => {
-  const t = await tmp(); const s = makeStack(t)
+  const t = await tmp()
+  const s = makeStack(t)
   try {
     await s.obs.init()
     assert.equal(await s.workflow.getMode('sess_wf'), 'off')
@@ -113,6 +120,7 @@ test('workflow service: mode, checkpoint at turn, compact consumed once, persist
     assert.equal((await s.workflow.prepareReminder('sess_wf', { turn: 30, step: 0 })).inject, false)
     const off = await s.workflow.setMode('sess_wf', 'off')
     assert.equal(off.ok, true)
-  } finally { await rm(t, { recursive: true, force: true }) }
+  } finally {
+    await rm(t, { recursive: true, force: true })
+  }
 })
-

@@ -6,7 +6,11 @@
  * 任何写盘失败都只降级，不向调用方抛异常（logging 永不拖垮业务）。
  */
 import {
-  MAX_AUDIT_BYTES, MAX_LOG_BYTES, MAX_LOG_FILES, MAX_METRICS_BYTES, MAX_RECENT_ERRORS,
+  MAX_AUDIT_BYTES,
+  MAX_LOG_BYTES,
+  MAX_LOG_FILES,
+  MAX_METRICS_BYTES,
+  MAX_RECENT_ERRORS,
   METRICS_HISTORY_DAYS,
 } from '../shared/constants.js'
 import { redactData, redactText, RingBuffer, dayKey } from '../shared/util.js'
@@ -16,8 +20,19 @@ import type { ClockPort, FilePort, LoggerPort, LogFields, Settings } from './por
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 const LEVEL_WEIGHT: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 }
 
-export interface LogEntry { ts: string; level: LogLevel; msg: string; fields?: Record<string, unknown> }
-export interface ErrorEntry { ts: string; code: string; correlationId: string; message: string; context?: string }
+export interface LogEntry {
+  ts: string
+  level: LogLevel
+  msg: string
+  fields?: Record<string, unknown>
+}
+export interface ErrorEntry {
+  ts: string
+  code: string
+  correlationId: string
+  message: string
+  context?: string
+}
 
 export interface MetricsSnapshot {
   schemaVersion: 1
@@ -80,7 +95,8 @@ export class ObservabilityService implements LoggerPort {
           this.history = Array.isArray(parsed.history) ? parsed.history.slice(-METRICS_HISTORY_DAYS) : []
           const today = dayKey(this.deps.clock.now())
           if (parsed.current.date === today) {
-            for (const [k, v] of Object.entries(parsed.current.counters ?? {})) if (typeof v === 'number' && Number.isFinite(v)) this.counters.set(k, v)
+            for (const [k, v] of Object.entries(parsed.current.counters ?? {}))
+              if (typeof v === 'number' && Number.isFinite(v)) this.counters.set(k, v)
           } else if (parsed.current.date < today) {
             this.history.push({ date: parsed.current.date, counters: { ...parsed.current.counters } })
             this.history = this.history.slice(-METRICS_HISTORY_DAYS)
@@ -88,13 +104,18 @@ export class ObservabilityService implements LoggerPort {
           for (const [k, v] of Object.entries(parsed.totals ?? {})) if (typeof v === 'number' && Number.isFinite(v)) this.totals.set(k, v)
         }
       }
-    } catch { /* 指标文件损坏不影响运行 */ }
+    } catch {
+      /* 指标文件损坏不影响运行 */
+    }
     this.loaded = true
     this.rollDateIfNeeded()
     this.debug('observability.initialized', { hostVersion: this.deps.hostVersion })
     await this.enqueue(async () => {
       await this.cleanupLogsOnce()
-      if (!this.dirty) { this.dirty = true; await this.persistMetrics() }
+      if (!this.dirty) {
+        this.dirty = true
+        await this.persistMetrics()
+      }
     })
   }
 
@@ -108,23 +129,40 @@ export class ObservabilityService implements LoggerPort {
   }
 
   // ── LoggerPort ──
-  debug(msg: string, fields?: LogFields): void { this.write('debug', msg, fields) }
-  info(msg: string, fields?: LogFields): void { this.write('info', msg, fields) }
-  warn(msg: string, fields?: LogFields): void { this.write('warn', msg, fields) }
-  error(msg: string, fields?: LogFields): void { this.write('error', msg, fields) }
+  debug(msg: string, fields?: LogFields): void {
+    this.write('debug', msg, fields)
+  }
+  info(msg: string, fields?: LogFields): void {
+    this.write('info', msg, fields)
+  }
+  warn(msg: string, fields?: LogFields): void {
+    this.write('warn', msg, fields)
+  }
+  error(msg: string, fields?: LogFields): void {
+    this.write('error', msg, fields)
+  }
 
   private write(level: LogLevel, msg: string, fields?: LogFields): void {
     try {
       const min = this.deps.settings().logLevel
       if (LEVEL_WEIGHT[level] < LEVEL_WEIGHT[min]) return
       const cleanMsg = redactText(msg).slice(0, 500)
-      const cleanFields = fields ? redactData(fields) as Record<string, unknown> : undefined
-      const entry: LogEntry = { ts: new Date(this.deps.clock.now()).toISOString(), level, msg: cleanMsg, ...(cleanFields ? { fields: cleanFields } : {}) }
+      const cleanFields = fields ? (redactData(fields) as Record<string, unknown>) : undefined
+      const entry: LogEntry = {
+        ts: new Date(this.deps.clock.now()).toISOString(),
+        level,
+        msg: cleanMsg,
+        ...(cleanFields ? { fields: cleanFields } : {}),
+      }
       this.logRing.push(entry)
       if (level === 'error') this.increment('log.errors')
       const line = JSON.stringify(entry) + '\n'
-      void this.enqueue(() => this.deps.files.appendText(this.deps.paths.logFile, line, { maxBytes: MAX_LOG_BYTES, maxFiles: MAX_LOG_FILES })).catch(() => {})
-    } catch { /* 永不抛 */ }
+      void this.enqueue(() =>
+        this.deps.files.appendText(this.deps.paths.logFile, line, { maxBytes: MAX_LOG_BYTES, maxFiles: MAX_LOG_FILES }),
+      ).catch(() => {})
+    } catch {
+      /* 永不抛 */
+    }
   }
 
   // ── 指标 ──
@@ -135,14 +173,18 @@ export class ObservabilityService implements LoggerPort {
       this.totals.set(key, (this.totals.get(key) ?? 0) + delta)
       this.dirty = true
       this.schedulePersist()
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   private schedulePersist(): void {
     if (this.saveTimer) return
     this.saveTimer = this.deps.clock.setTimeout(() => {
       this.saveTimer = null
-      void this.enqueue(async () => { if (this.dirty) await this.persistMetrics() }).catch(() => {})
+      void this.enqueue(async () => {
+        if (this.dirty) await this.persistMetrics()
+      }).catch(() => {})
     }, 1000)
   }
 
@@ -159,14 +201,19 @@ export class ObservabilityService implements LoggerPort {
       if (Buffer.byteLength(text, 'utf8') > MAX_METRICS_BYTES) return
       this.dirty = false
       await this.deps.files.writeTextAtomic(this.deps.paths.metricsFile, text)
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   /** 记录错误（脱敏后进内存环形缓冲 + 计数）；不写日志文件（调用方已 log.error 或仅统计）。 */
   recordError(code: string, correlationId: string, message: string, context?: string): ErrorEntry {
     const entry: ErrorEntry = {
-      ts: new Date(this.deps.clock.now()).toISOString(), code, correlationId,
-      message: redactText(message).slice(0, 300), ...(context ? { context: redactText(context).slice(0, 120) } : {}),
+      ts: new Date(this.deps.clock.now()).toISOString(),
+      code,
+      correlationId,
+      message: redactText(message).slice(0, 300),
+      ...(context ? { context: redactText(context).slice(0, 120) } : {}),
     }
     this.errorRing.push(entry)
     this.increment(`errors.${code}`)
@@ -176,13 +223,22 @@ export class ObservabilityService implements LoggerPort {
   // ── 审计 ──
   audit(event: AuditEvent): void {
     try {
-      const line = JSON.stringify({ ts: new Date(this.deps.clock.now()).toISOString(), ...(redactData(event) as Record<string, unknown>) }) + '\n'
-      void this.enqueue(() => this.deps.files.appendText(this.deps.paths.auditFile, line, { maxBytes: MAX_AUDIT_BYTES, maxFiles: 3 })).catch(() => {})
-    } catch { /* ignore */ }
+      const line =
+        JSON.stringify({ ts: new Date(this.deps.clock.now()).toISOString(), ...(redactData(event) as Record<string, unknown>) }) + '\n'
+      void this.enqueue(() =>
+        this.deps.files.appendText(this.deps.paths.auditFile, line, { maxBytes: MAX_AUDIT_BYTES, maxFiles: 3 }),
+      ).catch(() => {})
+    } catch {
+      /* ignore */
+    }
   }
 
-  recentLogs(limit = 100): LogEntry[] { return this.logRing.values().slice(-Math.max(1, Math.min(200, limit))) }
-  recentErrors(limit = MAX_RECENT_ERRORS): ErrorEntry[] { return this.errorRing.values().slice(-Math.max(1, Math.min(MAX_RECENT_ERRORS, limit))) }
+  recentLogs(limit = 100): LogEntry[] {
+    return this.logRing.values().slice(-Math.max(1, Math.min(200, limit)))
+  }
+  recentErrors(limit = MAX_RECENT_ERRORS): ErrorEntry[] {
+    return this.errorRing.values().slice(-Math.max(1, Math.min(MAX_RECENT_ERRORS, limit)))
+  }
 
   snapshot(): MetricsSnapshot {
     this.rollDateIfNeeded()
@@ -220,7 +276,9 @@ export class ObservabilityService implements LoggerPort {
         }
       }
       // 启动时若 plugin.log 超过 1.5× 上限，直接触发一次 rotate 由 append 负责；不主动搬动现有日志
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   private enqueue(task: () => Promise<void>): Promise<void> {
@@ -231,13 +289,38 @@ export class ObservabilityService implements LoggerPort {
 
   /** 刷盘（dispose / 设置变更 / API 请求 metrics 前调用）。有 1.5s 安全超时。 */
   async flush(): Promise<void> {
-    if (this.saveTimer) { this.saveTimer(); this.saveTimer = null }
+    if (this.saveTimer) {
+      this.saveTimer()
+      this.saveTimer = null
+    }
     if (!this.loaded) return
-    const work = this.enqueue(async () => { if (this.dirty) await this.persistMetrics() })
+    const work = this.enqueue(async () => {
+      if (this.dirty) await this.persistMetrics()
+    })
     await new Promise<void>((resolve) => {
       let settled = false
-      const cancel = this.deps.clock.setTimeout(() => { if (!settled) { settled = true; resolve() } }, 1500)
-      work.then(() => { if (!settled) { settled = true; cancel(); resolve() } }, () => { if (!settled) { settled = true; cancel(); resolve() } })
+      const cancel = this.deps.clock.setTimeout(() => {
+        if (!settled) {
+          settled = true
+          resolve()
+        }
+      }, 1500)
+      work.then(
+        () => {
+          if (!settled) {
+            settled = true
+            cancel()
+            resolve()
+          }
+        },
+        () => {
+          if (!settled) {
+            settled = true
+            cancel()
+            resolve()
+          }
+        },
+      )
     })
   }
 

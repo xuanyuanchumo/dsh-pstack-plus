@@ -2,9 +2,7 @@
  * 单个脚本任务的进程执行器（app 层）：经 ProcessPort 启动、流式截断、超时/取消/杀进程树、产物收集。
  * 不直接依赖 node:child_process 或真实定时器（ADR-007 分层与时钟端口）。
  */
-import {
-  SCRIPT_KILL_GRACE_MS, SCRIPT_OUTPUT_LIMIT_BYTES, SCRIPT_SUMMARY_BYTES,
-} from '../shared/constants.js'
+import { SCRIPT_KILL_GRACE_MS, SCRIPT_OUTPUT_LIMIT_BYTES, SCRIPT_SUMMARY_BYTES } from '../shared/constants.js'
 import type { PstackCode } from '../shared/errors.js'
 import { redactText, truncateBytes } from '../shared/util.js'
 import type { BuiltInvocation } from '../domain/script/registry.js'
@@ -45,13 +43,22 @@ export class ScriptJobRunner {
   readonly done: Promise<ScriptJob>
   private resolveDone!: (job: ScriptJob) => void
 
-  constructor(private readonly deps: JobRunnerDeps, private readonly params: JobStartParams) {
+  constructor(
+    private readonly deps: JobRunnerDeps,
+    private readonly params: JobStartParams,
+  ) {
     this.job = { ...params.baseJob }
-    this.done = new Promise<ScriptJob>((resolve) => { this.resolveDone = resolve })
+    this.done = new Promise<ScriptJob>((resolve) => {
+      this.resolveDone = resolve
+    })
   }
 
-  snapshot(): ScriptJob { return { ...this.job } }
-  isSettled(): boolean { return this.settled }
+  snapshot(): ScriptJob {
+    return { ...this.job }
+  }
+  isSettled(): boolean {
+    return this.settled
+  }
 
   start(): void {
     const { proc, clock } = this.deps
@@ -75,16 +82,35 @@ export class ScriptJobRunner {
       const truncated = this.stdoutBytes > SCRIPT_OUTPUT_LIMIT_BYTES || this.stderrBytes > SCRIPT_OUTPUT_LIMIT_BYTES
       let status: ScriptStatus = 'failed'
       let errCode: PstackCode | undefined
-      if (this.limitExceeded) { status = 'limit_exceeded'; errCode = 'PSTACK_SCRIPT_OUTPUT_LIMIT' }
-      else if (this.job.timedOut) { status = 'timed_out'; errCode = 'PSTACK_SCRIPT_TIMEOUT' }
-      else if (this.job.cancelled) { status = 'cancelled'; errCode = 'PSTACK_SCRIPT_CANCELLED' }
-      else if (code === 0) status = 'succeeded'
-      else { status = 'failed'; errCode = 'PSTACK_SCRIPT_FAILED' }
-      void this.finish({
-        status, exitCode: code, signal: signal ?? null, stdoutSummary: outText, stderrSummary: errText,
-        stdoutBytes: this.stdoutBytes, stderrBytes: this.stderrBytes, truncated,
-        timedOut: this.job.timedOut, cancelled: this.job.cancelled,
-      }, errCode)
+      if (this.limitExceeded) {
+        status = 'limit_exceeded'
+        errCode = 'PSTACK_SCRIPT_OUTPUT_LIMIT'
+      } else if (this.job.timedOut) {
+        status = 'timed_out'
+        errCode = 'PSTACK_SCRIPT_TIMEOUT'
+      } else if (this.job.cancelled) {
+        status = 'cancelled'
+        errCode = 'PSTACK_SCRIPT_CANCELLED'
+      } else if (code === 0) status = 'succeeded'
+      else {
+        status = 'failed'
+        errCode = 'PSTACK_SCRIPT_FAILED'
+      }
+      void this.finish(
+        {
+          status,
+          exitCode: code,
+          signal: signal ?? null,
+          stdoutSummary: outText,
+          stderrSummary: errText,
+          stdoutBytes: this.stdoutBytes,
+          stderrBytes: this.stderrBytes,
+          truncated,
+          timedOut: this.job.timedOut,
+          cancelled: this.job.cancelled,
+        },
+        errCode,
+      )
     })
     if (this.params.signal) {
       const onAbort = (): void => this.cancel()
@@ -99,10 +125,20 @@ export class ScriptJobRunner {
         this.job = { ...this.job, timedOut: true }
         this.kill()
         this.cancelFallback = clock.setTimeout(() => {
-          void this.finish({
-            status: 'timed_out', exitCode: null, stdoutSummary: '', stderrSummary: 'timeout: process did not exit after kill',
-            stdoutBytes: this.stdoutBytes, stderrBytes: this.stderrBytes, timedOut: true, truncated: false, cancelled: false,
-          }, 'PSTACK_SCRIPT_TIMEOUT')
+          void this.finish(
+            {
+              status: 'timed_out',
+              exitCode: null,
+              stdoutSummary: '',
+              stderrSummary: 'timeout: process did not exit after kill',
+              stdoutBytes: this.stdoutBytes,
+              stderrBytes: this.stderrBytes,
+              timedOut: true,
+              truncated: false,
+              cancelled: false,
+            },
+            'PSTACK_SCRIPT_TIMEOUT',
+          )
         }, SCRIPT_KILL_GRACE_MS + 3000)
       }, this.params.baseJob.timeoutMs)
     }
@@ -117,7 +153,11 @@ export class ScriptJobRunner {
 
   private kill(): void {
     if (!this.handle) return
-    try { this.deps.proc.killTree(this.handle) } catch { /* 进程可能已退出 */ }
+    try {
+      this.deps.proc.killTree(this.handle)
+    } catch {
+      /* 进程可能已退出 */
+    }
   }
 
   private onData(which: 'stdout' | 'stderr', chunk: Uint8Array): void {
@@ -136,10 +176,15 @@ export class ScriptJobRunner {
   private async finish(patch: Partial<ScriptJob>, errCode?: PstackCode): Promise<void> {
     if (this.finishing || this.settled) return
     this.finishing = true
-    this.cancelTimeout?.(); this.cancelFallback?.(); this.cleanupAbort?.()
+    this.cancelTimeout?.()
+    this.cancelFallback?.()
+    this.cleanupAbort?.()
     const endedAt = this.deps.clock.now()
     const finalJob: ScriptJob = {
-      ...this.job, ...patch, endedAt, durationMs: endedAt - this.params.baseJob.startedAt,
+      ...this.job,
+      ...patch,
+      endedAt,
+      durationMs: endedAt - this.params.baseJob.startedAt,
       ...(errCode ? { errorCode: errCode } : {}),
     }
     if (this.params.scratchSubdir) {
@@ -148,11 +193,17 @@ export class ScriptJobRunner {
         const list = await this.deps.files.listDir(this.params.scratchSubdir)
         for (const e of list.slice(0, 20)) if (e.isFile) arts.push({ name: e.name, bytes: e.size })
         if (arts.length) finalJob.artifacts = arts
-      } catch { /* 产物列举失败不影响终态 */ }
+      } catch {
+        /* 产物列举失败不影响终态 */
+      }
     }
     this.job = finalJob
     this.settled = true
-    try { this.deps.onSettled(finalJob) } catch { /* 上层回调失败不影响 done 兑现 */ }
+    try {
+      this.deps.onSettled(finalJob)
+    } catch {
+      /* 上层回调失败不影响 done 兑现 */
+    }
     this.resolveDone(finalJob)
   }
 }
@@ -161,7 +212,10 @@ function concatText(chunks: readonly Uint8Array[]): string {
   const total = chunks.reduce((n, c) => n + c.length, 0)
   const merged = new Uint8Array(total)
   let offset = 0
-  for (const c of chunks) { merged.set(c, offset); offset += c.length }
+  for (const c of chunks) {
+    merged.set(c, offset)
+    offset += c.length
+  }
   return new TextDecoder().decode(merged)
 }
 

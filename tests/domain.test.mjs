@@ -1,21 +1,42 @@
 import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
-import {
-  ROLE_DEFS, ROLE_KEYS, BUDGETS, BUDGET_OFFSET, SCRIPT_IDS,
-  CROSS_JUDGE_KEY, MAX_PANEL_ENTRIES,
-} from '../dist/shared/constants.js'
+import { ROLE_DEFS, ROLE_KEYS, BUDGETS, BUDGET_OFFSET, SCRIPT_IDS, CROSS_JUDGE_KEY, MAX_PANEL_ENTRIES } from '../dist/shared/constants.js'
 import { ERROR_CATALOG, PstackError, ok, fail, fromError, correlationId, formatFailure, problem } from '../dist/shared/errors.js'
 import { shiftEffort, checkEffort, isEffort } from '../dist/domain/roles/budget.js'
 import { findRole, resolveRole, selectCrossJudge, summarizeEffective, inferVendor } from '../dist/domain/roles/resolve.js'
 import {
-  createWorkflowState, parseWorkflowState, usagePercent, evaluateCheckpoint, applyReminder,
-  composeReminder, pushRecentError, briefState,
+  createWorkflowState,
+  parseWorkflowState,
+  usagePercent,
+  evaluateCheckpoint,
+  applyReminder,
+  composeReminder,
+  pushRecentError,
+  briefState,
 } from '../dist/domain/workflow/checkpoint.js'
 import {
-  canTransition, transition, isActiveState, isTerminal, createRecord, activeCount, pruneRecords,
-  deriveChildName, encodeMarker, decodeMarkers, stripMarkers, composePrompt, summarizeOutput,
+  canTransition,
+  transition,
+  isActiveState,
+  isTerminal,
+  createRecord,
+  activeCount,
+  pruneRecords,
+  deriveChildName,
+  encodeMarker,
+  decodeMarkers,
+  stripMarkers,
+  composePrompt,
+  summarizeOutput,
 } from '../dist/domain/delegation/ledger.js'
-import { buildScriptInvocation, buildChildEnv, resolveInside, resolveInScratch, SCRIPT_DESCRIPTORS, isScriptId } from '../dist/domain/script/registry.js'
+import {
+  buildScriptInvocation,
+  buildChildEnv,
+  resolveInside,
+  resolveInScratch,
+  SCRIPT_DESCRIPTORS,
+  isScriptId,
+} from '../dist/domain/script/registry.js'
 
 const baseCtx = (over = {}) => ({
   budget: 'large',
@@ -23,12 +44,23 @@ const baseCtx = (over = {}) => ({
     ok: true,
     fetchedAt: 1,
     errors: [],
-    providers: [{ id: 'anthropic', name: 'Anthropic', status: 'ok', models: [
-      { id: 'claude-a', efforts: ['low', 'medium', 'high', 'xhigh'], vendor: 'anthropic' },
-      { id: 'claude-plain', efforts: [], vendor: 'anthropic' },
-    ] }, { id: 'openai', name: 'OpenAI', status: 'ok', models: [
-      { id: 'gpt-b', efforts: ['low', 'medium', 'high', 'xhigh'], vendor: 'openai' },
-    ] }],
+    providers: [
+      {
+        id: 'anthropic',
+        name: 'Anthropic',
+        status: 'ok',
+        models: [
+          { id: 'claude-a', efforts: ['low', 'medium', 'high', 'xhigh'], vendor: 'anthropic' },
+          { id: 'claude-plain', efforts: [], vendor: 'anthropic' },
+        ],
+      },
+      {
+        id: 'openai',
+        name: 'OpenAI',
+        status: 'ok',
+        models: [{ id: 'gpt-b', efforts: ['low', 'medium', 'high', 'xhigh'], vendor: 'openai' }],
+      },
+    ],
   },
   policy: { available: true, mode: 'unrestricted' },
   ...over,
@@ -70,7 +102,11 @@ test('resolveRole: inherit default, explicit with budget shift, effort unsupport
   assert.equal(inh.configured, false)
   assert.equal(inh.degraded, false)
 
-  const routed = resolveRole('bug-fix', { entries: [{ provider: 'anthropic', model: 'claude-a', effort: 'xhigh' }] }, baseCtx({ budget: 'medium' }))
+  const routed = resolveRole(
+    'bug-fix',
+    { entries: [{ provider: 'anthropic', model: 'claude-a', effort: 'xhigh' }] },
+    baseCtx({ budget: 'medium' }),
+  )
   assert.equal(routed.via, 'file')
   assert.deepEqual(routed.problems, [])
   assert.equal(routed.effective[0].kind, 'route')
@@ -88,16 +124,24 @@ test('resolveRole: inherit default, explicit with budget shift, effort unsupport
 })
 
 test('resolveRole: policy denial never falls back; catalog unavailable falls back degraded', () => {
-  const denied = resolveRole('bug-fix', { entries: [{ provider: 'anthropic', model: 'claude-a', effort: 'high' }] }, baseCtx({
-    policy: { available: true, mode: 'allowlist', allowedRoutes: [{ provider: 'openai', model: 'gpt-b', effort: 'high' }] },
-  }))
+  const denied = resolveRole(
+    'bug-fix',
+    { entries: [{ provider: 'anthropic', model: 'claude-a', effort: 'high' }] },
+    baseCtx({
+      policy: { available: true, mode: 'allowlist', allowedRoutes: [{ provider: 'openai', model: 'gpt-b', effort: 'high' }] },
+    }),
+  )
   assert.equal(denied.problems[0].code, 'PSTACK_MODEL_POLICY_DENIED')
   assert.equal(denied.effective.length, 0)
 
-  const allowEffortShift = resolveRole('bug-fix', { entries: [{ provider: 'anthropic', model: 'claude-a', effort: 'xhigh' }] }, baseCtx({
-    budget: 'medium',
-    policy: { available: true, mode: 'allowlist', allowedRoutes: [{ provider: 'anthropic', model: 'claude-a', effort: 'high' }] },
-  }))
+  const allowEffortShift = resolveRole(
+    'bug-fix',
+    { entries: [{ provider: 'anthropic', model: 'claude-a', effort: 'xhigh' }] },
+    baseCtx({
+      budget: 'medium',
+      policy: { available: true, mode: 'allowlist', allowedRoutes: [{ provider: 'anthropic', model: 'claude-a', effort: 'high' }] },
+    }),
+  )
   assert.equal(allowEffortShift.effective[0].effort, 'high')
 
   const down = baseCtx({ catalog: { ok: false, fetchedAt: 0, errors: [], providers: [] } })
@@ -114,29 +158,50 @@ test('resolveRole: policy denial never falls back; catalog unavailable falls bac
 })
 
 test('resolveRole: panel roles keep all entries; single roles warn on >1; cross-judge picks other vendor', () => {
-  const panel = resolveRole('swarm workers', { entries: [
-    { provider: 'anthropic', model: 'claude-a' }, { provider: 'openai', model: 'gpt-b' },
-  ] }, baseCtx())
+  const panel = resolveRole(
+    'swarm workers',
+    {
+      entries: [
+        { provider: 'anthropic', model: 'claude-a' },
+        { provider: 'openai', model: 'gpt-b' },
+      ],
+    },
+    baseCtx(),
+  )
   assert.equal(panel.problems[0].code, 'PSTACK_CFG_INVALID')
   assert.equal(panel.effective.length, 1)
 
-  const runners = resolveRole('arena runners', { entries: [
-    { provider: 'anthropic', model: 'claude-a' }, { provider: 'openai', model: 'gpt-b' },
-  ] }, baseCtx())
+  const runners = resolveRole(
+    'arena runners',
+    {
+      entries: [
+        { provider: 'anthropic', model: 'claude-a' },
+        { provider: 'openai', model: 'gpt-b' },
+      ],
+    },
+    baseCtx(),
+  )
   assert.equal(runners.effective.length, 2)
   assert.deepEqual(runners.problems, [])
 
-  const judgeSame = resolveRole(CROSS_JUDGE_KEY, { entries: [
-    { provider: 'anthropic', model: 'claude-a' }, { provider: 'openai', model: 'gpt-b' },
-  ] }, baseCtx({ parent: { provider: 'anthropic', model: 'claude-a', vendor: 'anthropic' } }))
+  const judgeSame = resolveRole(
+    CROSS_JUDGE_KEY,
+    {
+      entries: [
+        { provider: 'anthropic', model: 'claude-a' },
+        { provider: 'openai', model: 'gpt-b' },
+      ],
+    },
+    baseCtx({ parent: { provider: 'anthropic', model: 'claude-a', vendor: 'anthropic' } }),
+  )
   assert.equal(judgeSame.effective.length, 1)
   assert.equal(judgeSame.effective[0].provider, 'openai')
   assert.equal(judgeSame.degraded, false)
 
-  const judgeNone = selectCrossJudge([
-    { kind: 'route', provider: 'anthropic', model: 'claude-a', vendor: 'anthropic' },
-    { kind: 'inherit' },
-  ], 'anthropic')
+  const judgeNone = selectCrossJudge(
+    [{ kind: 'route', provider: 'anthropic', model: 'claude-a', vendor: 'anthropic' }, { kind: 'inherit' }],
+    'anthropic',
+  )
   assert.equal(judgeNone.judge, null)
   assert.equal(judgeNone.degraded, true)
   assert.equal(judgeNone.reason, 'NO_OTHER_VENDOR')
@@ -194,7 +259,13 @@ test('delegation ledger: transitions, prune keeps active, markers/prompt/summari
 
   const ts = 1_000_000
   const rec = (rid, state, endedAt) => ({
-    rid, parentSessionId: 'p', name: rid, role: 'bug-fix', state, startedAt: ts, ...(endedAt ? { endedAt } : {}),
+    rid,
+    parentSessionId: 'p',
+    name: rid,
+    role: 'bug-fix',
+    state,
+    startedAt: ts,
+    ...(endedAt ? { endedAt } : {}),
   })
   const routes = { kind: 'route', provider: 'anthropic', model: 'claude-a', effort: 'high' }
   const created = createRecord({ rid: 'r1', parentSessionId: 'p', name: 'n', role: 'bug-fix', route: routes, now: ts, correlationId: 'c' })
@@ -250,7 +321,14 @@ test('script registry: allow-list args, argv injection safety, path containment'
   assert.equal(isScriptId('watch-pr'), true)
   assert.equal(isScriptId('rm-rf'), false)
   assert.equal(SCRIPT_IDS.length, 5)
-  const ctx = { nodeBin: 'node', pluginRoot: '/plugin', cwd: '/ws/project', scratchDir: '/data/scratch/s1', shBin: '/bin/sh', jobId: 's_abc' }
+  const ctx = {
+    nodeBin: 'node',
+    pluginRoot: '/plugin',
+    cwd: '/ws/project',
+    scratchDir: '/data/scratch/s1',
+    shBin: '/bin/sh',
+    jobId: 's_abc',
+  }
   const bad = buildScriptInvocation('watch-pr', { pr: 1, '--evil': 'x' }, ctx)
   assert.equal(bad.ok, false)
   assert.equal(bad.code, 'PSTACK_SCRIPT_ARG_INVALID')
@@ -262,7 +340,10 @@ test('script registry: allow-list args, argv injection safety, path containment'
   assert.equal(buildScriptInvocation('watch-pr', { owner: 'a;rm' }, ctx).ok, false)
   assert.equal(buildScriptInvocation('watch-pr', { interval_sec: 2 }, ctx).ok, false)
 
-  assert.equal(buildScriptInvocation('decision-log', { file: '../x.tsv', phase: 'a', decision: 'b', why: 'c', evidence: 'd', result: 'e' }, ctx).ok, false)
+  assert.equal(
+    buildScriptInvocation('decision-log', { file: '../x.tsv', phase: 'a', decision: 'b', why: 'c', evidence: 'd', result: 'e' }, ctx).ok,
+    false,
+  )
   assert.equal(buildScriptInvocation('decision-log', { phase: 'a', decision: 'b', why: 'c', evidence: 'd', result: 'e' }, ctx).ok, true)
   const dl = buildScriptInvocation('decision-log', { phase: 'a', decision: 'b', why: 'c', evidence: 'd', result: 'e' }, ctx)
   assert.equal(dl.value.envExtra.PSTACK_SCRATCH_DIR, '/data/scratch/s1')
@@ -287,9 +368,15 @@ test('script registry: allow-list args, argv injection safety, path containment'
   assert.equal(resolveInScratch('/data/s1', 'ok.tsv').ok, true)
   assert.equal(SCRIPT_DESCRIPTORS['decision-log'].risk, 'writes-scratch')
 
-  const env = buildChildEnv({ PATH: '/usr/bin', GH_TOKEN: 'ghp_secret', AWS_SECRET_ACCESS_KEY: 'x', HOME: '/home/u' }, { PSTACK_SCRATCH_DIR: '/s' })
+  const env = buildChildEnv(
+    { PATH: '/usr/bin', GH_TOKEN: 'ghp_secret', AWS_SECRET_ACCESS_KEY: 'x', HOME: '/home/u' },
+    { PSTACK_SCRATCH_DIR: '/s' },
+  )
   assert.equal(env.PATH, '/usr/bin')
   assert.equal(env.PSTACK_SCRATCH_DIR, '/s')
   assert.equal('AWS_SECRET_ACCESS_KEY' in env, false)
-  assert.equal(Object.keys(env).some((k) => k.toUpperCase() === 'AWS_SECRET_ACCESS_KEY'), false)
+  assert.equal(
+    Object.keys(env).some((k) => k.toUpperCase() === 'AWS_SECRET_ACCESS_KEY'),
+    false,
+  )
 })

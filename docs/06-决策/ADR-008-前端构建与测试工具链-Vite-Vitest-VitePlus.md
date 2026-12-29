@@ -2,7 +2,7 @@
 title: ADR-008 前端构建与测试工具链（Vite / Vitest / Vite+ / React）
 doc_id: adr-008-toolchain
 status: current
-version: 0.4.0
+version: 0.5.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -51,7 +51,7 @@ derived_from:
 - **CSS 走 Vite 管线**：`src/client/index.tsx` 显式 `import './styles.css'`，Vite 提取后写入 `meta.stylesheets['src/client/styles.css'].text()`；`cssMinify: false` 保留可读样式与既有热更新键名。
 - **隔离宿主目录**：`emptyOutDir: false` 防止构建客户端时删除 `dist/host/**`；`vp build` 与 `node scripts/build-client.mjs` 共用 `vite.config.ts`，两次输出 SHA-256 一致。
 - **React 外部化**：库构建 external `react`，`@vitejs/plugin-react` 使用 classic runtime（`React.createElement`），避免 `react/jsx-runtime` 需求；`createClient()` 不需要 React 参数，宿主 factory 仍接收并校验 `require('react')`。
-- **统一检查入口**：`npm run verify` 固定顺序为 build（skills/host/`vp build`）→ static → client check+tsc → perf → i18n → `vp check --deny-warnings` → `vp test run`；`check.fmt: false` 暂不把全仓格式化作为门禁，避免一次性重排历史文件，增量格式可用 `vp fmt`。
+- **统一检查入口**：`npm run verify` 固定顺序为 build（skills/host/`vp build`）→ static → client check+tsc → perf（bundle + runtime + UI）→ i18n → `vp check --deny-warnings` → `vp test run`；**0.5.0 起 `check.fmt: true`**，`vp fmt` 格式化 126+ 个代码/配置文件并纳入 `vp check` 全仓门禁（忽略 `dist/**`、`skills/**`、`docs/**`、`node_modules/**`、`package-lock.json`、`*.md`；`semi:false`、`singleQuote:true`、`printWidth:140`）。格式化后触发 6 个文件 >400 行硬门禁，已按职责拆分并通过边界校验。
 - **Node 约束**：Vite+ 1.12 要求 Node `^22.18.0 || ^24.11.0 || >=26`；当前开发验证 Node 22.23.2，宿主实机 Node 24.22.3。`engines.node` 仍维持 `>=22.18.0`（运行时兼容），文档注明 Node 23 不在开发工具链支持范围。
 
 ## 3. 后果
@@ -68,7 +68,7 @@ derived_from:
 
 - devDependencies 增加（Vite+、Vitest、React、jsdom、Testing Library）；均不进入发布包（`files` 仅含 `dist`/`skills/dist` 等），不影响宿主运行时。
 - 测试通过 `vite-plus/test` 导入 Vitest API，与直接 `import { test } from 'vitest'` 语义一致；`vp test` 使用 Vite+ 内置 Vitest 5.1.2。
-- 全量计时类性能指标（apply/tool p95、内存、空闲 CPU）尚未纳入自动门禁，仍按 18 号文档标注为 L7 待执行；本 ADR 仅闭环确定性 bundle 预算与回归基线。
+- 全量计时类性能指标（apply/tool p95、内存、空闲 CPU、UI 首屏渲染）已在 0.5.0 通过 ADR-011 纳入 `verify:perf`（`tests/baselines/perf.json` 与 `tests/baselines/ui-perf.json`），本 ADR 保持确定性 bundle 预算与工具链口径。
 
 ## 4. 验证
 

@@ -1,4 +1,19 @@
 /** 应用层端口（依赖倒置）：host 适配器实现这些最小接口，app 服务只依赖端口。 */
+import type { WorkflowState } from '../domain/workflow/checkpoint.js'
+
+/** 宿主 storageDomain 适配后的会话状态域（可选服务；缺失时工作流使用文件侧车）。 */
+export interface SessionDomainTable {
+  get(sessionId: string): WorkflowState | undefined
+  put(sessionId: string, state: WorkflowState): Promise<void>
+  delete(sessionId: string): Promise<boolean>
+}
+export interface SessionDomainHandle {
+  table: SessionDomainTable
+  close(): Promise<void>
+}
+export interface SessionDomainPort {
+  open(): Promise<SessionDomainHandle>
+}
 
 export interface DelegateSettings {
   enabled: boolean
@@ -39,7 +54,9 @@ export interface Settings {
   degradeOnCatalogFailure: boolean
 }
 
-export interface LogFields { [key: string]: unknown }
+export interface LogFields {
+  [key: string]: unknown
+}
 
 export interface LoggerPort {
   debug(msg: string, fields?: LogFields): void
@@ -48,12 +65,28 @@ export interface LoggerPort {
   error(msg: string, fields?: LogFields): void
 }
 
-export interface FileStat { size: number; mtimeMs: number; isFile: boolean; isDirectory: boolean }
-export interface DirEntry { name: string; isFile: boolean; isDirectory: boolean; size: number; mtimeMs: number }
+export interface FileStat {
+  size: number
+  mtimeMs: number
+  isFile: boolean
+  isDirectory: boolean
+}
+export interface DirEntry {
+  name: string
+  isFile: boolean
+  isDirectory: boolean
+  size: number
+  mtimeMs: number
+}
 
-export interface FileLockHandle { release(): Promise<void> }
+export interface FileLockHandle {
+  release(): Promise<void>
+}
 
-export interface RotationOptions { maxBytes: number; maxFiles: number }
+export interface RotationOptions {
+  maxBytes: number
+  maxFiles: number
+}
 
 export interface FilePort {
   /** 不存在返回 null；其它错误抛出 */
@@ -80,7 +113,9 @@ export interface ClockPort {
 
 // ── 子进程端口（白名单脚本运行器使用；具体 spawn/杀进程树由 host 实现） ──────
 
-export interface ProcessStream { on(event: 'data', cb: (chunk: Uint8Array) => void): void }
+export interface ProcessStream {
+  on(event: 'data', cb: (chunk: Uint8Array) => void): void
+}
 export interface ProcessHandle {
   pid?: number
   stdout: ProcessStream | null
@@ -90,15 +125,29 @@ export interface ProcessHandle {
   kill(signal?: string): void
 }
 export interface ProcessPort {
-  spawn(cmd: string, argv: string[], opts: { cwd: string; env: Record<string, string | undefined>; detached?: boolean; windowsHide?: boolean }): ProcessHandle
+  spawn(
+    cmd: string,
+    argv: string[],
+    opts: { cwd: string; env: Record<string, string | undefined>; detached?: boolean; windowsHide?: boolean },
+  ): ProcessHandle
   /** 尽力终止进程树（Windows taskkill /T /F；POSIX 进程组 TERM→KILL）。 */
   killTree(proc: ProcessHandle): void
 }
 
 // ── 模型目录 / 宿主策略端口 ────────────────────────────────────────────────
 
-export interface RawModelInfo { id: string; name?: string; description?: string; vendor?: string }
-export interface RawModelDetail { efforts: string[]; defaultEffort?: string; vendor?: string; contextWindow?: number }
+export interface RawModelInfo {
+  id: string
+  name?: string
+  description?: string
+  vendor?: string
+}
+export interface RawModelDetail {
+  efforts: string[]
+  defaultEffort?: string
+  vendor?: string
+  contextWindow?: number
+}
 
 export interface CatalogPort {
   available(): boolean
@@ -135,13 +184,46 @@ export interface SpawnHandle {
   childId?: string
   runId?: string
   result: Promise<SpawnResult>
+  /** 实际生效的预设通道（ADR-010）：native=宿主原生 agentPreset；prompt-fallback=受控前缀；none=general。 */
+  presetMode?: PresetMode
+  presetReason?: PresetReason
+}
+
+/** 单次派发的预设生效模式。 */
+export type PresetMode = 'native' | 'prompt-fallback' | 'none'
+export type PresetStrategy = 'native' | 'prompt-fallback' | 'mixed'
+export type PresetReason =
+  | 'general'
+  | 'native'
+  | 'native-ready'
+  | 'partial'
+  | 'provider-unavailable'
+  | 'provider-lacks-agentPreset'
+  | 'provider-inherits-parent-context'
+  | 'host-preset-registry-empty'
+  | 'host-preset-missing'
+
+/** 委派预设通道诊断快照（doctor / summary 使用，同步读取缓存）。 */
+export interface PresetStatusSnapshot {
+  provider: string | null
+  providerSupportsPreset: boolean
+  inheritsParentContext: boolean
+  hostPresets: string[]
+  brokenHostPresets: string[]
+  nativePresets: string[]
+  promptFallbackPresets: string[]
+  strategy: PresetStrategy
+  reason: PresetReason
 }
 
 export type SpawnResult =
   | { ok: true; output?: unknown; summary?: string; stopReason?: string }
   | { ok: false; code?: string; message: string; stopReason?: string; cancelled?: boolean }
 
-export interface CapacityInfo { limit: number; active?: number }
+export interface CapacityInfo {
+  limit: number
+  active?: number
+}
 
 export interface SubagentPort {
   available(): boolean

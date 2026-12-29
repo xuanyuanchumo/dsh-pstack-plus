@@ -9,12 +9,18 @@ import type { IncomingMessage } from 'node:http'
 export const DEFAULT_MAX_BODY_BYTES = 64 * 1024
 export const MUTATION_HEADER = 'x-pstack-api'
 
-export interface RateLimitOptions { capacity: number; refillPerSecond: number }
+export interface RateLimitOptions {
+  capacity: number
+  refillPerSecond: number
+}
 
 export class TokenBucket {
   private tokens: number
   private last: number
-  constructor(private readonly opts: RateLimitOptions, private readonly now: () => number) {
+  constructor(
+    private readonly opts: RateLimitOptions,
+    private readonly now: () => number,
+  ) {
     this.tokens = opts.capacity
     this.last = now()
   }
@@ -24,7 +30,10 @@ export class TokenBucket {
     const elapsed = Math.max(0, t - this.last)
     this.last = t
     this.tokens = Math.min(this.opts.capacity, this.tokens + (elapsed / 1000) * this.opts.refillPerSecond)
-    if (this.tokens >= 1) { this.tokens -= 1; return { ok: true } }
+    if (this.tokens >= 1) {
+      this.tokens -= 1
+      return { ok: true }
+    }
     const need = 1 - this.tokens
     return { ok: false, retryAfterMs: Math.max(1, Math.ceil((need / this.opts.refillPerSecond) * 1000)) }
   }
@@ -91,7 +100,11 @@ export function isSameOrigin(req: IncomingMessage): boolean {
   const origin = headerOf(req, 'origin')
   if (!origin) return true
   let parsed: URL
-  try { parsed = new URL(origin) } catch { return false }
+  try {
+    parsed = new URL(origin)
+  } catch {
+    return false
+  }
   if (parsed.protocol === 'dsh-app:' && parsed.host === 'app') return true
   const hostParsed = parseHostHeader(headerOf(req, 'host'))
   if (!hostParsed) return false
@@ -100,15 +113,17 @@ export function isSameOrigin(req: IncomingMessage): boolean {
   // 不比较 socket 加密位——TLS 终止代理转发到 HTTP 上游时 Host 仍应被信任。
   const originHost = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
   const originPort = effectivePort(parsed)
-  const hostPort = hostParsed.hasPort ? hostParsed.port : (parsed.protocol === 'https:' ? '443' : '80')
+  const hostPort = hostParsed.hasPort ? hostParsed.port : parsed.protocol === 'https:' ? '443' : '80'
   return originHost === hostParsed.hostname && originPort === hostPort
 }
 
 /** 变更请求（POST/PUT）额外要求：content-type=application/json + x-pstack-api: 1。 */
 export function checkMutationHeaders(req: IncomingMessage): { ok: true } | { ok: false; status: number; code: string; message: string } {
   const ct = headerOf(req, 'content-type').toLowerCase()
-  if (!ct.startsWith('application/json')) return { ok: false, status: 415, code: 'PSTACK_ARG_INVALID', message: 'Content-Type 必须是 application/json' }
-  if (headerOf(req, MUTATION_HEADER).trim() !== '1') return { ok: false, status: 403, code: 'PSTACK_ARG_INVALID', message: '缺少同源守卫头 x-pstack-api: 1' }
+  if (!ct.startsWith('application/json'))
+    return { ok: false, status: 415, code: 'PSTACK_ARG_INVALID', message: 'Content-Type 必须是 application/json' }
+  if (headerOf(req, MUTATION_HEADER).trim() !== '1')
+    return { ok: false, status: 403, code: 'PSTACK_ARG_INVALID', message: '缺少同源守卫头 x-pstack-api: 1' }
   return { ok: true }
 }
 
@@ -122,7 +137,10 @@ export const SECURITY_HEADERS: Record<string, string> = {
 }
 
 /** 读取请求体（上限 maxBytes）；超限返回 413，不把无限流读入内存。 */
-export function readJsonBody(req: IncomingMessage, maxBytes = DEFAULT_MAX_BODY_BYTES): Promise<{ ok: true; value: unknown } | { ok: false; status: number; code: string; message: string }> {
+export function readJsonBody(
+  req: IncomingMessage,
+  maxBytes = DEFAULT_MAX_BODY_BYTES,
+): Promise<{ ok: true; value: unknown } | { ok: false; status: number; code: string; message: string }> {
   return new Promise((resolvePromise) => {
     const declared = Number(headerOf(req, 'content-length'))
     if (Number.isFinite(declared) && declared > maxBytes) {
@@ -132,7 +150,12 @@ export function readJsonBody(req: IncomingMessage, maxBytes = DEFAULT_MAX_BODY_B
     const chunks: Buffer[] = []
     let total = 0
     let finished = false
-    const finish = (r: Parameters<typeof resolvePromise>[0]): void => { if (!finished) { finished = true; resolvePromise(r) } }
+    const finish = (r: Parameters<typeof resolvePromise>[0]): void => {
+      if (!finished) {
+        finished = true
+        resolvePromise(r)
+      }
+    }
     req.on('data', (chunk: Buffer | string) => {
       if (finished) return
       const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk
@@ -149,9 +172,15 @@ export function readJsonBody(req: IncomingMessage, maxBytes = DEFAULT_MAX_BODY_B
     req.on('end', () => {
       if (finished) return
       const raw = Buffer.concat(chunks).toString('utf8').trim()
-      if (!raw) { finish({ ok: true, value: {} }); return }
-      try { finish({ ok: true, value: JSON.parse(raw) as unknown }) }
-      catch { finish({ ok: false, status: 400, code: 'PSTACK_ARG_INVALID', message: '请求体不是合法 JSON' }) }
+      if (!raw) {
+        finish({ ok: true, value: {} })
+        return
+      }
+      try {
+        finish({ ok: true, value: JSON.parse(raw) as unknown })
+      } catch {
+        finish({ ok: false, status: 400, code: 'PSTACK_ARG_INVALID', message: '请求体不是合法 JSON' })
+      }
     })
     req.on('error', () => finish({ ok: false, status: 400, code: 'PSTACK_ARG_INVALID', message: '读取请求体失败' }))
     req.on('aborted', () => finish({ ok: false, status: 400, code: 'PSTACK_ARG_INVALID', message: '请求被中止' }))

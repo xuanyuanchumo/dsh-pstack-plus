@@ -19,10 +19,16 @@ export class HostCatalogAdapter implements CatalogPort {
     return !!this.llm()
   }
 
-  async policy(): Promise<{ allowedRoutes?: { provider: string; model: string; effort?: string }[]; defaultRoute?: { provider: string; model: string } }> {
+  async policy(): Promise<{
+    allowedRoutes?: { provider: string; model: string; effort?: string }[]
+    defaultRoute?: { provider: string; model: string }
+  }> {
     const sel = this.selection()
     if (!sel) return {}
-    const out: { allowedRoutes?: { provider: string; model: string; effort?: string }[]; defaultRoute?: { provider: string; model: string } } = {}
+    const out: {
+      allowedRoutes?: { provider: string; model: string; effort?: string }[]
+      defaultRoute?: { provider: string; model: string }
+    } = {}
     if (typeof sel.allowedRoutes === 'function') {
       // 宿主在启用但列表为空时可能抛 INVALID_MODEL_SELECTION_SETTINGS：不吞错，交由 ModelCatalogService 转 unavailable
       const routes = sel.allowedRoutes()
@@ -74,9 +80,12 @@ export class HostCatalogAdapter implements CatalogPort {
         if (id && !efforts.includes(id)) efforts.push(id)
       }
     }
-    const defaultEffort = typeof info?.reasoning?.defaultEffort === 'string' && info.reasoning.defaultEffort
-      ? info.reasoning.defaultEffort
-      : efforts.includes('medium') ? 'medium' : undefined
+    const defaultEffort =
+      typeof info?.reasoning?.defaultEffort === 'string' && info.reasoning.defaultEffort
+        ? info.reasoning.defaultEffort
+        : efforts.includes('medium')
+          ? 'medium'
+          : undefined
     const out: RawModelDetail = { efforts }
     if (defaultEffort) out.defaultEffort = defaultEffort
     if (typeof info?.vendor === 'string' && info.vendor) out.vendor = info.vendor

@@ -2,7 +2,9 @@ import { test } from 'vite-plus/test'
 import assert from 'node:assert/strict'
 import { checkSchemaSubset, fakeCtx, fakeToolsRegistry } from './helpers/host-fakes.mjs'
 
-const { TOOL_OUTPUT_SCHEMA, toHostTool, toolOk, guardToolSpecsForReadOnly, registerToolSpecs } = await import(new URL('../dist/host/tools/shared.js', import.meta.url).href)
+const { TOOL_OUTPUT_SCHEMA, toHostTool, toolOk, guardToolSpecsForReadOnly, registerToolSpecs } = await import(
+  new URL('../dist/host/tools/shared.js', import.meta.url).href
+)
 const { buildToolSpecs, TOOL_NAMES } = await import(new URL('../dist/host/tools/index.js', import.meta.url).href)
 const { registerEffect, toDisposer } = await import(new URL('../dist/host/effect.js', import.meta.url).href)
 test('host schema subset: 全部 7 个工具定义与输出 schema 符合宿主 0.3.0-rc.5 enforced subset', async () => {
@@ -14,11 +16,15 @@ test('host schema subset: 全部 7 个工具定义与输出 schema 符合宿主 
     workflow: { status: noop, setMode: noop, resetForCompact: noop },
     scripts: { listJobs: noop },
     settings: () => ({
-      skillsEnabled: true, skillsRank: 600, rolesEnabled: true,
+      skillsEnabled: true,
+      skillsRank: 600,
+      rolesEnabled: true,
       delegate: { enabled: true, maxActivePerParent: 6, maxDepth: 2, defaultAgentPreset: 'general' },
       workflow: { enabled: true, defaultMode: 'off', maxRemindersPerSession: 8, firstTurns: 6, firstUsagePercent: 35, intervalTurns: 4 },
       scripts: { enabled: true, timeoutMs: 120000, allow: null },
-      uiEnabled: true, logLevel: 'info', degradeOnCatalogFailure: true,
+      uiEnabled: true,
+      logLevel: 'info',
+      degradeOnCatalogFailure: true,
     }),
   })
   assert.deepEqual(specs.map((s) => s.name).sort(), [...TOOL_NAMES].sort())
@@ -42,7 +48,10 @@ test('host schema subset: 全部 7 个工具定义与输出 schema 符合宿主 
 
 test('toHostTool: 输出包裹、异常归一、恶意返回兜底、render 文本块', async () => {
   const defOk = toHostTool({
-    name: 'demo_ok', description: 'd', parameters: { type: 'object', properties: {}, additionalProperties: false }, readOnly: true,
+    name: 'demo_ok',
+    description: 'd',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    readOnly: true,
     async execute(args, exec) {
       assert.deepEqual(args, {})
       assert.deepEqual(exec, {})
@@ -58,8 +67,12 @@ test('toHostTool: 输出包裹、异常归一、恶意返回兜底、render 文�
   assert.equal(JSON.parse(defOk.output.render({}, { a: 1 })[0].text).a, 1)
 
   const defThrow = toHostTool({
-    name: 'demo_throw', description: 'd', parameters: { type: 'object', properties: {}, additionalProperties: false },
-    async execute() { throw new Error('boom api_key=sk-1234567890abcdef') },
+    name: 'demo_throw',
+    description: 'd',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    async execute() {
+      throw new Error('boom api_key=sk-1234567890abcdef')
+    },
   })
   const err = await defThrow.execute({}, {})
   assert.equal(err.ok, false)
@@ -69,15 +82,23 @@ test('toHostTool: 输出包裹、异常归一、恶意返回兜底、render 文�
   assert.equal('isConcurrencySafe' in defThrow, false)
 
   const defNoText = toHostTool({
-    name: 'demo_notext', description: 'd', parameters: { type: 'object', properties: {}, additionalProperties: false },
-    async execute() { return { ok: true } },
+    name: 'demo_notext',
+    description: 'd',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    async execute() {
+      return { ok: true }
+    },
   })
   const fixed = await defNoText.execute({}, {})
   assert.equal(typeof fixed.text, 'string')
   assert.equal(JSON.parse(fixed.text).ok, true)
   const defBad = toHostTool({
-    name: 'demo_bad', description: 'd', parameters: { type: 'object', properties: {}, additionalProperties: false },
-    async execute() { return 'oops' },
+    name: 'demo_bad',
+    description: 'd',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    async execute() {
+      return 'oops'
+    },
   })
   const badOut = await defBad.execute({}, {})
   assert.equal(typeof badOut.text, 'string')
@@ -87,7 +108,14 @@ test('toHostTool: 输出包裹、异常归一、恶意返回兜底、render 文�
 test('registerEffect / toDisposer: Cordis effect 抛错不二次执行 fn；幂等清理', () => {
   let ran = 0
   const c1 = fakeCtx({}, { effectThrows: true })
-  const r = registerEffect(c1.ctx, () => { ran++; return () => {} }, 'x')
+  const r = registerEffect(
+    c1.ctx,
+    () => {
+      ran++
+      return () => {}
+    },
+    'x',
+  )
   assert.equal(r, undefined)
   assert.equal(ran, 0, 'effect 失败不得回退二次执行注册体')
   const c2 = fakeCtx()
@@ -95,28 +123,69 @@ test('registerEffect / toDisposer: Cordis effect 抛错不二次执行 fn；幂�
   assert.equal(typeof value.dispose, 'function', 'Cordis 路径返回 effect Disposable')
   assert.equal(c2.effectDisposers.length, 1)
   let innerDisposed = 0
-  const d2 = registerEffect(c2.ctx, () => () => { innerDisposed++ }, 'x')
+  const d2 = registerEffect(
+    c2.ctx,
+    () => () => {
+      innerDisposed++
+    },
+    'x',
+  )
   d2.dispose()
   assert.equal(innerDisposed, 1)
 
   let d = 0
-  const dispose = toDisposer(() => { d++ })
-  dispose(); dispose(); dispose()
+  const dispose = toDisposer(() => {
+    d++
+  })
+  dispose()
+  dispose()
+  dispose()
   assert.equal(d, 1, '幂等')
   let ev = 0
-  const disposeObj = toDisposer({ dispose() { ev++ } })
-  disposeObj(); disposeObj()
+  const disposeObj = toDisposer({
+    dispose() {
+      ev++
+    },
+  })
+  disposeObj()
+  disposeObj()
   assert.equal(ev, 1)
   const noCtx = registerEffect(undefined, () => 42, 'x')
   assert.equal(noCtx, 42)
-  assert.equal(registerEffect(undefined, () => { throw new Error('x') }, 'x'), undefined)
+  assert.equal(
+    registerEffect(
+      undefined,
+      () => {
+        throw new Error('x')
+      },
+      'x',
+    ),
+    undefined,
+  )
 })
 
 test('registerToolSpecs: 单项注册失败隔离，不拖垮其余工具，计数/回调准确', () => {
   const specs = [
-    { name: 'a', description: 'a', parameters: { type: 'object', properties: {}, additionalProperties: false }, readOnly: true, execute: async () => toolOk('a') },
-    { name: 'bad', description: 'b', parameters: { type: 'object', properties: {}, additionalProperties: false }, execute: async () => toolOk('b') },
-    { name: 'c', description: 'c', parameters: { type: 'object', properties: {}, additionalProperties: false }, readOnly: true, execute: async () => toolOk('c') },
+    {
+      name: 'a',
+      description: 'a',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      readOnly: true,
+      execute: async () => toolOk('a'),
+    },
+    {
+      name: 'bad',
+      description: 'b',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      execute: async () => toolOk('b'),
+    },
+    {
+      name: 'c',
+      description: 'c',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      readOnly: true,
+      execute: async () => toolOk('c'),
+    },
   ]
   const failed = []
   const reg = fakeToolsRegistry()
@@ -135,8 +204,19 @@ test('registerToolSpecs: 单项注册失败隔离，不拖垮其余工具，计�
 test('只读降级：guardToolSpecsForReadOnly 仅放行 readOnly 工具，变更工具返回 PSTACK_HOST_UNSUPPORTED', async () => {
   const reason = '宿主 0.2.0 低于最低要求 0.3.0-rc.5；插件只读降级'
   const specs = [
-    { name: 'ro', description: 'r', parameters: { type: 'object', properties: {}, additionalProperties: false }, readOnly: true, execute: async () => toolOk('ro-ok') },
-    { name: 'rw', description: 'w', parameters: { type: 'object', properties: {}, additionalProperties: false }, execute: async () => toolOk('rw-ok') },
+    {
+      name: 'ro',
+      description: 'r',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      readOnly: true,
+      execute: async () => toolOk('ro-ok'),
+    },
+    {
+      name: 'rw',
+      description: 'w',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      execute: async () => toolOk('rw-ok'),
+    },
   ]
   const guarded = guardToolSpecsForReadOnly(specs, reason)
   assert.equal(guarded[0], specs[0], 'readOnly 原样保留')

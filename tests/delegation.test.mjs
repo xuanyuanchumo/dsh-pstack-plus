@@ -16,7 +16,16 @@ const routePick = (over = {}) => {
       pickedIndex: 0,
       effectiveSummary: 'anthropic/claude-a @high',
       configuredText: 'anthropic/claude-a @xhigh',
-      resolution: { role: 'bug-fix', configured: true, requested: null, effective: [picked], via: 'file', degraded: false, problems: [], budget: 'large' },
+      resolution: {
+        role: 'bug-fix',
+        configured: true,
+        requested: null,
+        effective: [picked],
+        via: 'file',
+        degraded: false,
+        problems: [],
+        budget: 'large',
+      },
       ...over,
     },
   }
@@ -27,8 +36,12 @@ function makeCtx(opts = {}) {
   const counters = {}
   const errors = []
   const obs = {
-    increment: (k, n = 1) => { counters[k] = (counters[k] ?? 0) + n },
-    recordError: (code, corr, msg, ctx) => { errors.push({ code, corr, msg, ctx }) },
+    increment: (k, n = 1) => {
+      counters[k] = (counters[k] ?? 0) + n
+    },
+    recordError: (code, corr, msg, ctx) => {
+      errors.push({ code, corr, msg, ctx })
+    },
     audit() {},
   }
   const logger = { debug() {}, info() {}, warn() {}, error() {} }
@@ -36,26 +49,51 @@ function makeCtx(opts = {}) {
   const workflow = { recordError() {} }
   const roles = { resolve: opts.resolve ?? (async () => routePick()) }
   const calls = { start: [], interrupt: [] }
-  let nextHandle = opts.nextHandle ?? (async () => ({
-    childId: 'child-1', runId: 'run-1',
-    result: Promise.resolve({ ok: true, output: 'done!', summary: 'summary text', stopReason: 'completed' }),
-  }))
+  let nextHandle =
+    opts.nextHandle ??
+    (async () => ({
+      childId: 'child-1',
+      runId: 'run-1',
+      result: Promise.resolve({ ok: true, output: 'done!', summary: 'summary text', stopReason: 'completed' }),
+    }))
   const subagents = {
     available: () => opts.available !== false,
     capacityOf: () => opts.capacity,
-    start: async (req) => { calls.start.push(req); return nextHandle(req) },
-    interrupt: async (id, parent) => { calls.interrupt.push({ id, parent }); return opts.interruptResult !== false },
+    start: async (req) => {
+      calls.start.push(req)
+      return nextHandle(req)
+    },
+    interrupt: async (id, parent) => {
+      calls.interrupt.push({ id, parent })
+      return opts.interruptResult !== false
+    },
   }
   const svc = new DelegationService({ subagents, roles, workflow, observability: obs, clock, logger, settings })
   return {
-    svc, clock, counters, errors, settings, roles, subagents, calls,
-    setHandle: (fn) => { nextHandle = fn },
+    svc,
+    clock,
+    counters,
+    errors,
+    settings,
+    roles,
+    subagents,
+    calls,
+    setHandle: (fn) => {
+      nextHandle = fn
+    },
   }
 }
 
 test('delegate: foreground success maps route, preset, prompt header and ledger', async () => {
   const c = makeCtx()
-  const res = await c.svc.delegate({ parentAgent: { id: 'parent' }, parentSessionId: 'sess_1', role: 'bug-fix', prompt: 'fix the bug', preset: 'poteto-agent', timeoutMs: 60000 })
+  const res = await c.svc.delegate({
+    parentAgent: { id: 'parent' },
+    parentSessionId: 'sess_1',
+    role: 'bug-fix',
+    prompt: 'fix the bug',
+    preset: 'poteto-agent',
+    timeoutMs: 60000,
+  })
   assert.equal(res.ok, true)
   assert.equal(res.value.status, 'completed')
   assert.equal(res.value.route, 'anthropic/claude-a @high')
@@ -83,16 +121,32 @@ test('delegate: foreground success maps route, preset, prompt header and ledger'
 
 test('delegate: validation errors and disabled/unavailable', async () => {
   const c = makeCtx({ available: false })
-  assert.equal((await c.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x' })).code, 'PSTACK_HOST_CAPABILITY_MISSING')
+  assert.equal(
+    (await c.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x' })).code,
+    'PSTACK_HOST_CAPABILITY_MISSING',
+  )
   const c2 = makeCtx({ settings: { delegate: { enabled: false } } })
-  assert.equal((await c2.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x' })).code, 'PSTACK_HOST_CAPABILITY_MISSING')
+  assert.equal(
+    (await c2.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x' })).code,
+    'PSTACK_HOST_CAPABILITY_MISSING',
+  )
   const c3 = makeCtx()
   assert.equal((await c3.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: '' })).code, 'PSTACK_ARG_INVALID')
-  assert.equal((await c3.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x'.repeat(16001) })).code, 'PSTACK_ARG_INVALID')
+  assert.equal(
+    (await c3.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x'.repeat(16001) })).code,
+    'PSTACK_ARG_INVALID',
+  )
   assert.equal((await c3.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'unknown', prompt: 'x' })).code, 'PSTACK_ROLE_UNKNOWN')
-  assert.equal((await c3.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x', preset: 'evil' })).code, 'PSTACK_DELEGATE_PRESET_UNAVAILABLE')
-  const aborted = new AbortController(); aborted.abort()
-  assert.equal((await c3.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x', signal: aborted.signal })).code, 'PSTACK_DELEGATE_CANCELLED')
+  assert.equal(
+    (await c3.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x', preset: 'evil' })).code,
+    'PSTACK_DELEGATE_PRESET_UNAVAILABLE',
+  )
+  const aborted = new AbortController()
+  aborted.abort()
+  assert.equal(
+    (await c3.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x', signal: aborted.signal })).code,
+    'PSTACK_DELEGATE_CANCELLED',
+  )
   assert.equal(c3.calls.start.length, 0)
   await c.svc.dispose()
   await c2.svc.dispose()
@@ -101,15 +155,19 @@ test('delegate: validation errors and disabled/unavailable', async () => {
 
 test('delegate: capacity uses stricter of host and ledger; background respects active limit', async () => {
   let release
-  const pending = new Promise((resolve) => { release = resolve })
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
   const c = makeCtx({
     settings: { delegate: { maxActivePerParent: 1 } },
     nextHandle: async () => ({ childId: 'child', runId: 'run', result: pending }),
   })
   const r1 = await c.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'one', background: true })
-  assert.equal(r1.ok, true); assert.equal(r1.value.status, 'running')
+  assert.equal(r1.ok, true)
+  assert.equal(r1.value.status, 'running')
   const r2 = await c.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'two' })
-  assert.equal(r2.ok, false); assert.equal(r2.code, 'PSTACK_DELEGATE_CAPACITY')
+  assert.equal(r2.ok, false)
+  assert.equal(r2.code, 'PSTACK_DELEGATE_CAPACITY')
   assert.equal(r2.details.limit, 1)
   // 另一个父会话不受影响
   const other = await c.svc.delegate({ parentAgent: {}, parentSessionId: 's_other', role: 'bug-fix', prompt: 'three', background: true })
@@ -137,7 +195,14 @@ test('delegate: timeout interrupts child, marks failed, records error, clears ti
   const c = makeCtx({
     nextHandle: async () => ({ childId: 'child-t', runId: 'run-t', result: new Promise(() => {}) }),
   })
-  const r = await c.svc.delegate({ parentAgent: { id: 'p' }, parentSessionId: 'sess_t', role: 'bug-fix', prompt: 'slow', background: true, timeoutMs: 5000 })
+  const r = await c.svc.delegate({
+    parentAgent: { id: 'p' },
+    parentSessionId: 'sess_t',
+    role: 'bug-fix',
+    prompt: 'slow',
+    background: true,
+    timeoutMs: 5000,
+  })
   assert.equal(r.ok, true)
   c.clock.advance(5000)
   await new Promise((res) => setImmediate(res))
@@ -169,8 +234,16 @@ test('delegate: abort signal cancels running child and closes abort-during-start
   const c = makeCtx()
   let releaseStart, releaseResult
   c.setHandle(async () => {
-    await new Promise((r) => { releaseStart = r })
-    return { childId: 'child-a', runId: 'run-a', result: new Promise((r) => { releaseResult = r }) }
+    await new Promise((r) => {
+      releaseStart = r
+    })
+    return {
+      childId: 'child-a',
+      runId: 'run-a',
+      result: new Promise((r) => {
+        releaseResult = r
+      }),
+    }
   })
   const ctrl = new AbortController()
   const p = c.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x', signal: ctrl.signal, timeoutMs: 60000 })
@@ -190,7 +263,15 @@ test('delegate: abort signal cancels running child and closes abort-during-start
   // 运行中 abort
   const c2 = makeCtx({ nextHandle: async () => ({ childId: 'child-b', runId: 'run-b', result: new Promise(() => {}) }) })
   const ctrl2 = new AbortController()
-  const p2 = c2.svc.delegate({ parentAgent: {}, parentSessionId: 's2', role: 'bug-fix', prompt: 'x', signal: ctrl2.signal, background: true, timeoutMs: 60000 })
+  const p2 = c2.svc.delegate({
+    parentAgent: {},
+    parentSessionId: 's2',
+    role: 'bug-fix',
+    prompt: 'x',
+    signal: ctrl2.signal,
+    background: true,
+    timeoutMs: 60000,
+  })
   const r2 = await p2
   assert.equal(r2.ok, true)
   ctrl2.abort()
@@ -207,7 +288,11 @@ test('delegate: start failure maps error codes and records failed state', async 
     ['invalid preset', 'PSTACK_DELEGATE_PRESET_UNAVAILABLE'],
     ['boom', 'PSTACK_DELEGATE_SPAWN_FAILED'],
   ]) {
-    const c = makeCtx({ nextHandle: async () => { throw new Error(msg) } })
+    const c = makeCtx({
+      nextHandle: async () => {
+        throw new Error(msg)
+      },
+    })
     const r = await c.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x' })
     assert.equal(r.ok, false)
     assert.equal(r.code, code)
@@ -226,7 +311,12 @@ test('delegate: rejected handle.result maps to PSTACK_DELEGATE_FAILED; host fail
   assert.ok(r.message.includes('connection dropped'))
   await c.svc.dispose()
 
-  const c2 = makeCtx({ nextHandle: async () => ({ childId: 'c2', result: Promise.resolve({ ok: false, code: 'PSTACK_DELEGATE_FAILED', message: 'host failed', stopReason: 'error' }) }) })
+  const c2 = makeCtx({
+    nextHandle: async () => ({
+      childId: 'c2',
+      result: Promise.resolve({ ok: false, code: 'PSTACK_DELEGATE_FAILED', message: 'host failed', stopReason: 'error' }),
+    }),
+  })
   const r2 = await c2.svc.delegate({ parentAgent: {}, parentSessionId: 's', role: 'bug-fix', prompt: 'x' })
   assert.equal(r2.code, 'PSTACK_DELEGATE_FAILED')
   assert.equal(c2.svc.list('s').recent[0].state, 'failed')
@@ -241,7 +331,14 @@ test('delegate: rejected handle.result maps to PSTACK_DELEGATE_FAILED; host fail
 
 test('delegate: interrupt targets only own session descendants; updates state; errors handled', async () => {
   const c = makeCtx({ nextHandle: async () => ({ childId: 'kid-1', runId: 'run-x', result: new Promise(() => {}) }) })
-  const started = await c.svc.delegate({ parentAgent: { id: 'pa' }, parentSessionId: 'sess_i', role: 'bug-fix', prompt: 'x', background: true, timeoutMs: 60000 })
+  const started = await c.svc.delegate({
+    parentAgent: { id: 'pa' },
+    parentSessionId: 'sess_i',
+    role: 'bug-fix',
+    prompt: 'x',
+    background: true,
+    timeoutMs: 60000,
+  })
   assert.equal(started.ok, true)
   assert.equal((await c.svc.interrupt('sess_other', {}, 'kid-1')).code, 'PSTACK_DELEGATE_NOT_FOUND')
   assert.equal((await c.svc.interrupt('sess_i', {}, '')).code, 'PSTACK_ARG_INVALID')

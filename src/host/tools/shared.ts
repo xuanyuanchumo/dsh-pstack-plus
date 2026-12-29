@@ -34,7 +34,10 @@ export function toolOk(text: string, data?: Record<string, unknown>): Record<str
 export function toolFail(r: Extract<Result<unknown>, { ok: false }>): Record<string, unknown> {
   const text = `[${r.code}] ${r.message}\n提示：${r.hint}${r.correlationId ? `\n关联 ID：${r.correlationId}` : ''}`
   return {
-    ok: false, code: r.code, message: r.message, hint: r.hint,
+    ok: false,
+    code: r.code,
+    message: r.message,
+    hint: r.hint,
     ...(r.correlationId ? { correlationId: r.correlationId } : {}),
     ...(r.details !== undefined ? { details: r.details } : {}),
     text,
@@ -59,13 +62,15 @@ export function toHostTool(spec: ToolSpec): Record<string, unknown> {
     output: {
       schema: TOOL_OUTPUT_SCHEMA,
       render: (_args: unknown, value: unknown): Array<{ type: 'text'; text: string }> => {
-        const text = value && typeof value === 'object' && typeof (value as { text?: unknown }).text === 'string'
-          ? (value as { text: string }).text : JSON.stringify(value ?? {})
+        const text =
+          value && typeof value === 'object' && typeof (value as { text?: unknown }).text === 'string'
+            ? (value as { text: string }).text
+            : JSON.stringify(value ?? {})
         return [{ type: 'text', text }]
       },
     },
     execute: async (args: unknown, exec: unknown): Promise<Record<string, unknown>> => {
-      const safeArgs = args && typeof args === 'object' && !Array.isArray(args) ? args as Record<string, unknown> : {}
+      const safeArgs = args && typeof args === 'object' && !Array.isArray(args) ? (args as Record<string, unknown>) : {}
       const safeExec = (exec && typeof exec === 'object' ? exec : {}) as ToolExecContext
       try {
         const out = await spec.execute(safeArgs, safeExec)
@@ -96,16 +101,25 @@ export function guardToolSpecsForReadOnly(specs: ToolSpec[], reason: string): To
 }
 
 /** 注册一组工具（经 ctx.effect 自动清理；逐项隔离失败，避免单个坏 schema 拖垮其余工具）。 */
-export function registerToolSpecs(tools: HostToolService | undefined, specs: ToolSpec[], ctx: unknown, onError?: (name: string) => void): number {
+export function registerToolSpecs(
+  tools: HostToolService | undefined,
+  specs: ToolSpec[],
+  ctx: unknown,
+  onError?: (name: string) => void,
+): number {
   if (!tools || typeof tools.register !== 'function') return 0
   let registered = 0
   for (const spec of specs) {
     let ok = false
-    registerEffect(ctx, () => {
-      const r = tools.register(toHostTool(spec))
-      ok = true
-      return r
-    }, `pstack: tool ${spec.name}`)
+    registerEffect(
+      ctx,
+      () => {
+        const r = tools.register(toHostTool(spec))
+        ok = true
+        return r
+      },
+      `pstack: tool ${spec.name}`,
+    )
     if (ok) registered++
     else onError?.(spec.name)
   }

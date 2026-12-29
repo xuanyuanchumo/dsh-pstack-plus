@@ -34,7 +34,9 @@ export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'
   if (Array.isArray(value)) return '[' + value.map((v) => canonicalJson(v === undefined ? null : v)).join(',') + ']'
   const obj = value as Record<string, unknown>
-  const keys = Object.keys(obj).filter((k) => obj[k] !== undefined).sort()
+  const keys = Object.keys(obj)
+    .filter((k) => obj[k] !== undefined)
+    .sort()
   return '{' + keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',') + '}'
 }
 
@@ -87,10 +89,12 @@ const SECRET_PATTERNS: readonly RegExp[] = [
 /** 脱敏：去除常见凭据形态与用户主目录绝对路径（幂等）。 */
 export function redactText(input: string): string {
   let text = String(input)
-  for (const re of SECRET_PATTERNS) text = text.replace(re, (m) => {
-    if (m.includes('Users') || m.includes('/Users/') || m.includes('/home/')) return m.startsWith('/') ? '/home/<user>/' : 'C:\\Users\\<user>\\'
-    return m.startsWith('Bearer ') ? 'Bearer <redacted>' : '<redacted>'
-  })
+  for (const re of SECRET_PATTERNS)
+    text = text.replace(re, (m) => {
+      if (m.includes('Users') || m.includes('/Users/') || m.includes('/home/'))
+        return m.startsWith('/') ? '/home/<user>/' : 'C:\\Users\\<user>\\'
+      return m.startsWith('Bearer ') ? 'Bearer <redacted>' : '<redacted>'
+    })
   return text
 }
 
@@ -135,21 +139,34 @@ export class RingBuffer<T> {
     this.items.push(item)
     if (this.items.length > this.capacity) this.items.shift()
   }
-  values(): T[] { return [...this.items] }
-  clear(): void { this.items.length = 0 }
-  get size(): number { return this.items.length }
+  values(): T[] {
+    return [...this.items]
+  }
+  clear(): void {
+    this.items.length = 0
+  }
+  get size(): number {
+    return this.items.length
+  }
 }
 
 /** 并发上限的简单异步 map（保持顺序）。 */
-export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+export async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
   const results: PromiseSettledResult<R>[] = []
   results.length = items.length
   let next = 0
   const worker = async (): Promise<void> => {
     while (next < items.length) {
       const i = next++
-      try { results[i] = { status: 'fulfilled', value: await fn(items[i], i) } }
-      catch (reason) { results[i] = { status: 'rejected', reason } }
+      try {
+        results[i] = { status: 'fulfilled', value: await fn(items[i], i) }
+      } catch (reason) {
+        results[i] = { status: 'rejected', reason }
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()))
@@ -157,10 +174,7 @@ export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (it
 }
 
 /** 超时包装：使用注入的 ClockPort 定时器（不直接调用 setTimeout，ADR-007）。 */
-export function withTimeout<T>(
-  p: Promise<T>, ms: number,
-  timers: { setTimeout(fn: () => void, ms: number): () => void },
-): Promise<T> {
+export function withTimeout<T>(p: Promise<T>, ms: number, timers: { setTimeout(fn: () => void, ms: number): () => void }): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     let cancel: () => void = () => {}
     let done = false
@@ -169,16 +183,19 @@ export function withTimeout<T>(
       done = true
       reject(new Error(`timeout after ${ms}ms`))
     }, ms)
-    p.then((v) => {
-      if (done) return
-      done = true
-      cancel()
-      resolve(v)
-    }, (e) => {
-      if (done) return
-      done = true
-      cancel()
-      reject(e)
-    })
+    p.then(
+      (v) => {
+        if (done) return
+        done = true
+        cancel()
+        resolve(v)
+      },
+      (e) => {
+        if (done) return
+        done = true
+        cancel()
+        reject(e)
+      },
+    )
   })
 }

@@ -26,15 +26,25 @@ export interface ToolDeps {
 }
 
 export const TOOL_NAMES = [
-  'pstack_setup', 'pstack_roles', 'pstack_models', 'pstack_subagent', 'pstack_interrupt', 'pstack_script', 'pstack_status',
+  'pstack_setup',
+  'pstack_roles',
+  'pstack_models',
+  'pstack_subagent',
+  'pstack_interrupt',
+  'pstack_script',
+  'pstack_status',
 ] as const
 
 export function buildToolSpecs(deps: Omit<ToolDeps, 'tools' | 'ctx'>): ToolSpec[] {
   return [
     ...createRoleTools({ roles: deps.roles, catalog: deps.catalog }),
     ...createDelegateTools({
-      delegation: deps.delegation, workflow: deps.workflow, roles: deps.roles, catalog: deps.catalog,
-      scripts: deps.scripts, settings: deps.settings,
+      delegation: deps.delegation,
+      workflow: deps.workflow,
+      roles: deps.roles,
+      catalog: deps.catalog,
+      scripts: deps.scripts,
+      settings: deps.settings,
     }),
     ...createScriptTool({ scripts: deps.scripts }),
   ]

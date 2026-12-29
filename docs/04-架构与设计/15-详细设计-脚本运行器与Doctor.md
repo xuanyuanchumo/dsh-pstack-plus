@@ -2,7 +2,7 @@
 title: 详细设计：脚本运行器与 Doctor
 doc_id: design-scripts
 status: current
-version: 0.4.0
+version: 0.5.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -16,6 +16,8 @@ derived_from:
 # 详细设计：脚本运行器与 Doctor
 
 > 覆盖 `FR-SCRIPT-01..06` 与 `FR-SEC-02/03`。核心立场：**模型永远不能自由拼 shell 命令**；只有白名单脚本、结构化参数、受控运行时、受控目录与硬上限（ADR-006）。
+>
+> **0.5.0 实现状态**：`DoctorService` 拆分为 `doctor-service.ts`（编排/耗时/异常收敛）、`doctor-checks-system.ts`（宿主版本与能力、配置、角色配置、数据目录、`storage.domain` 存储后端、技能、模型目录、角色解析、`presets` 委派预设通道）与 `doctor-checks-runtime.ts`（gh/git/node/sh/可选工具链、脚本运行器、`workflow.toolRestriction`、Web API 与 UI 通道），端口类型在 `doctor-types.ts`；`presets` 检查输出 `native=[...] prompt-fallback=[...]` 与原因/provider；`storage.domain` 报告 `storageDomain` 已连接 / 文件回退 / 域打开失败告警；每项检查独立计时与异常隔离，整体 `overall=ok|degraded|fail`。
 
 ## 1. 组件与职责
 

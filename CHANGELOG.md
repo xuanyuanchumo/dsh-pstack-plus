@@ -2,6 +2,33 @@
 
 All notable changes to `dsh-pstack-plus` are documented here. Format follows Keep a Changelog; versioning follows SemVer.
 
+## [0.5.0] — 2026-12-29
+
+### Added
+- **会话状态接入宿主 `storageDomain`（ADR-010 前置/存储闭环）**：`src/host/storage/session-domain.ts` 定义域 `pstack_plus_sessions`（version 1、表 `sessions`、`per-record`、`backup-and-skip`、严格 schema 校验、`close()` 幂等）；`host/index.ts` 以可选能力方式打开域并注入 `WorkflowStore`，组合根 `host/assembly.ts` 提供 `storageBackend` 动态 getter；`WorkflowStore` 域主存 + 文件侧车镜像/回退、双后端失败返回 `PSTACK_STATE_IO`、坏记录 backup-and-skip、attach 时按 `updatedAt` 双向合并迁移；doctor 新增 `storage.domain` 检查，summary 暴露 `storage` 状态。
+- **Typert Remote 数据通道（ADR-009）**：`host/remote-service.ts` 注册 `pstackPlus` 命名空间（`read`/`write`，严格 codec、路由白名单、独立 80/40 令牌桶、64KiB body、query ≤8 键/单值≤512、ui 关闭 404、只读写 403、错误统一 `PSTACK_INTERNAL`）；客户端 `remote-transport.ts` 贡献 `{package, descriptors}` 并 Remote 优先、传输失败自动回退本地 HTTP，应用级错误不回退；仓库新增 `tests/remote-service.test.mjs`、`tests/client-remote.test.tsx`。
+- **委派预设能力策略与降级收敛（ADR-010）**：`host/adapters/preset-policy.ts` 与 5s TTL `preset-cache.ts` 探测宿主 agentPreset 与 fork provider 能力；`spawn` provider 不支持 preset 时显式收敛为 `prompt-fallback` 并在 summary/doctor/工具 header 标注原因；`PERSONA_PRESETS` 维持 `poteto-agent` / `comment-sicko` / `pstack-readonly`。
+- **L7 性能门禁与 L6 真实模型 e2e 脚本（ADR-011）**：新增 `scripts/perf-metrics.mjs`（apply/dispose/leak/probe/roles/status/models/skills/memory/precheck/idleCpu，带绝对预算、1.5× 回归与 2ms 计时噪声垫）、`scripts/ui-perf.mjs`（Overview 首屏 p95 ≤120ms）、`scripts/e2e-live.mjs`（`PSTACK_E2E_LIVE=1` + 模型凭据门控，未配置安全 SKIP）；`tests/baselines/{perf,ui-perf,bundle-size}.json` 入库并由 `verify:perf` 校验；`npm run perf:update` 一键刷新。
+- **全仓格式化门禁**：`vp check --deny-warnings` 纳入 `vp fmt` 检查（140 文件），`verify` 顺序扩为 build → static → client → perf → i18n → lint → test。
+- **文档与 ADR**：新增 ADR-009（Typert Remote 优先与 HTTP 降级）、ADR-010（委派预设原生边界与降级收敛）、ADR-011（L7 基线与 L6 e2e 门禁），文档 34 篇统一 0.5.0；更新 `docs/README`、架构/存储/适配/角色/脚本/UI/安全/性能/生命周期/测试/路线图文档与 README；`dsh-plugin.json` 权限说明同步 storageDomain 域与 Remote 通道。
+
+### Changed
+- **超 400 行文件拆分与边界门禁**：`doctor-service.ts` 拆出 `doctor-types/checks-system/checks-runtime`；`host/index.ts` 拆出 `assembly.ts`；`host-smoke.mjs` 拆出 `lib/host-smoke-utils.mjs`；`tests/script.test.mjs` 拆出 `helpers/script-fixtures.mjs` 与 `script-service.test.mjs`；`delegation-service.ts` 拆出 `delegation-spawn.ts`；`perf-metrics.mjs` 拆出 `lib/perf-runtime.mjs`；`check-boundaries` 135 文件 **0 error**（16 条 >300 预警，400 硬上限全过）。
+- **生命周期健壮性**：`WorkflowStore` 新增 `drain()`，`detachDomain()` 先排空在途落盘/迁移任务再关闭域句柄，避免卸载竞态与临时目录清理 `ENOTEMPTY`；`errorText` 统一安全错误字符串化，消除 `no-base-to-string` 告警。
+- 版本同步 0.5.0：`package.json`、`package-lock.json`（原 0.3.0）、`dsh-plugin.json`、`src/shared/constants.ts`、docs manifest 与全部 frontmatter；`package.json` 新增 `perf:runtime` / `perf:ui` / `perf:update` / `verify:perf` / `host:e2e`。
+
+### Fixed
+- **真实宿主冒烟断言扩展并实跑通过**：`waitForApi` 增加 `storage.backend=storageDomain` 与 `capabilities.typertRemote=true`；新增 `summary.preset_strategy`（`prompt-fallback`）、`summary.storage_domain`、`doctor.storage_domain=ok`、`doctor.presets`、客户端 bundle `remote_transport`、`storage.domain_opened` / `remote.service_registered` 日志断言。
+- 修复 `check-install` 拆分后仅扫描 `dist/host/index.js` 导致误判环境变量使用的问题（合并扫描 `dist/host/index.js` + `dist/host/assembly.js`）。
+- 修复 `assembly.ts` 的 `Settings` 导入来源与未使用导入；`workflow-store.ts` / `host/index.ts` 未使用变量与类型转换问题，`vp check --deny-warnings` 达到 0 warning / 0 error / 0 type error。
+
+### Verification
+- `npm run verify` 通过：`check-boundaries` 135 文件 0 error / 16 warnings（>300 行预警，0 超 400）；`check-install` manifest 0.5.0；`drift-check` OK；`check-docs` 34 篇 0/0；`verify:client` `dist/client.js` 60,546 bytes / code 39,620 / CSS 18,875 / v0.5.0；`verify:perf` bundle gzip 16,681 ≤122,880、CSS 18,875 ≤25,600、runtime 与 UI p95 7.5ms ≤120ms 全过；`verify:i18n` zh=69/en=69（used=54）；`verify:lint` 140 文件格式正确、131 文件 0 warning/0 error；Vitest **25 文件 / 100 项**通过。
+- `node scripts/host-probe.mjs --strict`：识别 DSH `0.3.0-rc.5` 且兼容（仅下界、无上界）。
+- `npm run host:smoke`：PASS（10,884 ms，隔离 `DSH_HOME`）——summary v0.5.0、storageDomain 后端、16 项能力（含 `storageDomain`/`typertRemote`）、预设策略 `prompt-fallback`、doctor `storage.domain`/`presets` 检查、客户端 bundle Remote transport、日志 `storage.domain_opened`/`remote.service_registered`、60 技能、7 工具、9 角色、403 源校验、无 `bootstrap_failed`。
+- 基线数值：`applyP95Ms=4.338`、`disposeP95Ms=5.394`、`capabilityProbeP95Ms=0.006`、`rolesP95Ms=0.348`、`statusP95Ms=0.623`、`modelsP95Ms=0.744`、`skillCatalogViewMs=0.091`、`skillSearchMsPer60=0.0291`、`memoryDeltaMbAfter50Loops=0.067`、`subagentPrecheckP95Ms=0.284`、`idleCpuPercent=0`、`overviewFirstRenderP95Ms=7.5`。
+- **L6 真实模型 e2e 未执行**：本机仅 `DSH_POCKET_PASSWORD`，无 `DEEPSEEK_API_KEY`/`DSH_API_KEY`/`OPENAI_API_KEY`/`ANTHROPIC_API_KEY`；`node scripts/e2e-live.mjs --json` 返回 `{ok:true, skipped:true, reason:'未设置 PSTACK_E2E_LIVE=1...'}`，已有门控脚本与契约测试，待提供凭据后执行 `PSTACK_E2E_LIVE=1 npm run host:e2e`。
+
 ## [0.4.0] — 2026-12-29
 
 ### Added

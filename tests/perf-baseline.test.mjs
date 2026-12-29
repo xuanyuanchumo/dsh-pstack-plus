@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { BUNDLE_BUDGETS, computeBundleMetrics, evaluateBundleMetrics } from '../scripts/perf-baseline.mjs'
 
 test('bundle 性能基线：解析 header、gzip 统计、预算与 15% 回归门禁', () => {
-  const bundle = "/* version: 0.4.0 | code: 12 | css: 34 | source: test */\n" + "console.log('bundle')\n".repeat(50)
+  const bundle = '/* version: 0.4.0 | code: 12 | css: 34 | source: test */\n' + "console.log('bundle')\n".repeat(50)
   const metrics = computeBundleMetrics(bundle)
   assert.equal(metrics.codeBytes, 12)
   assert.equal(metrics.cssBytes, 34)

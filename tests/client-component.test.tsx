@@ -31,7 +31,9 @@ afterEach(() => {
 
 describe('ModeToggle (conversation.input.left)', () => {
   test('无 sessionId 时不渲染也不发起请求', () => {
-    const fetchMock = stubFetch(() => { throw new Error('should not fetch') })
+    const fetchMock = stubFetch(() => {
+      throw new Error('should not fetch')
+    })
     const { container } = render(<ModeToggle />)
     expect(container.firstChild).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
@@ -109,7 +111,9 @@ describe('ModeToggle (conversation.input.left)', () => {
 
   test('sessionId 切换竞态：旧会话的迟到响应不覆盖新会话状态', async () => {
     let resolveOld: ((value: unknown) => void) | undefined
-    const oldPromise = new Promise((resolve) => { resolveOld = resolve })
+    const oldPromise = new Promise((resolve) => {
+      resolveOld = resolve
+    })
     stubFetch((url) => {
       if (url.includes('session_id=s1')) return oldPromise
       if (url.includes('session_id=s2')) {

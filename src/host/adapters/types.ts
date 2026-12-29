@@ -52,8 +52,14 @@ export interface HostSubagentService {
 export interface HostLlmService {
   listProviders(): Promise<Array<{ id: string; name?: string }>>
   listModels(providerId: string, signal?: AbortSignal): Promise<Array<{ id: string; name?: string; description?: string; vendor?: string }>>
-  resolveModelInfo(providerId: string, modelId: string, signal?: AbortSignal): Promise<{
-    id?: string; name?: string; vendor?: string
+  resolveModelInfo(
+    providerId: string,
+    modelId: string,
+    signal?: AbortSignal,
+  ): Promise<{
+    id?: string
+    name?: string
+    vendor?: string
     reasoning?: { efforts?: Array<{ id?: string; name?: string }>; defaultEffort?: string }
     context?: { contextWindow?: number }
   }>

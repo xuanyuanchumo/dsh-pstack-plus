@@ -41,16 +41,25 @@ function main() {
     process.exit(2)
   }
   const src = resolve(args.from)
-  if (!existsSync(src)) { console.error(`[sync-upstream] 源目录不存在: ${src}`); process.exit(2) }
+  if (!existsSync(src)) {
+    console.error(`[sync-upstream] 源目录不存在: ${src}`)
+    process.exit(2)
+  }
   const entries = readdirSync(src).filter((n) => ALLOW_TOP.has(n))
-  if (!entries.includes('skills')) { console.error(`[sync-upstream] 源目录缺少 skills/: ${src}`); process.exit(2) }
+  if (!entries.includes('skills')) {
+    console.error(`[sync-upstream] 源目录缺少 skills/: ${src}`)
+    process.exit(2)
+  }
   const files = []
   for (const top of entries) {
     const abs = join(src, top)
     if (statSync(abs).isDirectory()) for (const rel of collect(abs)) files.push(`${top}/${rel}`)
     else files.push(top)
   }
-  if (!files.length) { console.error('[sync-upstream] 未发现可同步文件'); process.exit(2) }
+  if (!files.length) {
+    console.error('[sync-upstream] 未发现可同步文件')
+    process.exit(2)
+  }
   const lockFile = join(ROOT, 'skills', 'upstream.lock.json')
   const lock = existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, 'utf8')) : null
   const lockPaths = new Set((lock?.files ?? []).map((f) => f.path))
@@ -83,7 +92,9 @@ function main() {
   console.log(`[sync-upstream] ${args.dryRun ? '(dry-run) ' : ''}files=${files.length} updated=${changed.length} removed=${removed.length}`)
   for (const rel of changed.slice(0, 30)) console.log(`  ~ ${rel}`)
   if (changed.length > 30) console.log(`  … 其余 ${changed.length - 30} 项`)
-  console.log('[sync-upstream] 下一步：更新 UPSTREAM_META（如版本/commit 变化）并运行 node scripts/build-skills.mjs && node scripts/drift-check.mjs')
+  console.log(
+    '[sync-upstream] 下一步：更新 UPSTREAM_META（如版本/commit 变化）并运行 node scripts/build-skills.mjs && node scripts/drift-check.mjs',
+  )
 }
 
 main()

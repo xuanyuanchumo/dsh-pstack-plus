@@ -2,7 +2,7 @@
 title: 详细设计：DSH 适配与兼容性层
 doc_id: design-host-adapter
 status: current
-version: 0.4.0
+version: 0.5.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -17,7 +17,7 @@ derived_from:
 
 > 责任：把“宿主可能的差异”全部关进 `src/host/**` 适配模块。业务层（`app`/`domain`）只看到端口接口与稳定结果；宿主 0.3.0-rc.5 实机可用，0.4.0-alpha.1 及以后通过能力探测与对象形式事件兼容，**不设上界**（ADR-002）。
 >
-> **0.4.0 实现状态（与原始基线的主要偏差）**：① `src/host/compat/probe.ts` 负责版本/能力/外部工具探测，宿主调用按服务拆分到 `src/host/adapters/*`、`tools/*`、`commands/*`、`skills/provider.ts`、`workflow/{reminder-hook,tool-restriction}.ts`、`api/{guard,mount}.ts`；② 客户端数据通道使用宿主 `webServer.register({kind:'prefix', path:'/api/pstack-plus', auth:'anonymous', handler})` 挂载的本地回环 HTTP API，不使用 Typert Remote；③ 工作流侧车使用文件存储（`app/workflow-store.ts`），未接 `storageDomain`；④ 探测输出 13 项服务布尔（新增 `toolsRestrict`）+ 宿主版本 + 外部工具；C-02 已启用，C-09/C-14/C-17/C-18 仍未启用；⑤ `agent/created` 预加载工作流状态并应用 `tools.restrict`，`systemPrompt.context` 同步推进当前步骤检查点；⑥ `apply` 同步阶段做版本/配置探测与装配（含读取 `app.asar` 探测版本），异步初始化在 `ready` Promise 中；⑦ 0.4.0 的客户端构建/测试工具链迁移（Vite/Vitest/Vite+，ADR-008）不改变宿主 API 探测与降级策略，产物仍遵循 `window.__ModuleLoader__.load` + `meta.stylesheets` 契约。
+> **0.5.0 实现状态（与原始基线的主要偏差）**：① `src/host/compat/probe.ts` 负责版本/能力/外部工具探测，宿主调用按服务拆分到 `src/host/adapters/*`、`tools/*`、`commands/*`、`skills/provider.ts`、`workflow/{reminder-hook,tool-restriction}.ts`、`api/{guard,mount}.ts`、`remote-service.ts`、`storage/session-domain.ts`，组合根拆至 `host/assembly.ts`；② 客户端数据通道 **Typert Remote 优先**（`ctx.reflect.provide`/`ctx.provide` 注册 `pstackPlus` 服务，客户端手工严格 codec 贡献挂载），本地回环 HTTP `/api/pstack-plus` 保留为自动降级与浏览器兜底（ADR-009）；③ 会话状态 **storageDomain 主存 + 文件侧车同步镜像/回退**（域 `pstack_plus_sessions`，`WorkflowStore.attachSessionDomain/detachSessionDomain`）；④ 探测输出 14 项基础服务布尔（含 `storageDomain`、`typertGateway`）+ 动态 `personaPrompts`/`typertRemote`；C-02 启用，C-09 已启用（storageDomain），C-14（jobs）/C-17（Config 表单）/C-18（sandboxPolicy）仍未启用；⑤ 委派预设采用能力感知策略 `preset-policy.ts` + 5s 缓存 `preset-cache.ts`（native 优先，否则受控 prompt 前缀并给出原因，ADR-010）；⑥ `apply` 委托 `assembleHostRuntime` 同步装配，异步初始化在 `ready` Promise 中；⑦ Vite/Vitest/Vite+ 工具链与 `vp check` 全仓 fmt 门禁（ADR-008），产物仍遵循 `window.__ModuleLoader__.load` + `meta.stylesheets` 契约。
 
 ## 1. 适配层结构
 
@@ -68,7 +68,7 @@ src/host/compat/
 
 **必需 vs 可选**：仅 C-01 为硬必需；其余全部有降级路径。任何探测异常都被 `try/catch` 吞掉并记 `{available:false, reason}`，绝不在 `apply` 抛错。
 
-**0.4.0 实测探测范围**：`src/host/compat/probe.ts` 实际输出 `tools / toolsRestrict / commands / skills / systemPrompt / llm / subagents / forkProvider / spawnProvider / subagentProvider / agentPresets / webServer`（ready 后再加 `personaPrompts`），共 13 项；版本探测支持 `ctx.hostVersion` / 环境变量 / Electron `app.asar`（raw 解析失败时回退虚拟路径 `readFileSync(asar/package.json)`）/ CLI `@deepseek-ai/dsh` 包版本。C-02 已启用（`toolsRestrict` 根能力 + `ToolRestrictionController` 逐 agent 作用域状态）；C-09（`storageDomain`）、C-14（`ctx.jobs`）、C-17（Config 表单）、C-18（`sandboxPolicy`）仍未启用，对应功能按实际降级方式运行。
+**0.5.0 实测探测范围**：`src/host/compat/probe.ts` 静态输出 `tools / toolsRestrict / commands / skills / systemPrompt / llm / subagents / forkProvider / spawnProvider / subagentProvider / agentPresets / storageDomain / typertGateway / webServer` 共 14 项，ready 后动态追加 `personaPrompts`、Remote 注册成功后追加 `typertRemote`（最多 16 项）；版本探测支持 `ctx.hostVersion` / 环境变量 / Electron `app.asar`（raw 解析失败时回退虚拟路径 `readFileSync(asar/package.json)`）/ CLI `@deepseek-ai/dsh` 包版本。C-02 已启用，C-09（`storageDomain`）已启用由 `storage/session-domain.ts` 接入；C-14（`ctx.jobs`）、C-17（Config 表单）、C-18（`sandboxPolicy`）仍未启用，对应功能按实际降级方式运行。
 
 **M0 探针输出**：`scripts/host-probe.mjs`（开发期）在真实宿主 profile 启动后调用 `pstack_status(verbose)` 或独立探针插件，导出：宿主版本、C-01..C-18 结果、`subagent.startActivation`/`agentOptions` 类型形状、事件名清单、`slots` 名称可用性、`remote` 注册签名。结论回写本节与 02 研究文档的“待 M0”清单。
 
@@ -137,7 +137,7 @@ spawn(input):
 | --- | --- | --- |
 | `tools.register` 缺失 | 根插件启动失败并记录 | 诊断输出 `PSTACK_HOST_UNSUPPORTED`（宿主版本与缺失面） |
 | `startActivation` 抛策略/容量错 | 映射到稳定码；不重试策略错误 | 对应 `PSTACK_MODEL_POLICY_DENIED` / `PSTACK_DELEGATE_CAPACITY` + 建议 |
-| `storageDomain` 打不开（版本/后端） | `StoragePort=null` → 文件回退 | 诊断显示 `storage: file-fallback` |
+| `storageDomain` 打不开（版本/后端） | 域句柄为 null/失败 → 文件侧车回退与镜像（不混写损坏状态） | 诊断 `storage.domain` 状态与 `summary.storage.backend` |
 | Web API 挂载失败/无 `webServer` | 记录 `web.mount_failed`，不注册路由 | 面板数据接口不可用（404），`/pstack-*` 与工具仍可用 |
 | 宿主版本低于下界 | 不拒绝加载，进入只读模式 | 面板与 doctor 可读，写 API 返回 403 并提示升级 |
 | 客户端插槽名缺失 | 跳过该插槽，记录诊断 | 页面/选择器按可用性显示 |

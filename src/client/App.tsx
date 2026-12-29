@@ -11,7 +11,17 @@ type TabKey = 'overview' | 'roles' | 'skills' | 'doctor'
 
 export function SidebarIcon(): JSX.Element {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M4 6h16M4 12h10M4 18h7" />
       <circle cx="18" cy="15" r="3" />
       <path d="M18 12v-1M18 19v-1M15 15h-1M22 15h-1" />
@@ -35,7 +45,9 @@ export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Elemen
       <header className="psp-header">
         <div className="psp-header__row">
           <div className="psp-header__brand">
-            <span className="psp-logo" aria-hidden="true">P+</span>
+            <span className="psp-logo" aria-hidden="true">
+              P+
+            </span>
             <div>
               <h1 className="psp-title">{t('title')}</h1>
               <p className="psp-subtitle">{t('subtitle')}</p>
@@ -43,7 +55,16 @@ export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Elemen
           </div>
           {onClose && (
             <button type="button" className="psp-icon-btn" onClick={onClose} aria-label={t('settingsClose')} title={t('settingsClose')}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
@@ -51,8 +72,16 @@ export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Elemen
         </div>
         <nav className="psp-tabs" role="tablist" aria-label="pstack-plus">
           {tabs.map((x) => (
-            <button key={x.key} type="button" role="tab" id={`psp-tab-${x.key}`} aria-selected={tab === x.key} aria-controls={`psp-panel-${x.key}`}
-              className={`psp-tab-btn${tab === x.key ? ' psp-tab-btn--active' : ''}`} onClick={() => setTab(x.key)}>
+            <button
+              key={x.key}
+              type="button"
+              role="tab"
+              id={`psp-tab-${x.key}`}
+              aria-selected={tab === x.key}
+              aria-controls={`psp-panel-${x.key}`}
+              className={`psp-tab-btn${tab === x.key ? ' psp-tab-btn--active' : ''}`}
+              onClick={() => setTab(x.key)}
+            >
               {x.label}
             </button>
           ))}

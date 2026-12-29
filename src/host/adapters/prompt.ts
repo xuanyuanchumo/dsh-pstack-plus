@@ -1,8 +1,9 @@
 /**
- * PromptPort / 委派预设 Persona 适配。
- * 0.3.0-rc.5 本地 fork provider 的 capabilities.agentPreset=false：agentPreset 无法直接传给宿主，
- * 这里把 poteto-agent / comment-sicko / pstack-readonly 转为受控的 prompt 前缀（等价 persona 注入），
- * 不替换宿主预设组合（避免丢失 standard 工具集），也不在 prompt 中注入任何未编译的外部文件内容。
+ * PromptPort / 委派预设 Persona 适配（ADR-010）。
+ * 当宿主 provider 不支持 agentPreset（如 0.3.0-rc.5 fork provider）或宿主未注册同名原生预设时，
+ * 把 poteto-agent / comment-sicko / pstack-readonly 转为受控 prompt 前缀（等价 persona 注入），
+ * 不替换宿主预设组合（避免丢失 standard 工具集），也不注入任何未编译的外部文件内容；
+ * 原生预设就绪时由 HostSubagentAdapter 直接传 agentPreset 并跳过本前缀。
  */
 import type { PromptPort } from '../../app/ports.js'
 import type { SkillCatalog } from '../../app/skill-catalog.js'
@@ -26,7 +27,12 @@ const POTETO_AGENT_FALLBACK = [
 ].join(' ')
 
 /** 解析并应用预设前缀；失败降级为原 prompt（不阻塞派发）。 */
-export async function applyPresetPrefix(preset: string, prompt: string, promptPort: PromptPort, logger?: LoggerPort): Promise<{ prompt: string; applied: string; fallback: boolean }> {
+export async function applyPresetPrefix(
+  preset: string,
+  prompt: string,
+  promptPort: PromptPort,
+  logger?: LoggerPort,
+): Promise<{ prompt: string; applied: string; fallback: boolean }> {
   if (!preset || preset === 'general') return { prompt, applied: 'general', fallback: false }
   try {
     if (preset === 'pstack-readonly') {
@@ -41,9 +47,7 @@ export async function applyPresetPrefix(preset: string, prompt: string, promptPo
       const agentPersona = await loadPotetoAgent(promptPort)
       const skill = await promptPort.readSkillPrompt('poteto-mode').catch(() => null)
       const head = agentPersona ?? POTETO_AGENT_FALLBACK
-      const prefix = skill
-        ? `${head}\n\n---\n\n[poteto-mode skill reference]\n${skill}`
-        : head
+      const prefix = skill ? `${head}\n\n---\n\n[poteto-mode skill reference]\n${skill}` : head
       return { prompt: `${prefix}\n\n---\n\n${prompt}`, applied: 'poteto-agent', fallback: !agentPersona && !skill }
     }
   } catch (e) {

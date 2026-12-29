@@ -114,10 +114,17 @@ export function buildScriptInvocation(id: ScriptId, rawInput: unknown, ctx: Scri
       if (!owner.ok) return owner
       const repo = strParam(input, 'repo')
       if (!repo.ok) return repo
-      for (const [n, v] of [['owner', owner.value], ['repo', repo.value]] as const) {
+      for (const [n, v] of [
+        ['owner', owner.value],
+        ['repo', repo.value],
+      ] as const) {
         if (v !== undefined && !/^[A-Za-z0-9_.-]{1,60}$/.test(v)) return bad(`${n} 含非法字符`)
       }
-      const argv = ['--disable-warning=ExperimentalWarning', '--disable-warning=TypeStripping', resolvePathPure(ctx.pluginRoot, SCRIPT_DESCRIPTORS[id].entry)]
+      const argv = [
+        '--disable-warning=ExperimentalWarning',
+        '--disable-warning=TypeStripping',
+        resolvePathPure(ctx.pluginRoot, SCRIPT_DESCRIPTORS[id].entry),
+      ]
       if (owner.value) argv.push('--owner', owner.value)
       if (repo.value) argv.push('--repo', repo.value)
       if (pr.value) argv.push('--pr', String(pr.value))
@@ -168,7 +175,14 @@ export function buildScriptInvocation(id: ScriptId, rawInput: unknown, ctx: Scri
       const specAbs = resolveInside(ctx.cwd, spec.value!, 'spec')
       if (!specAbs.ok) return specAbs
       const outDir = resolvePathPure(ctx.scratchDir, `statechart-${ctx.jobId}`)
-      const argv = ['--disable-warning=ExperimentalWarning', '--disable-warning=TypeStripping', resolvePathPure(ctx.pluginRoot, SCRIPT_DESCRIPTORS[id].entry), specAbs.value, '--out', outDir]
+      const argv = [
+        '--disable-warning=ExperimentalWarning',
+        '--disable-warning=TypeStripping',
+        resolvePathPure(ctx.pluginRoot, SCRIPT_DESCRIPTORS[id].entry),
+        specAbs.value,
+        '--out',
+        outDir,
+      ]
       const config = strParam(input, 'config')
       if (!config.ok) return config
       if (config.value) {
@@ -195,14 +209,18 @@ export function buildScriptInvocation(id: ScriptId, rawInput: unknown, ctx: Scri
       if (!fileAbs.ok) return fileAbs
       const theorem = strParam(input, 'theorem', true)
       if (!theorem.ok) return theorem
-      if (!/^[A-Za-z_][A-Za-z0-9_.']{0,120}$/.test(theorem.value!)) return bad('theorem 必须是合法的 Lean 声明名（字母/数字/_.\'）')
+      if (!/^[A-Za-z_][A-Za-z0-9_.']{0,120}$/.test(theorem.value!)) return bad("theorem 必须是合法的 Lean 声明名（字母/数字/_.'）")
       const tactics = boolParam(input, 'tactics')
       if (!tactics.ok) return tactics
       const outDir = resolvePathPure(ctx.scratchDir, `statechart-${ctx.jobId}`)
       const argv = [
-        '--disable-warning=ExperimentalWarning', '--disable-warning=TypeStripping',
+        '--disable-warning=ExperimentalWarning',
+        '--disable-warning=TypeStripping',
         resolvePathPure(ctx.pluginRoot, SCRIPT_DESCRIPTORS[id].entry),
-        fileAbs.value, theorem.value!, '--out', outDir,
+        fileAbs.value,
+        theorem.value!,
+        '--out',
+        outDir,
       ]
       const view = strParam(input, 'view')
       if (!view.ok) return view
@@ -221,9 +239,27 @@ export function buildScriptInvocation(id: ScriptId, rawInput: unknown, ctx: Scri
 /** 从父进程环境构造最小环境变量集合（不继承完整 env）。 */
 export function buildChildEnv(base: NodeJS.ProcessEnv, extra?: Record<string, string>): Record<string, string> {
   const allow = [
-    'PATH', 'Path', 'HOME', 'USERPROFILE', 'SYSTEMROOT', 'SystemRoot', 'COMSPEC', 'ComSpec', 'PATHEXT',
-    'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LC_ALL', 'TERM', 'GH_TOKEN', 'GITHUB_TOKEN',
-    'LEAN_SYSROOT', 'MISE_DATA_DIR', 'MISE_CACHE_DIR', 'MISE_CONFIG_DIR',
+    'PATH',
+    'Path',
+    'HOME',
+    'USERPROFILE',
+    'SYSTEMROOT',
+    'SystemRoot',
+    'COMSPEC',
+    'ComSpec',
+    'PATHEXT',
+    'TEMP',
+    'TMP',
+    'TMPDIR',
+    'LANG',
+    'LC_ALL',
+    'TERM',
+    'GH_TOKEN',
+    'GITHUB_TOKEN',
+    'LEAN_SYSROOT',
+    'MISE_DATA_DIR',
+    'MISE_CACHE_DIR',
+    'MISE_CONFIG_DIR',
   ]
   const out: Record<string, string> = {}
   for (const k of allow) {
@@ -240,8 +276,13 @@ export function buildChildEnv(base: NodeJS.ProcessEnv, extra?: Record<string, st
 }
 
 export function descriptorSummary(d: ScriptDescriptor): {
-  id: ScriptId; title: string; description: string; risk: string; runtime: string
-  params: readonly ScriptParamDef[]; hints: readonly string[]
+  id: ScriptId
+  title: string
+  description: string
+  risk: string
+  runtime: string
+  params: readonly ScriptParamDef[]
+  hints: readonly string[]
 } {
   return { id: d.id, title: d.title, description: d.description, risk: d.risk, runtime: d.runtime, params: d.params, hints: d.hints }
 }

@@ -33,7 +33,8 @@ function output(obj: Record<string, unknown>, code = 0): never {
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2)
-  if (argv.length < 6) output({ ok: false, code: 'PSTACK_SCRIPT_ARG_INVALID', message: '用法：<fileAbs> <phase> <decision> <why> <evidence> <result>' }, 2)
+  if (argv.length < 6)
+    output({ ok: false, code: 'PSTACK_SCRIPT_ARG_INVALID', message: '用法：<fileAbs> <phase> <decision> <why> <evidence> <result>' }, 2)
   const [fileArg, phase, decision, why, evidence, result] = argv
   const fileAbs = resolve(fileArg)
   if (!fileAbs || !fileArg) output({ ok: false, code: 'PSTACK_SCRIPT_ARG_INVALID', message: '缺少日志文件路径' }, 2)
@@ -53,10 +54,14 @@ async function main(): Promise<void> {
     const st = await stat(fileAbs)
     exists = st.isFile()
     size = st.size
-  } catch { exists = false }
+  } catch {
+    exists = false
+  }
   if (!exists) {
-    const header = typeof process.env.PSTACK_DECISION_HEADER === 'string' && process.env.PSTACK_DECISION_HEADER
-      ? sanitizeCell(process.env.PSTACK_DECISION_HEADER) + '\n' : HEADER
+    const header =
+      typeof process.env.PSTACK_DECISION_HEADER === 'string' && process.env.PSTACK_DECISION_HEADER
+        ? sanitizeCell(process.env.PSTACK_DECISION_HEADER) + '\n'
+        : HEADER
     await fs.writeFile(fileAbs, header, { encoding: 'utf8', mode: 0o600 })
     size = Buffer.byteLength(header, 'utf8')
   }

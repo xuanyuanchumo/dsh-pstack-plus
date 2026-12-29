@@ -15,7 +15,13 @@ function keysOf(src, name) {
   let end = -1
   for (let i = open; i < src.length; i += 1) {
     if (src[i] === '{') depth += 1
-    else if (src[i] === '}') { depth -= 1; if (depth === 0) { end = i; break } }
+    else if (src[i] === '}') {
+      depth -= 1
+      if (depth === 0) {
+        end = i
+        break
+      }
+    }
   }
   const block = src.slice(open + 1, end)
   const keys = new Map()

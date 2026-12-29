@@ -12,7 +12,10 @@ const logger = { debug() {}, info() {}, warn() {}, error() {} }
 const ctxOf = (services) => ({ get: (n) => services[n] })
 
 function buildAsar(pkg) {
-  const json = Buffer.from(JSON.stringify({ files: { 'package.json': { size: Buffer.byteLength(JSON.stringify(pkg)), offset: '0' } } }), 'utf8')
+  const json = Buffer.from(
+    JSON.stringify({ files: { 'package.json': { size: Buffer.byteLength(JSON.stringify(pkg)), offset: '0' } } }),
+    'utf8',
+  )
   const pad = (4 - ((8 + json.length) % 4)) % 4
   const headerPickleSize = 8 + json.length + pad
   const head = Buffer.alloc(16)
@@ -37,9 +40,13 @@ test('probe: detectAsarVersion walks install layout and handles nested runtime p
       await mkdir(join(other, 'resources'), { recursive: true })
       await writeFile(join(other, 'resources', 'app.asar'), buildAsar({ name: 'some-other-app', version: '1.2.3' }))
       assert.equal(detectAsarVersion(join(other, 'app.exe')), null)
-    } finally { await rm(other, { recursive: true, force: true }) }
+    } finally {
+      await rm(other, { recursive: true, force: true })
+    }
     assert.equal(detectAsarVersion(join(tmpdir(), `psp-no-install-${process.pid}`, 'bin', 'nothing.exe')), null)
-  } finally { await rm(root, { recursive: true, force: true }) }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })
 
 test('probe: capabilities, refresh, which cache and summary are failure-safe', async () => {
@@ -61,7 +68,9 @@ test('probe: capabilities, refresh, which cache and summary are failure-safe', a
   assert.equal(caps.forkProvider, true)
   assert.equal(caps.agentPresets, false)
   assert.equal(caps.webServer, true)
-  services.subagents.getProvider = () => { throw new Error('gone') }
+  services.subagents.getProvider = () => {
+    throw new Error('gone')
+  }
   assert.equal(probe.refreshCapabilities().forkProvider, false)
 
   const nodeWhich = await probe.which('node')
@@ -79,7 +88,7 @@ test('probe: capabilities, refresh, which cache and summary are failure-safe', a
   probe.setCapability('custom', true)
   probe.presetsRegistered = ['general']
   const sum = probe.summary()
-  assert.equal(sum.pluginVersion, '0.4.0')
+  assert.equal(sum.pluginVersion, '0.5.0')
   assert.equal(sum.hostVersion, '0.3.0-test')
   assert.equal(sum.capabilities.custom, true)
   assert.deepEqual(sum.presetsRegistered, ['general'])
@@ -90,15 +99,26 @@ test('probe: capabilities, refresh, which cache and summary are failure-safe', a
 test('llm adapter: policy sanitization, providers/models/detail mapping and errors', async () => {
   const llm = {
     listProviders: async () => [{ id: 'anthropic', name: 'Anthropic' }, { id: '' }, null, { id: 'openai' }],
-    listModels: async (pid) => (pid === 'anthropic'
-      ? [{ id: 'claude-a', name: 'Claude A', description: 'desc', vendor: 'anthropic' }, { id: 2 }, null]
-      : [{ id: 'gpt-1' }]),
-    resolveModelInfo: async (_p, m) => (m === 'claude-a'
-      ? { vendor: 'anthropic', reasoning: { efforts: [{ id: 'low' }, 'medium', { id: 'low' }, { name: 'no-id' }], defaultEffort: 'low' }, context: { contextWindow: 200000 } }
-      : { reasoning: { efforts: [] } }),
+    listModels: async (pid) =>
+      pid === 'anthropic'
+        ? [{ id: 'claude-a', name: 'Claude A', description: 'desc', vendor: 'anthropic' }, { id: 2 }, null]
+        : [{ id: 'gpt-1' }],
+    resolveModelInfo: async (_p, m) =>
+      m === 'claude-a'
+        ? {
+            vendor: 'anthropic',
+            reasoning: { efforts: [{ id: 'low' }, 'medium', { id: 'low' }, { name: 'no-id' }], defaultEffort: 'low' },
+            context: { contextWindow: 200000 },
+          }
+        : { reasoning: { efforts: [] } },
   }
   let policyImpl = () => ({
-    allowedRoutes: () => [{ provider: 'anthropic', model: 'claude-a', effort: 'high' }, { provider: 'bad' }, null, { provider: 'p', model: 'm', effort: '' }],
+    allowedRoutes: () => [
+      { provider: 'anthropic', model: 'claude-a', effort: 'high' },
+      { provider: 'bad' },
+      null,
+      { provider: 'p', model: 'm', effort: '' },
+    ],
     defaultRoute: () => ({ provider: 'anthropic', model: 'claude-a' }),
   })
   const sel = {
@@ -114,13 +134,23 @@ test('llm adapter: policy sanitization, providers/models/detail mapping and erro
     { provider: 'p', model: 'm' },
   ])
   assert.deepEqual(pol.defaultRoute, { provider: 'anthropic', model: 'claude-a' })
-  assert.deepEqual(await adapter.providers(), [{ id: 'anthropic', name: 'Anthropic' }, { id: 'openai', name: 'openai' }])
+  assert.deepEqual(await adapter.providers(), [
+    { id: 'anthropic', name: 'Anthropic' },
+    { id: 'openai', name: 'openai' },
+  ])
   assert.deepEqual(await adapter.models('anthropic'), [{ id: 'claude-a', name: 'Claude A', description: 'desc', vendor: 'anthropic' }])
-  assert.deepEqual(await adapter.detail('anthropic', 'claude-a'), { efforts: ['low', 'medium'], defaultEffort: 'low', vendor: 'anthropic', contextWindow: 200000 })
+  assert.deepEqual(await adapter.detail('anthropic', 'claude-a'), {
+    efforts: ['low', 'medium'],
+    defaultEffort: 'low',
+    vendor: 'anthropic',
+    contextWindow: 200000,
+  })
   assert.deepEqual(await adapter.detail('anthropic', 'plain'), { efforts: [] })
 
   // policy 异常不吞（由 ModelCatalogService 统一转 unavailable）
-  policyImpl = () => { throw new Error('INVALID_MODEL_SELECTION_SETTINGS') }
+  policyImpl = () => {
+    throw new Error('INVALID_MODEL_SELECTION_SETTINGS')
+  }
   await assert.rejects(() => adapter.policy(), /INVALID_MODEL_SELECTION_SETTINGS/)
   // 无 selection 服务 → 空策略
   services = { llm }
@@ -148,7 +178,11 @@ test('prompt adapter: preset prefixes', async () => {
   const personaPort = { readSkillPrompt: async () => null, readAgentPersona: async () => ({ content: 'CUSTOM PERSONA' }) }
   assert.ok((await applyPresetPrefix('comment-sicko', 'task', personaPort)).prompt.startsWith('CUSTOM PERSONA'))
   // 读取抛错时降级不阻塞
-  const brokenPort = { readSkillPrompt: async () => { throw new Error('io') } }
+  const brokenPort = {
+    readSkillPrompt: async () => {
+      throw new Error('io')
+    },
+  }
   const deg = await applyPresetPrefix('poteto-agent', 'task', brokenPort)
   assert.ok(deg.prompt.endsWith('task'))
 })
@@ -157,25 +191,41 @@ test('subagent adapter: local provider spec, result mapping, cleanup on settle',
   const calls = { start: [], interrupt: [] }
   let resultResolver
   const provider = {
-    name: 'fork', continuable: true,
+    name: 'fork',
+    continuable: true,
     capabilities: { agentOptions: true, agentPreset: false, outputSchema: false, depthLimit: true },
   }
   const svc = {
     getProvider: (n) => (n === 'fork' ? provider : undefined),
     startActivation: async (spec) => {
       calls.start.push(spec)
-      return { childId: 'child-1', runId: 'run-1', name: 'kid', result: new Promise((r) => { resultResolver = r }) }
+      return {
+        childId: 'child-1',
+        runId: 'run-1',
+        name: 'kid',
+        result: new Promise((r) => {
+          resultResolver = r
+        }),
+      }
     },
     capacityOf: () => ({ running: 1, limit: 5 }),
-    interrupt: (id, auth) => { calls.interrupt.push({ id, auth }) },
+    interrupt: (id, auth) => {
+      calls.interrupt.push({ id, auth })
+    },
   }
   const adapter = new HostSubagentAdapter(ctxOf({ subagents: svc }), { readSkillPrompt: async () => 'POTETO SKILL' }, logger)
   assert.equal(adapter.available(), true)
   assert.deepEqual(adapter.capacityOf({}), { limit: 5, active: 1 })
   const parent = { id: 'p1' }
   const handle = await adapter.start({
-    parentAgent: parent, parentSessionId: 's1', prompt: 'do task', agentPreset: 'poteto-agent', label: 'Bug Fix 1',
-    agentOptions: { provider: 'anthropic', model: 'claude-a', reasoningEffort: 'high' }, maxDepth: 99, timeoutMs: 1000,
+    parentAgent: parent,
+    parentSessionId: 's1',
+    prompt: 'do task',
+    agentPreset: 'poteto-agent',
+    label: 'Bug Fix 1',
+    agentOptions: { provider: 'anthropic', model: 'claude-a', reasoningEffort: 'high' },
+    maxDepth: 99,
+    timeoutMs: 1000,
   })
   const spec = calls.start[0]
   assert.equal(spec.provider, 'fork')
@@ -189,7 +239,13 @@ test('subagent adapter: local provider spec, result mapping, cleanup on settle',
   assert.equal('agentPreset' in spec, false)
   assert.equal(handle.childId, 'child-1')
   assert.equal(adapter.knownCount(), 1)
-  resultResolver({ stopReason: 'completed', output: [{ type: 'text', text: 'hello token=sk-abcdef1234567890' }, { type: 'json', value: { ok: true } }] })
+  resultResolver({
+    stopReason: 'completed',
+    output: [
+      { type: 'text', text: 'hello token=sk-abcdef1234567890' },
+      { type: 'json', value: { ok: true } },
+    ],
+  })
   const res = await handle.result
   assert.equal(res.ok, true)
   assert.ok(res.output.includes('hello') && res.output.includes('{"ok":true}'))
@@ -202,14 +258,16 @@ test('subagent adapter: local provider spec, result mapping, cleanup on settle',
   assert.equal(await adapter.interrupt('child-y', null), false)
 })
 
-
 test('process adapter: real spawn pipe collection and killTree', async () => {
   const port = new HostProcessPort()
   const dir = await mkdtemp(join(tmpdir(), 'psp-proc-'))
   try {
     const out = []
     const code = await new Promise((resolve, reject) => {
-      const p = port.spawn(process.execPath, ['-e', 'process.stdout.write("hello");process.stderr.write("warn");process.exit(0)'], { cwd: dir, env: process.env })
+      const p = port.spawn(process.execPath, ['-e', 'process.stdout.write("hello");process.stderr.write("warn");process.exit(0)'], {
+        cwd: dir,
+        env: process.env,
+      })
       p.stdout?.on('data', (c) => out.push(Buffer.from(c).toString('utf8')))
       p.on('error', reject)
       p.on('close', (c) => resolve(c))
@@ -232,5 +290,7 @@ test('process adapter: real spawn pipe collection and killTree', async () => {
     })
     const end = await closed
     assert.ok(end && typeof end === 'object')
-  } finally { await rm(dir, { recursive: true, force: true }) }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })

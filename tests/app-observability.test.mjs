@@ -14,7 +14,9 @@ import { WorkflowService } from '../dist/app/workflow-service.js'
 import { ROLE_KEYS } from '../dist/shared/constants.js'
 import { revisionOf } from '../dist/shared/util.js'
 
-async function tmp(prefix = 'psp-') { return mkdtemp(join(tmpdir(), prefix)) }
+async function tmp(prefix = 'psp-') {
+  return mkdtemp(join(tmpdir(), prefix))
+}
 function makeStack(root, settingsRaw = {}, catalogPort) {
   const clock = new FakeClock()
   const files = new NodeFilePort()
@@ -25,10 +27,14 @@ function makeStack(root, settingsRaw = {}, catalogPort) {
     available: () => true,
     policy: async () => ({ defaultRoute: { provider: 'anthropic', model: 'claude-a' } }),
     providers: async () => [{ id: 'anthropic', name: 'Anthropic' }],
-    models: async () => [{ id: 'claude-a', vendor: 'anthropic' }, { id: 'claude-plain', vendor: 'anthropic' }],
-    detail: async (_p, m) => (m === 'claude-a'
-      ? { efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'medium', vendor: 'anthropic', contextWindow: 1000 }
-      : { efforts: [], vendor: 'anthropic' }),
+    models: async () => [
+      { id: 'claude-a', vendor: 'anthropic' },
+      { id: 'claude-plain', vendor: 'anthropic' },
+    ],
+    detail: async (_p, m) =>
+      m === 'claude-a'
+        ? { efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'medium', vendor: 'anthropic', contextWindow: 1000 }
+        : { efforts: [], vendor: 'anthropic' },
   }
   const catalog = new ModelCatalogService(port, clock, obs)
   const roles = new RoleService({ files, clock, paths, catalog, observability: obs, logger: obs, settings })
@@ -37,7 +43,8 @@ function makeStack(root, settingsRaw = {}, catalogPort) {
 }
 
 test('observability: redaction, ring caps, metrics persistence + debounce + history rollover', async () => {
-  const t = await tmp(); const s = makeStack(t, { logLevel: 'debug' })
+  const t = await tmp()
+  const s = makeStack(t, { logLevel: 'debug' })
   try {
     await s.obs.init()
     s.obs.info('hello token=sk-1234567890abcdef', { apiKey: 'secret-value', nested: { token: 'abc123' }, ok: 1 })
@@ -69,7 +76,9 @@ test('observability: redaction, ring caps, metrics persistence + debounce + hist
     const auditText = await readFile(s.paths.auditFile, 'utf8')
     assert.ok(auditText.includes('test.audit'))
     await s.obs.dispose()
-  } finally { await rm(t, { recursive: true, force: true }) }
+  } finally {
+    await rm(t, { recursive: true, force: true })
+  }
 })
 
 test('paths: defaults under DSH home and revisionOf stability', () => {

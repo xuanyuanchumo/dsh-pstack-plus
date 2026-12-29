@@ -3,9 +3,17 @@ export function registerEffect<T>(ctx: unknown, fn: () => T, label: string): T |
   const c = ctx as { effect?: (f: () => unknown, l?: string) => unknown } | undefined
   if (c && typeof c.effect === 'function') {
     // Cordis 路径绝不二次执行 fn：effect 抛错（如 fiber 已销毁、路由重名）按注册失败处理，避免泄漏半注册状态。
-    try { return c.effect(fn, label) as T } catch { return undefined }
+    try {
+      return c.effect(fn, label) as T
+    } catch {
+      return undefined
+    }
   }
-  try { return fn() } catch { return undefined }
+  try {
+    return fn()
+  } catch {
+    return undefined
+  }
 }
 
 /** 注册返回 disposer 的函数，并包一层幂等保护（重复 dispose 不报错）。 */
@@ -18,7 +26,9 @@ export function idempotent(dispose: unknown): () => void {
       try {
         const r = (dispose as () => unknown)()
         if (r && typeof (r as Promise<unknown>).catch === 'function') (r as Promise<unknown>).catch(() => {})
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     }
   }
 }

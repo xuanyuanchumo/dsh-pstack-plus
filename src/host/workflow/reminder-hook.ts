@@ -15,24 +15,32 @@ import { registerEffect, toDisposer } from '../effect.js'
 const CONTEXT_NAME = 'pstack-plus:workflow'
 const CONTEXT_ORDER = 850
 
-export interface ReminderHookDeps { workflow: WorkflowService; logger: LoggerPort; settingsEnabled: () => boolean }
+export interface ReminderHookDeps {
+  workflow: WorkflowService
+  logger: LoggerPort
+  settingsEnabled: () => boolean
+}
 
 /** 注册 `agent/created` 预加载（同步 context 入口要求状态已缓存）；返回清理器。 */
 export function registerWorkflowPreload(ctx: unknown, deps: { workflow: WorkflowService; logger: LoggerPort }): () => void {
   const on = (ctx as { on?: (event: string, listener: (...args: unknown[]) => unknown) => unknown } | undefined)?.on
   if (typeof on !== 'function') return () => {}
-  const off = registerEffect(ctx, () => {
-    const r = on.call(ctx, 'agent/created', async (...args: unknown[]) => {
-      try {
-        const payload = args[0] as Record<string, unknown> | undefined
-        const sid = extractSessionId(payload?.agent)
-        if (sid) await deps.workflow.load(sid)
-      } catch (e) {
-        deps.logger.warn('workflow.preload_failed', { error: e instanceof Error ? e.message : String(e) })
-      }
-    })
-    return r
-  }, 'pstack: agent/created preload')
+  const off = registerEffect(
+    ctx,
+    () => {
+      const r = on.call(ctx, 'agent/created', async (...args: unknown[]) => {
+        try {
+          const payload = args[0] as Record<string, unknown> | undefined
+          const sid = extractSessionId(payload?.agent)
+          if (sid) await deps.workflow.load(sid)
+        } catch (e) {
+          deps.logger.warn('workflow.preload_failed', { error: e instanceof Error ? e.message : String(e) })
+        }
+      })
+      return r
+    },
+    'pstack: agent/created preload',
+  )
   return off === undefined ? () => {} : toDisposer(off)
 }
 
@@ -41,86 +49,106 @@ export function registerReminderEvents(ctx: unknown, deps: ReminderHookDeps): ()
   const disposers: (() => void)[] = []
   const on = (ctx as { on?: (event: string, listener: (...args: unknown[]) => unknown) => unknown } | undefined)?.on
   if (typeof on !== 'function') return () => {}
-  const offPre = registerEffect(ctx, () => {
-    const r = on.call(ctx, 'agent/pre-step', async (...args: unknown[]) => {
-      const payload = args[0] as Record<string, unknown> | undefined
-      const next = args[1] as ((() => unknown) | undefined)
-      const decision = typeof next === 'function' ? await next() : undefined
-      if (isRec(decision) && decision.kind === 'reject') return decision
-      if (!deps.settingsEnabled()) return decision
-      try {
-        const agent = payload?.agent as Record<string, unknown> | undefined
-        const sid = extractSessionId(agent)
-        const turn = typeof payload?.turn === 'number' ? payload.turn : undefined
-        const step = typeof payload?.step === 'number' ? payload.step : undefined
-        if (sid && turn !== undefined && step !== undefined) {
-          const usage = readContextUsage(agent)
-          await deps.workflow.applyStep(sid, { turn, step, ...usage })
+  const offPre = registerEffect(
+    ctx,
+    () => {
+      const r = on.call(ctx, 'agent/pre-step', async (...args: unknown[]) => {
+        const payload = args[0] as Record<string, unknown> | undefined
+        const next = args[1] as (() => unknown) | undefined
+        const decision = typeof next === 'function' ? await next() : undefined
+        if (isRec(decision) && decision.kind === 'reject') return decision
+        if (!deps.settingsEnabled()) return decision
+        try {
+          const agent = payload?.agent as Record<string, unknown> | undefined
+          const sid = extractSessionId(agent)
+          const turn = typeof payload?.turn === 'number' ? payload.turn : undefined
+          const step = typeof payload?.step === 'number' ? payload.step : undefined
+          if (sid && turn !== undefined && step !== undefined) {
+            const usage = readContextUsage(agent)
+            await deps.workflow.applyStep(sid, { turn, step, ...usage })
+          }
+        } catch (e) {
+          deps.logger.warn('workflow.pre_step_failed', { error: e instanceof Error ? e.message : String(e) })
         }
-      } catch (e) {
-        deps.logger.warn('workflow.pre_step_failed', { error: e instanceof Error ? e.message : String(e) })
-      }
-      return decision
-    })
-    return r
-  }, 'pstack: agent/pre-step')
+        return decision
+      })
+      return r
+    },
+    'pstack: agent/pre-step',
+  )
   if (offPre !== undefined) disposers.push(toDisposer(offPre))
 
-  const offCompact = registerEffect(ctx, () => {
-    const r = on.call(ctx, 'session/event', (...args: unknown[]) => {
-      try {
-        const session = args[0] as Record<string, unknown> | undefined
-        const event = args[1] as Record<string, unknown> | undefined
-        if (event?.type === 'compaction/end') {
-          const data = event.data as Record<string, unknown> | undefined
-          if (data && data.error) return
-          const sid = extractSessionId(session) ?? (typeof session?.id === 'string' ? session.id : undefined)
-          if (sid) void deps.workflow.onCompact(sid).catch((e) => deps.logger.warn('workflow.compact_hook_failed', { error: String(e) }))
+  const offCompact = registerEffect(
+    ctx,
+    () => {
+      const r = on.call(ctx, 'session/event', (...args: unknown[]) => {
+        try {
+          const session = args[0] as Record<string, unknown> | undefined
+          const event = args[1] as Record<string, unknown> | undefined
+          if (event?.type === 'compaction/end') {
+            const data = event.data as Record<string, unknown> | undefined
+            if (data && data.error) return
+            const sid = extractSessionId(session) ?? (typeof session?.id === 'string' ? session.id : undefined)
+            if (sid) void deps.workflow.onCompact(sid).catch((e) => deps.logger.warn('workflow.compact_hook_failed', { error: String(e) }))
+          }
+        } catch (e) {
+          deps.logger.warn('workflow.session_event_failed', { error: String(e) })
         }
-      } catch (e) {
-        deps.logger.warn('workflow.session_event_failed', { error: String(e) })
-      }
-    })
-    return r
-  }, 'pstack: session/event')
+      })
+      return r
+    },
+    'pstack: session/event',
+  )
   if (offCompact !== undefined) disposers.push(toDisposer(offCompact))
 
-  return () => { for (const d of disposers) d() }
+  return () => {
+    for (const d of disposers) d()
+  }
 }
 
 /** 注册 systemPrompt.context 贡献（同步推进/读取检查点）；返回清理器。 */
 export function registerPromptContext(ctx: unknown, deps: { workflow: WorkflowService; logger: LoggerPort }): () => void {
   const sp = getService<HostSystemPromptService>(ctx, 'systemPrompt')
   if (!sp || typeof sp.context !== 'function') return () => {}
-  const off = registerEffect(ctx, () => {
-    const r = sp.context({
-      name: CONTEXT_NAME,
-      order: CONTEXT_ORDER,
-      interpolate: false,
-      required: true,
-      text: (context: unknown): string => {
-        try {
-          const session = isRec(context) ? context.session as Record<string, unknown> | undefined : undefined
-          const sid = extractSessionId(session)
-          if (!sid) return ''
-          const timeline = readSessionTimeline(session)
-          if (timeline.turn === undefined) return deps.workflow.renderContext(sid)
-          return deps.workflow.contextForStep(sid, {
-            turn: timeline.turn,
-            ...(timeline.usedTokens !== undefined ? { usedTokens: timeline.usedTokens } : {}),
-            ...(timeline.contextWindow !== undefined ? { contextWindow: timeline.contextWindow } : {}),
-          }).text ?? ''
-        } catch {
-          return ''
-        }
-      },
-    })
-    return r
-  }, 'pstack: systemPrompt.context')
+  const off = registerEffect(
+    ctx,
+    () => {
+      const r = sp.context({
+        name: CONTEXT_NAME,
+        order: CONTEXT_ORDER,
+        interpolate: false,
+        required: true,
+        text: (context: unknown): string => {
+          try {
+            const session = isRec(context) ? (context.session as Record<string, unknown> | undefined) : undefined
+            const sid = extractSessionId(session)
+            if (!sid) return ''
+            const timeline = readSessionTimeline(session)
+            if (timeline.turn === undefined) return deps.workflow.renderContext(sid)
+            return (
+              deps.workflow.contextForStep(sid, {
+                turn: timeline.turn,
+                ...(timeline.usedTokens !== undefined ? { usedTokens: timeline.usedTokens } : {}),
+                ...(timeline.contextWindow !== undefined ? { contextWindow: timeline.contextWindow } : {}),
+              }).text ?? ''
+            )
+          } catch {
+            return ''
+          }
+        },
+      })
+      return r
+    },
+    'pstack: systemPrompt.context',
+  )
   return toDisposer(off)
 }
 
-export interface SessionTimelineInfo { turn?: number; usedTokens?: number; contextWindow?: number }
+export interface SessionTimelineInfo {
+  turn?: number
+  usedTokens?: number
+  contextWindow?: number
+}
 
 /**
  * 从宿主 Session 只读推导当前 turn 与上下文占用：
@@ -133,9 +161,16 @@ export function readSessionTimeline(session: unknown): SessionTimelineInfo {
   try {
     if (!isRec(session)) return {}
     const rc = typeof session.requestContext === 'function' ? session.requestContext() : undefined
-    const contextWindow = isRec(rc) && typeof rc.contextWindow === 'number' && Number.isFinite(rc.contextWindow) && rc.contextWindow > 0
-      ? Math.floor(rc.contextWindow) : undefined
-    const events = typeof session.snapshotEvents === 'function' ? session.snapshotEvents() : typeof session.ownEvents === 'function' ? session.ownEvents() : undefined
+    const contextWindow =
+      isRec(rc) && typeof rc.contextWindow === 'number' && Number.isFinite(rc.contextWindow) && rc.contextWindow > 0
+        ? Math.floor(rc.contextWindow)
+        : undefined
+    const events =
+      typeof session.snapshotEvents === 'function'
+        ? session.snapshotEvents()
+        : typeof session.ownEvents === 'function'
+          ? session.ownEvents()
+          : undefined
     let usedTokens: number | undefined
     let turn: number | undefined
     let usageResolved = false
@@ -152,15 +187,19 @@ export function readSessionTimeline(session: unknown): SessionTimelineInfo {
             // 成功压缩后旧 usage 失效，等待下一次响应；失败压缩不打断统计。
             if (!(isRec(ev.data) && ev.data.error)) usageResolved = true
           } else if (ev.type === 'assistant/message') {
-            const u = isRec(ev.data) ? ev.data.usage as Record<string, unknown> | undefined : undefined
+            const u = isRec(ev.data) ? (ev.data.usage as Record<string, unknown> | undefined) : undefined
             if (isRec(u)) {
               if (typeof u.totalTokens === 'number' && Number.isFinite(u.totalTokens) && u.totalTokens > 0) {
-                usedTokens = Math.floor(u.totalTokens); usageResolved = true
+                usedTokens = Math.floor(u.totalTokens)
+                usageResolved = true
               } else if (typeof u.inputTokens === 'number' && typeof u.outputTokens === 'number') {
                 const sum = [u.inputTokens, u.cacheReadTokens, u.cacheWriteTokens, u.outputTokens]
                   .filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0)
                   .reduce((a, b) => a + b, 0)
-                if (sum > 0) { usedTokens = Math.floor(sum); usageResolved = true }
+                if (sum > 0) {
+                  usedTokens = Math.floor(sum)
+                  usageResolved = true
+                }
               }
             }
           }

@@ -59,7 +59,10 @@ export class ToolRestrictionController {
     const rec: TrackedAgent = { agent, sid, state: 'off' }
     this.tracked.set(agent, rec)
     let set = this.bySession.get(sid)
-    if (!set) { set = new Set(); this.bySession.set(sid, set) }
+    if (!set) {
+      set = new Set()
+      this.bySession.set(sid, set)
+    }
     set.add(agent)
     return rec
   }
@@ -79,32 +82,49 @@ export class ToolRestrictionController {
   private lift(rec: TrackedAgent): void {
     const d = rec.dispose
     rec.dispose = undefined
-    if (d) { try { d() } catch { /* 已随 agent 作用域回收 */ } }
+    if (d) {
+      try {
+        d()
+      } catch {
+        /* 已随 agent 作用域回收 */
+      }
+    }
   }
 
   /** 对单个已跟踪 agent 应用收拢（幂等；失败/缺失如实记状态）。 */
   apply(agent: Record<string, unknown>): ToolRestrictionState {
     const rec = this.tracked.get(agent)
     if (!rec || this.disposed) return rec?.state ?? 'off'
-    if (!this.enabled()) { this.lift(rec); rec.state = 'off'; rec.error = undefined; return 'off' }
+    if (!this.enabled()) {
+      this.lift(rec)
+      rec.state = 'off'
+      rec.error = undefined
+      return 'off'
+    }
     if (rec.state === 'restricted' && rec.dispose) return 'restricted'
     let toolsObj: Record<string, unknown> | undefined
     let restrictFn: unknown
     try {
       const ctx = rec.agent.ctx
-      toolsObj = isRec(ctx) ? ctx.tools as Record<string, unknown> | undefined : undefined
+      toolsObj = isRec(ctx) ? (ctx.tools as Record<string, unknown> | undefined) : undefined
       restrictFn = toolsObj?.restrict
-    } catch { restrictFn = undefined }
+    } catch {
+      restrictFn = undefined
+    }
     if (!toolsObj || typeof restrictFn !== 'function') {
-      rec.state = 'unsupported'; rec.error = 'agent.ctx.tools.restrict unavailable'; return 'unsupported'
+      rec.state = 'unsupported'
+      rec.error = 'agent.ctx.tools.restrict unavailable'
+      return 'unsupported'
     }
     try {
       const deny = [...NATIVE_DELEGATE_TOOL_NAMES]
       const handle = (restrictFn as (this: Record<string, unknown>, filter: { deny: string[] }) => unknown).call(toolsObj, { deny })
       rec.dispose = toDisposer(handle)
-      rec.state = 'restricted'; rec.error = undefined
+      rec.state = 'restricted'
+      rec.error = undefined
     } catch (e) {
-      rec.state = 'failed'; rec.error = e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200)
+      rec.state = 'failed'
+      rec.error = e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200)
       this.deps.logger.warn('workflow.tool_restrict_failed', { sessionId: rec.sid, error: rec.error })
     }
     return rec.state
@@ -127,7 +147,10 @@ export class ToolRestrictionController {
 
   /** 模式开启：对该会话所有已跟踪 agent 同步应用。 */
   syncSession(sid: string, mode: 'on' | 'off'): void {
-    if (mode === 'off') { this.releaseSession(sid); return }
+    if (mode === 'off') {
+      this.releaseSession(sid)
+      return
+    }
     const set = this.bySession.get(sid)
     if (!set) return
     for (const agent of set) {
@@ -176,7 +199,9 @@ export class ToolRestrictionController {
       apiAvailable: this.deps.apiAvailable(),
       enabled: this.enabled(),
       agents: this.tracked.size,
-      restricted, unsupported, failed,
+      restricted,
+      unsupported,
+      failed,
       deniedTools: [...NATIVE_DELEGATE_TOOL_NAMES],
     }
   }
@@ -193,21 +218,39 @@ export function registerToolRestrictionHooks(ctx: unknown, controller: ToolRestr
   const disposers: (() => void)[] = []
   const on = (ctx as { on?: (event: string, listener: (...args: unknown[]) => unknown) => unknown } | undefined)?.on
   if (typeof on === 'function') {
-    const offCreated = registerEffect(ctx, () => on.call(ctx, 'agent/created', (...args: unknown[]) => {
-      const payload = args[0] as Record<string, unknown> | undefined
-      return controller.onAgentCreated(payload?.agent)
-    }), 'pstack: agent/created tool restriction')
+    const offCreated = registerEffect(
+      ctx,
+      () =>
+        on.call(ctx, 'agent/created', (...args: unknown[]) => {
+          const payload = args[0] as Record<string, unknown> | undefined
+          return controller.onAgentCreated(payload?.agent)
+        }),
+      'pstack: agent/created tool restriction',
+    )
     if (offCreated !== undefined) disposers.push(toDisposer(offCreated))
-    const offDisposed = registerEffect(ctx, () => on.call(ctx, 'agent/disposed', (...args: unknown[]) => {
-      const payload = args[0] as Record<string, unknown> | undefined
-      controller.onAgentDisposed(payload?.agent)
-    }), 'pstack: agent/disposed tool restriction')
+    const offDisposed = registerEffect(
+      ctx,
+      () =>
+        on.call(ctx, 'agent/disposed', (...args: unknown[]) => {
+          const payload = args[0] as Record<string, unknown> | undefined
+          controller.onAgentDisposed(payload?.agent)
+        }),
+      'pstack: agent/disposed tool restriction',
+    )
     if (offDisposed !== undefined) disposers.push(toDisposer(offDisposed))
   }
-  const offMode = workflow.onModeChange((sid, mode) => { controller.syncSession(sid, mode) })
+  const offMode = workflow.onModeChange((sid, mode) => {
+    controller.syncSession(sid, mode)
+  })
   disposers.push(offMode)
   return () => {
-    for (let i = disposers.length - 1; i >= 0; i -= 1) { try { disposers[i]() } catch { /* ignore */ } }
+    for (let i = disposers.length - 1; i >= 0; i -= 1) {
+      try {
+        disposers[i]()
+      } catch {
+        /* ignore */
+      }
+    }
     controller.dispose()
   }
 }
@@ -217,5 +260,7 @@ export function hasToolsRestrict(ctx: unknown): boolean {
   try {
     const tools = getService<Record<string, unknown>>(ctx, 'tools')
     return !!tools && typeof tools.restrict === 'function'
-  } catch { return false }
+  } catch {
+    return false
+  }
 }

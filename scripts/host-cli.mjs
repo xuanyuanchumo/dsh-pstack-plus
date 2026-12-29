@@ -14,7 +14,9 @@ function parseHostPackage(raw) {
     if (typeof p?.version !== 'string' || !p.version) return null
     if (typeof p?.name === 'string' && !p.name.startsWith('@deepseek-ai/dsh')) return null
     return p.version
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 function readAsarRootPackage(asar) {
@@ -37,16 +39,28 @@ function readAsarRootPackage(asar) {
       readSync(fd, content, 0, pkg.size, base + Number(pkg.offset))
       const v = parseHostPackage(content.toString('utf8'))
       if (v) return v
-    } finally { closeSync(fd) }
-  } catch { /* Electron 虚拟 fs 下回退到虚拟路径 */ }
-  try { return parseHostPackage(readFileSync(join(asar, 'package.json'), 'utf8')) } catch { return null }
+    } finally {
+      closeSync(fd)
+    }
+  } catch {
+    /* Electron 虚拟 fs 下回退到虚拟路径 */
+  }
+  try {
+    return parseHostPackage(readFileSync(join(asar, 'package.json'), 'utf8'))
+  } catch {
+    return null
+  }
 }
 
 /** 从可执行文件/CLI 路径向上查找 `resources/app.asar` 并返回应用根目录与版本。 */
 export function inspectInstallPath(inputPath) {
   if (!inputPath) return null
   let cur = resolve(inputPath)
-  try { cur = realpathSync(cur) } catch { /* keep resolved */ }
+  try {
+    cur = realpathSync(cur)
+  } catch {
+    /* keep resolved */
+  }
   const start = statSync(cur).isDirectory() ? cur : dirname(cur)
   let dir = start
   for (let i = 0; i < 10; i++) {
@@ -65,7 +79,11 @@ export function inspectInstallPath(inputPath) {
 }
 
 function isFile(p) {
-  try { return statSync(p).isFile() } catch { return false }
+  try {
+    return statSync(p).isFile()
+  } catch {
+    return false
+  }
 }
 
 function findOnPath() {
@@ -169,8 +187,14 @@ export function locateHost(opts = {}) {
   if (!cli || !exe) {
     for (const root of defaultAppRoots()) {
       if (!existsSync(root)) continue
-      if (!exe) { const c = exeCandidatesForApp(root).find(isFile); if (c) applyExe(c, 'default-dir') }
-      if (!cli) { const c = cliCandidatesForApp(root).find(isFile); if (c) applyCli(c, 'default-dir') }
+      if (!exe) {
+        const c = exeCandidatesForApp(root).find(isFile)
+        if (c) applyExe(c, 'default-dir')
+      }
+      if (!cli) {
+        const c = cliCandidatesForApp(root).find(isFile)
+        if (c) applyCli(c, 'default-dir')
+      }
       if (cli && exe) break
     }
   }
@@ -193,13 +217,21 @@ export function locateHost(opts = {}) {
   }
   if (!appRoot && exe) {
     const install = inspectInstallPath(exe)
-    if (install) { appRoot = install.appRoot; version = version ?? install.version }
+    if (install) {
+      appRoot = install.appRoot
+      version = version ?? install.version
+    }
   }
   const envVersion = process.env.DSH_HOST_VERSION || process.env.DSH_VERSION
   if (typeof envVersion === 'string' && envVersion.trim()) version = envVersion.trim()
   return {
     found: Boolean(cli || exe),
-    cli, exe, appRoot, version: version ?? 'unknown', source, tried,
+    cli,
+    exe,
+    appRoot,
+    version: version ?? 'unknown',
+    source,
+    tried,
   }
 }
 
@@ -216,10 +248,14 @@ export function isAtLeastText(version, floor) {
     if (!a.length) return 1
     if (!b.length) return -1
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      const x = a[i]; const y = b[i]
+      const x = a[i]
+      const y = b[i]
       if (x === undefined) return -1
       if (y === undefined) return 1
-      if (typeof x === 'number' && typeof y === 'number') { if (x !== y) return x < y ? -1 : 1; continue }
+      if (typeof x === 'number' && typeof y === 'number') {
+        if (x !== y) return x < y ? -1 : 1
+        continue
+      }
       if (typeof x === 'number') return -1
       if (typeof y === 'number') return 1
       if (x !== y) return x < y ? -1 : 1
@@ -230,7 +266,12 @@ export function isAtLeastText(version, floor) {
   const b = parse(floor)
   if (!a || !b) return null
   let c = 0
-  for (const key of ['major', 'minor', 'patch']) { if (a[key] !== b[key]) { c = a[key] < b[key] ? -1 : 1; break } }
+  for (const key of ['major', 'minor', 'patch']) {
+    if (a[key] !== b[key]) {
+      c = a[key] < b[key] ? -1 : 1
+      break
+    }
+  }
   if (c === 0) c = cmpPre(a.pre, b.pre)
   return c >= 0
 }
@@ -243,5 +284,7 @@ export function readPluginFloor(packageJsonPath) {
     const first = />=\s*(v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/.exec(range)
     if (first) return first[1].replace(/^v/, '')
     return '0.3.0-rc.5'
-  } catch { return '0.3.0-rc.5' }
+  } catch {
+    return '0.3.0-rc.5'
+  }
 }

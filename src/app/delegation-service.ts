@@ -8,11 +8,19 @@ import { correlationId, fail, ok, type PstackCode, type Result } from '../shared
 import { ERROR_CATALOG } from '../shared/errors.js'
 import { DELEGATE_PRESET_NAMES, MAX_PROMPT_LEN } from '../shared/constants.js'
 import {
-  activeCount, composePrompt, createRecord, deriveChildName, isTerminal, pruneRecords, summarizeOutput,
-  transition, type DelegateRecord,
+  activeCount,
+  createRecord,
+  deriveChildName,
+  isTerminal,
+  pruneRecords,
+  summarizeOutput,
+  transition,
+  type DelegateRecord,
 } from '../domain/delegation/ledger.js'
 import { findRole } from '../domain/roles/resolve.js'
 import { isCancelledResult, mapSpawnError, type DelegateOutcome, type DelegateRequest } from './delegation-types.js'
+import { buildDelegateOutcome, routeOutcomeFields } from './delegation-outcome.js'
+import { buildSpawnRequest, clampTimeoutMs } from './delegation-spawn.js'
 import type { RoleService } from './role-service.js'
 import type { WorkflowService } from './workflow-service.js'
 import type { ClockPort, LoggerPort, Settings, SpawnResult, SubagentPort } from './ports.js'
@@ -20,9 +28,6 @@ import type { ObservabilityService } from './observability.js'
 
 export type { DelegateOutcome, DelegateRequest } from './delegation-types.js'
 
-const DEFAULT_TIMEOUT_MS = 120_000
-const MIN_TIMEOUT_MS = 5_000
-const MAX_TIMEOUT_MS = 600_000
 const RECORD_TTL_MS = 60 * 60 * 1000
 const MAX_BG_RECORDS = 32
 
@@ -57,10 +62,14 @@ export class DelegationService {
   private prune(): void {
     try {
       this.records = pruneRecords(this.records, this.deps.clock.now(), RECORD_TTL_MS)
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
-  getRecordsForTest(): readonly DelegateRecord[] { return this.records }
+  getRecordsForTest(): readonly DelegateRecord[] {
+    return this.records
+  }
 
   async delegate(req: DelegateRequest): Promise<Result<DelegateOutcome>> {
     const { subagents, roles, settings } = this.deps
@@ -69,7 +78,8 @@ export class DelegationService {
     if (!subagents.available()) return fail('PSTACK_HOST_CAPABILITY_MISSING', undefined, '宿主 subagent 服务不可用')
     if (typeof req.parentSessionId !== 'string' || !req.parentSessionId) return fail('PSTACK_ARG_INVALID', undefined, '缺少父会话')
     if (typeof req.prompt !== 'string' || req.prompt.trim() === '') return fail('PSTACK_ARG_INVALID', undefined, 'prompt 不能为空')
-    if (req.prompt.length > MAX_PROMPT_LEN) return fail('PSTACK_ARG_INVALID', undefined, `prompt 过长（${req.prompt.length} > ${MAX_PROMPT_LEN}）`)
+    if (req.prompt.length > MAX_PROMPT_LEN)
+      return fail('PSTACK_ARG_INVALID', undefined, `prompt 过长（${req.prompt.length} > ${MAX_PROMPT_LEN}）`)
     if (req.signal?.aborted) return fail('PSTACK_DELEGATE_CANCELLED', undefined, '调用已取消')
     const def = findRole(req.role)
     if (!def) return fail('PSTACK_ROLE_UNKNOWN', undefined, `"${req.role}"`)
@@ -85,11 +95,16 @@ export class DelegationService {
     })
     if (!resolved.ok) return resolved
     const pick = resolved.value
+    const routeFields = routeOutcomeFields(pick)
 
     // 准入：宿主容量与本地台账双重校验，取更严格者
     const ledgerActive = activeCount(this.records.filter((r) => r.parentSessionId === req.parentSessionId))
     let hostCap: { limit: number; active?: number } | undefined
-    try { hostCap = subagents.capacityOf(req.parentAgent) } catch { hostCap = undefined }
+    try {
+      hostCap = subagents.capacityOf(req.parentAgent)
+    } catch {
+      hostCap = undefined
+    }
     const configuredLimit = Math.max(1, Math.min(16, cfg.delegate.maxActivePerParent))
     const limit = hostCap ? Math.max(0, Math.min(configuredLimit, Math.floor(hostCap.limit))) : configuredLimit
     const active = Math.max(ledgerActive, hostCap?.active ?? 0)
@@ -98,7 +113,8 @@ export class DelegationService {
     }
     // 后台占用保护：避免父会话在会话结束后跨会话泄漏活跃任务
     const bgCount = this.records.filter((r) => r.parentSessionId === req.parentSessionId && !isTerminal(r.state)).length
-    if (req.background && bgCount >= MAX_BG_RECORDS) return fail('PSTACK_DELEGATE_CAPACITY', { limit: MAX_BG_RECORDS, active: bgCount, retryAfterMs: 3000 })
+    if (req.background && bgCount >= MAX_BG_RECORDS)
+      return fail('PSTACK_DELEGATE_CAPACITY', { limit: MAX_BG_RECORDS, active: bgCount, retryAfterMs: 3000 })
 
     const now = this.deps.clock.now()
     const rid = `d_${randomBytes(5).toString('hex')}`
@@ -106,14 +122,20 @@ export class DelegationService {
     const activeNames = this.records.filter((r) => r.parentSessionId === req.parentSessionId && !isTerminal(r.state)).map((r) => r.name)
     const name = deriveChildName(def.key, req.prompt, activeNames, rid)
     const rec = createRecord({
-      rid, parentSessionId: req.parentSessionId, name, role: def.key,
+      rid,
+      parentSessionId: req.parentSessionId,
+      name,
+      role: def.key,
       ...(req.panelIndex !== undefined ? { panelIndex: req.panelIndex } : {}),
-      preset, route: pick.picked, now, correlationId: corr,
+      preset,
+      route: pick.picked,
+      now,
+      correlationId: corr,
     })
     this.records.push(rec)
     this.prune()
 
-    const timeoutMs = clamp(Math.floor(req.timeoutMs ?? DEFAULT_TIMEOUT_MS), MIN_TIMEOUT_MS, MAX_TIMEOUT_MS)
+    const timeoutMs = clampTimeoutMs(req.timeoutMs)
     const controller = new AbortController()
     const meta: RunningMeta = { controller, timedOut: false, parentAgent: req.parentAgent, parentSessionId: req.parentSessionId }
     this.running.set(rid, meta)
@@ -128,32 +150,58 @@ export class DelegationService {
 
     let handle: Awaited<ReturnType<SubagentPort['start']>>
     try {
-      handle = await subagents.start({
-        parentAgent: req.parentAgent, parentSessionId: req.parentSessionId,
-        prompt: composePrompt(def.key, req.prompt, pick.def.panel ? pick.pickedIndex : undefined),
-        agentPreset: preset,
-        ...(pick.picked.kind === 'route' ? { agentOptions: { provider: pick.picked.provider, model: pick.picked.model, ...(pick.picked.effort ? { reasoningEffort: pick.picked.effort } : {}) } } : {}),
-        label: name, maxDepth: clamp(Math.floor(cfg.delegate.maxDepth), 0, 4), signal: controller.signal,
-      })
+      handle = await subagents.start(
+        buildSpawnRequest({
+          parentAgent: req.parentAgent,
+          parentSessionId: req.parentSessionId,
+          roleKey: def.key,
+          prompt: req.prompt,
+          ...(pick.def.panel ? { panelIndex: pick.pickedIndex } : {}),
+          preset,
+          picked: pick.picked,
+          name,
+          maxDepth: clamp(Math.floor(cfg.delegate.maxDepth), 0, 4),
+          signal: controller.signal,
+        }),
+      )
     } catch (e) {
       this.running.delete(rid)
       meta.cleanupSignal?.()
       this.finish(rid, 'failed', { errorCode: 'PSTACK_DELEGATE_SPAWN_FAILED', correlationId: corr })
-      this.deps.observability.recordError('PSTACK_DELEGATE_SPAWN_FAILED', corr, e instanceof Error ? e.message : String(e), req.parentSessionId)
+      this.deps.observability.recordError(
+        'PSTACK_DELEGATE_SPAWN_FAILED',
+        corr,
+        e instanceof Error ? e.message : String(e),
+        req.parentSessionId,
+      )
       this.deps.logger.warn('delegate.spawn_failed', { rid, correlationId: corr, error: e instanceof Error ? e.message : String(e) })
       return mapSpawnError(e)
     }
-    this.records = this.records.map((r) => (r.rid === rid ? {
-      ...r, state: transition(r.state, 'running'),
-      ...(handle.childId ? { childId: handle.childId } : {}),
-      ...(handle.runId ? { runId: handle.runId } : {}),
-    } : r))
+    this.records = this.records.map((r) =>
+      r.rid === rid
+        ? {
+            ...r,
+            state: transition(r.state, 'running'),
+            ...(handle.childId ? { childId: handle.childId } : {}),
+            ...(handle.runId ? { runId: handle.runId } : {}),
+          }
+        : r,
+    )
     // 关闭取消竞态：AbortSignal 在宿主 start 期间触发时（此时尚无 childId），拿到 childId 后补发中断
     if (controller.signal.aborted && handle.childId) {
       this.cancelChild(rid, req.parentAgent)
     }
     this.deps.observability.increment('delegate.started')
-    this.deps.logger.info('delegate.started', { rid, role: def.key, route: pick.effectiveSummary, preset, background: !!req.background, correlationId: corr })
+    this.deps.logger.info('delegate.started', {
+      rid,
+      role: def.key,
+      route: pick.effectiveSummary,
+      preset,
+      ...(handle.presetMode ? { presetMode: handle.presetMode } : {}),
+      ...(handle.presetReason ? { presetReason: handle.presetReason } : {}),
+      background: !!req.background,
+      correlationId: corr,
+    })
 
     const startedAt = now
     let cancelTimeout: (() => void) | undefined
@@ -171,7 +219,10 @@ export class DelegationService {
     const finalize = async (): Promise<Result<DelegateOutcome>> => {
       const resultPromise: Promise<{ kind: 'result'; r: SpawnResult }> = handle.result.then(
         (r): { kind: 'result'; r: SpawnResult } => ({ kind: 'result', r }),
-        (e: unknown): { kind: 'result'; r: SpawnResult } => ({ kind: 'result', r: { ok: false, code: 'PSTACK_DELEGATE_FAILED', message: e instanceof Error ? e.message : String(e) } }),
+        (e: unknown): { kind: 'result'; r: SpawnResult } => ({
+          kind: 'result',
+          r: { ok: false, code: 'PSTACK_DELEGATE_FAILED', message: e instanceof Error ? e.message : String(e) },
+        }),
       )
       const outcome = await Promise.race([resultPromise, timeoutPromise.then(() => ({ kind: 'timeout' as const }))])
       cancelTimeout?.()
@@ -190,23 +241,43 @@ export class DelegationService {
         const summary = r.summary ?? summarizeOutput(r.output)
         this.finish(rid, 'done', { ...(summary ? { summary } : {}), ...(r.stopReason ? { stopReason: r.stopReason } : {}) })
         this.deps.observability.increment('delegate.completed')
-        return ok({
-          rid, name, role: def.key, ...(pick.def.panel ? { panelIndex: pick.pickedIndex } : {}), preset, status: 'completed',
-          ...(handle.childId ? { childId: handle.childId } : {}), ...(handle.runId ? { runId: handle.runId } : {}),
-          route: pick.effectiveSummary, configuredRoute: pick.configuredText, via: pick.resolution.via, degraded: pick.resolution.degraded,
-          ...(pick.picked.kind === 'route' ? { provider: pick.picked.provider, model: pick.picked.model, ...(pick.picked.effort ? { effort: pick.picked.effort } : {}) } : {}),
-          ...(r.stopReason ? { stopReason: r.stopReason } : {}), ...(summary ? { summary } : {}),
-          ...(r.output !== undefined ? { output: r.output } : {}), durationMs, timeoutMs,
-        })
+        return ok(
+          buildDelegateOutcome({
+            rid,
+            name,
+            role: def.key,
+            ...(pick.def.panel ? { panelIndex: pick.pickedIndex } : {}),
+            preset,
+            handle,
+            routeFields,
+            status: 'completed',
+            durationMs,
+            timeoutMs,
+            extras: {
+              ...(r.stopReason ? { stopReason: r.stopReason } : {}),
+              ...(summary ? { summary } : {}),
+              ...(r.output !== undefined ? { output: r.output } : {}),
+            },
+          }),
+        )
       }
       const cancelled = r.cancelled || isCancelledResult(r.stopReason)
       if (cancelled && !meta.timedOut) {
-        this.finish(rid, 'cancelled', { errorCode: 'PSTACK_DELEGATE_CANCELLED', correlationId: corr, ...(r.stopReason ? { stopReason: r.stopReason } : {}) })
+        this.finish(rid, 'cancelled', {
+          errorCode: 'PSTACK_DELEGATE_CANCELLED',
+          correlationId: corr,
+          ...(r.stopReason ? { stopReason: r.stopReason } : {}),
+        })
         this.deps.observability.increment('delegate.cancelled')
         return fail('PSTACK_DELEGATE_CANCELLED', { rid, childId: handle.childId, runId: handle.runId, durationMs })
       }
       const code: PstackCode = r.code && r.code in ERROR_CATALOG ? (r.code as PstackCode) : 'PSTACK_DELEGATE_SPAWN_FAILED'
-      this.finish(rid, 'failed', { errorCode: code, correlationId: corr, ...(r.stopReason ? { stopReason: r.stopReason } : {}), ...(r.message ? { summary: r.message.slice(0, 500) } : {}) })
+      this.finish(rid, 'failed', {
+        errorCode: code,
+        correlationId: corr,
+        ...(r.stopReason ? { stopReason: r.stopReason } : {}),
+        ...(r.message ? { summary: r.message.slice(0, 500) } : {}),
+      })
       this.deps.observability.increment('delegate.failed')
       this.deps.observability.recordError(code, corr, r.message || 'subagent failed', req.parentSessionId)
       this.deps.workflow.recordError(req.parentSessionId, code, corr)
@@ -215,17 +286,26 @@ export class DelegationService {
     }
 
     if (req.background) {
-      void finalize().then((r) => {
-        if (!r.ok) this.deps.logger.info('delegate.background_finished', { rid, ok: false, code: r.code })
-        else this.deps.logger.info('delegate.background_finished', { rid, ok: true })
-      }).catch(() => {})
-      return ok({
-        rid, name, role: def.key, ...(pick.def.panel ? { panelIndex: pick.pickedIndex } : {}), preset, status: 'running',
-        ...(handle.childId ? { childId: handle.childId } : {}), ...(handle.runId ? { runId: handle.runId } : {}),
-        route: pick.effectiveSummary, configuredRoute: pick.configuredText, via: pick.resolution.via, degraded: pick.resolution.degraded,
-        ...(pick.picked.kind === 'route' ? { provider: pick.picked.provider, model: pick.picked.model, ...(pick.picked.effort ? { effort: pick.picked.effort } : {}) } : {}),
-        durationMs: 0, timeoutMs,
-      })
+      void finalize()
+        .then((r) => {
+          if (!r.ok) this.deps.logger.info('delegate.background_finished', { rid, ok: false, code: r.code })
+          else this.deps.logger.info('delegate.background_finished', { rid, ok: true })
+        })
+        .catch(() => {})
+      return ok(
+        buildDelegateOutcome({
+          rid,
+          name,
+          role: def.key,
+          ...(pick.def.panel ? { panelIndex: pick.pickedIndex } : {}),
+          preset,
+          handle,
+          routeFields,
+          status: 'running',
+          durationMs: 0,
+          timeoutMs,
+        }),
+      )
     }
     return finalize()
   }
@@ -237,10 +317,16 @@ export class DelegationService {
     this.records = this.records.map((x) => (x.rid === rid ? { ...x, state: transition(x.state, 'cancelling') } : x))
     try {
       void Promise.resolve(this.deps.subagents.interrupt(r.childId, parentAgent)).catch(() => undefined)
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
-  private finish(rid: string, state: 'done' | 'failed' | 'cancelled', patch: { summary?: string; stopReason?: string; errorCode?: string; correlationId?: string }): void {
+  private finish(
+    rid: string,
+    state: 'done' | 'failed' | 'cancelled',
+    patch: { summary?: string; stopReason?: string; errorCode?: string; correlationId?: string },
+  ): void {
     const now = this.deps.clock.now()
     this.records = this.records.map((r) => {
       if (r.rid !== rid) return r
@@ -252,15 +338,26 @@ export class DelegationService {
     })
   }
 
-  async interrupt(parentSessionId: string, parentAgent: unknown, target: string): Promise<Result<{ rid: string; name: string; childId: string; state: string }>> {
+  async interrupt(
+    parentSessionId: string,
+    parentAgent: unknown,
+    target: string,
+  ): Promise<Result<{ rid: string; name: string; childId: string; state: string }>> {
     if (!this.deps.subagents.available()) return fail('PSTACK_HOST_CAPABILITY_MISSING', undefined, '宿主 subagent 服务不可用')
     const t = String(target ?? '').trim()
     if (!t) return fail('PSTACK_ARG_INVALID', undefined, 'target 不能为空')
-    const rec = this.records.find((r) => r.parentSessionId === parentSessionId && !isTerminal(r.state) && (r.childId === t || r.name === t || r.rid === t || r.runId === t))
+    const rec = this.records.find(
+      (r) =>
+        r.parentSessionId === parentSessionId && !isTerminal(r.state) && (r.childId === t || r.name === t || r.rid === t || r.runId === t),
+    )
     if (!rec) return fail('PSTACK_DELEGATE_NOT_FOUND', undefined, `"${t}"`)
     if (!rec.childId) return fail('PSTACK_DELEGATE_INTERRUPT_DENIED', undefined, '子代理尚未获得 childId')
     let okInterrupt = false
-    try { okInterrupt = await this.deps.subagents.interrupt(rec.childId, parentAgent) } catch { okInterrupt = false }
+    try {
+      okInterrupt = await this.deps.subagents.interrupt(rec.childId, parentAgent)
+    } catch {
+      okInterrupt = false
+    }
     if (!okInterrupt) return fail('PSTACK_DELEGATE_INTERRUPT_DENIED', undefined, `无法中断 "${rec.name}"`)
     this.records = this.records.map((r) => (r.rid === rec.rid ? { ...r, state: transition(r.state, 'cancelling') } : r))
     this.running.get(rec.rid)?.controller.abort()
@@ -272,7 +369,10 @@ export class DelegationService {
     const mine = this.records.filter((r) => r.parentSessionId === parentSessionId)
     return {
       active: mine.filter((r) => !isTerminal(r.state)).map((r) => ({ ...r })),
-      recent: mine.filter((r) => isTerminal(r.state)).slice(-10).map((r) => ({ ...r })),
+      recent: mine
+        .filter((r) => isTerminal(r.state))
+        .slice(-10)
+        .map((r) => ({ ...r })),
     }
   }
 
@@ -283,7 +383,10 @@ export class DelegationService {
   }
 
   async dispose(): Promise<void> {
-    if (this.cancelPrune) { this.cancelPrune(); this.cancelPrune = null }
+    if (this.cancelPrune) {
+      this.cancelPrune()
+      this.cancelPrune = null
+    }
     for (const [, meta] of this.running) {
       meta.cleanupSignal?.()
       meta.cancelTimer?.()

@@ -10,9 +10,14 @@ interface WorkflowStatusPayload {
   state: { mode: 'on' | 'off'; remindersUsed: number }
 }
 
-interface ModePayload { sessionId: string; mode: 'on' | 'off' }
+interface ModePayload {
+  sessionId: string
+  mode: 'on' | 'off'
+}
 
-export interface ModeToggleProps { sessionId?: string }
+export interface ModeToggleProps {
+  sessionId?: string
+}
 
 export function ModeToggle({ sessionId }: ModeToggleProps): JSX.Element | null {
   const locale = useMemo(() => detectLocale(), [])
@@ -30,7 +35,10 @@ export function ModeToggle({ sessionId }: ModeToggleProps): JSX.Element | null {
     setErr(null)
     setMode(null)
     setAvailable(true)
-    if (!sessionId) return () => { alive.current = false }
+    if (!sessionId)
+      return () => {
+        alive.current = false
+      }
     const ctrl = new AbortController()
     apiGet<WorkflowStatusPayload>(`/workflow?session_id=${encodeURIComponent(sessionId)}`, ctrl.signal)
       .then((data) => {
@@ -41,7 +49,10 @@ export function ModeToggle({ sessionId }: ModeToggleProps): JSX.Element | null {
       .catch((e) => {
         if (!ctrl.signal.aborted && alive.current && currentSid.current === sessionId) setErr(describeError(e))
       })
-    return () => { alive.current = false; ctrl.abort() }
+    return () => {
+      alive.current = false
+      ctrl.abort()
+    }
   }, [sessionId])
 
   if (!sessionId) return null
@@ -70,14 +81,18 @@ export function ModeToggle({ sessionId }: ModeToggleProps): JSX.Element | null {
       ? t('modeUnavailable')
       : mode === null
         ? t('modeLoading')
-        : on ? t('modeToggleOn') : t('modeToggleOff')
+        : on
+          ? t('modeToggleOn')
+          : t('modeToggleOff')
 
   return (
     <span className="psp-mode-wrap">
       <button
         type="button"
         className={`psp-mode-chip${on ? ' psp-mode-chip--on' : ''}${busy ? ' psp-mode-chip--busy' : ''}`}
-        onClick={() => { void toggle() }}
+        onClick={() => {
+          void toggle()
+        }}
         disabled={busy || mode === null || !available}
         aria-pressed={mode === null ? undefined : on}
         aria-label={`${t('modeChip')}：${label}`}
@@ -88,7 +103,11 @@ export function ModeToggle({ sessionId }: ModeToggleProps): JSX.Element | null {
         <span className="psp-mode-chip__label">{t('modeChip')}</span>
         <span className="psp-mode-chip__state">{label}</span>
       </button>
-      {err && <span className="psp-mode-chip__err" role="alert" title={err}>{t('modeFailed')}</span>}
+      {err && (
+        <span className="psp-mode-chip__err" role="alert" title={err}>
+          {t('modeFailed')}
+        </span>
+      )}
     </span>
   )
 }

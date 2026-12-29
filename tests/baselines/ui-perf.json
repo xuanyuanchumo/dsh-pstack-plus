@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "measurement": "OverviewTab async first meaningful render under jsdom + React 18 + testing-library; p95 of 10 warm samples after 2 warmups",
+  "budgetMs": 120,
+  "regressionTolerance": 2.5,
+  "baseline": {
+    "overviewFirstRenderP95Ms": 7.5
+  }
+}

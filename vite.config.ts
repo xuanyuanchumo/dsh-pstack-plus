@@ -7,10 +7,7 @@ import { dshClientBundlePlugin } from './scripts/lib/vite-dsh-client.mjs'
  * 宿主插件不依赖浏览器 dev server；`vp build` 与 `scripts/build-client.mjs --check` 共用此配置。
  */
 export default defineConfig({
-  plugins: [
-    react({ jsxRuntime: 'classic' }),
-    dshClientBundlePlugin(),
-  ],
+  plugins: [react({ jsxRuntime: 'classic' }), dshClientBundlePlugin()],
   build: {
     target: 'es2020',
     outDir: 'dist',
@@ -55,7 +52,7 @@ export default defineConfig({
     printWidth: 140,
   },
   check: {
-    fmt: false,
+    fmt: true,
     lint: true,
   },
   run: {

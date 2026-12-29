@@ -22,7 +22,7 @@ export async function buildClientBundle() {
     logLevel: 'silent',
     build: { write: false },
   })
-  const outputs = Array.isArray(result) ? result.flatMap((r) => r.output ?? []) : result.output ?? []
+  const outputs = Array.isArray(result) ? result.flatMap((r) => r.output ?? []) : (result.output ?? [])
   const asset = outputs.find((x) => x.type === 'asset' && x.fileName === 'client.js')
   if (!asset) throw new Error('[build-client] Vite 未产出 dist/client.js（检查 dshClientBundlePlugin）')
   const bundle = typeof asset.source === 'string' ? asset.source : Buffer.from(asset.source).toString('utf8')
@@ -41,7 +41,9 @@ if (isMain) {
   if (check) {
     const current = existsSync(OUT_FILE) ? readFileSync(OUT_FILE, 'utf8') : ''
     if (current !== bundle) {
-      console.error(`[build-client] dist/client.js is stale (expected ${bytes} bytes, found ${Buffer.byteLength(current, 'utf8')} bytes). Run: npm run build:client`)
+      console.error(
+        `[build-client] dist/client.js is stale (expected ${bytes} bytes, found ${Buffer.byteLength(current, 'utf8')} bytes). Run: npm run build:client`,
+      )
       process.exit(1)
     }
     console.log(`[build-client] OK dist/client.js up to date (${bytes} bytes, code ${codeBytes}, css ${cssBytes}, v${version})`)

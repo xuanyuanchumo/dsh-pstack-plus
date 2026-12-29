@@ -86,7 +86,9 @@ function main() {
     process.exitCode = 1
     return
   }
-  console.log(`[perf-baseline] OK bundle=${metrics.totalBytes}B gzip=${metrics.gzipBytes}B (预算 ${BUNDLE_BUDGETS.gzipBytes}) css=${metrics.cssBytes}B (预算 ${BUNDLE_BUDGETS.cssBytes})`)
+  console.log(
+    `[perf-baseline] OK bundle=${metrics.totalBytes}B gzip=${metrics.gzipBytes}B (预算 ${BUNDLE_BUDGETS.gzipBytes}) css=${metrics.cssBytes}B (预算 ${BUNDLE_BUDGETS.cssBytes})`,
+  )
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)

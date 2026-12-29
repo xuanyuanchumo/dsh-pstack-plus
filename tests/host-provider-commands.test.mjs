@@ -8,7 +8,12 @@ test('skills provider: 注册 factory、等待 ready、透传 candidates/getSkil
   let factory = null
   let registerOffCalled = 0
   const svc = {
-    registerProvider(f) { factory = f; return () => { registerOffCalled++ } },
+    registerProvider(f) {
+      factory = f
+      return () => {
+        registerOffCalled++
+      }
+    },
   }
   const c = fakeCtx({ skills: svc })
   const candidates = [{ name: 'a', description: 'A' }]
@@ -17,7 +22,9 @@ test('skills provider: 注册 factory、等待 ready、透传 candidates/getSkil
     getSkill: async (cand) => ({ name: cand.name, content: '# A' }),
   }
   let releaseReady
-  const ready = new Promise((r) => { releaseReady = r })
+  const ready = new Promise((r) => {
+    releaseReady = r
+  })
   const logger = { warn: () => {} }
   const h = registerSkillsProvider(c.ctx, catalog, logger, ready)
   assert.equal(h.registered, true)
@@ -25,7 +32,10 @@ test('skills provider: 注册 factory、等待 ready、透传 candidates/getSkil
   const provider = factory({ signal: new AbortController().signal, invalidate() {} })
   assert.equal(provider.name, 'dsh-pstack-plus')
   let done = false
-  const listP = provider.list({}).then((v) => { done = true; return v })
+  const listP = provider.list({}).then((v) => {
+    done = true
+    return v
+  })
   await new Promise((r) => setTimeout(r, 5))
   assert.equal(done, false, 'list 等待 skills.init ready')
   releaseReady()
@@ -42,7 +52,13 @@ test('skills provider: 注册 factory、等待 ready、透传 candidates/getSkil
   miss.dispose()
   // registerProvider 抛错 → 降级 registered=false + 日志
   const warns = []
-  const throwing = fakeCtx({ skills: { registerProvider() { throw new Error('nope') } } })
+  const throwing = fakeCtx({
+    skills: {
+      registerProvider() {
+        throw new Error('nope')
+      },
+    },
+  })
   const bad = registerSkillsProvider(throwing.ctx, catalog, { warn: (m) => warns.push(m) })
   assert.equal(bad.registered, false)
   assert.deepEqual(warns, ['skills.provider_register_failed'])
@@ -51,18 +67,34 @@ test('skills provider: 注册 factory、等待 ready、透传 candidates/getSkil
 function makeCommandsHarness(opts = {}) {
   const defs = new Map()
   const services = {
-    commands: { register(def) { if (defs.has(def.name)) throw new Error('dup'); defs.set(def.name, def); return () => { defs.delete(def.name) } } },
+    commands: {
+      register(def) {
+        if (defs.has(def.name)) throw new Error('dup')
+        defs.set(def.name, def)
+        return () => {
+          defs.delete(def.name)
+        }
+      },
+    },
   }
   const c = fakeCtx(services)
   const wfCalls = []
   const wf = {
     status: async () => ({ state: { mode: 'on', remindersUsed: 2, lastReminderTurn: 3, compactPending: false } }),
-    setMode: async (sid, m) => { wfCalls.push(['setMode', sid, m]); return { ok: true, value: { mode: m, state: { mode: m, remindersUsed: 0, compactPending: false } } } },
-    resetForCompact: async (sid) => { wfCalls.push(['reset', sid]); return { ok: true, value: { mode: 'on', remindersUsed: 0, pending: true } } },
+    setMode: async (sid, m) => {
+      wfCalls.push(['setMode', sid, m])
+      return { ok: true, value: { mode: m, state: { mode: m, remindersUsed: 0, compactPending: false } } }
+    },
+    resetForCompact: async (sid) => {
+      wfCalls.push(['reset', sid])
+      return { ok: true, value: { mode: 'on', remindersUsed: 0, pending: true } }
+    },
   }
   const roles = {
     resolveAll: async () => ({
-      budget: 'large', policyMode: 'all', catalogOk: true,
+      budget: 'large',
+      policyMode: 'all',
+      catalogOk: true,
       roles: [{ role: 'feature', selectedIndex: 0, effective: ['p/m @medium'], via: 'config', degraded: false, problems: [] }],
     }),
     resolve: async (role) => {
@@ -70,11 +102,17 @@ function makeCommandsHarness(opts = {}) {
         return {
           ok: true,
           value: {
-            role: 'feature', def: { panel: false }, configuredText: 'p/m', pickedIndex: 0,
+            role: 'feature',
+            def: { panel: false },
+            configuredText: 'p/m',
+            pickedIndex: 0,
             resolution: {
               configured: { provider: 'p', model: 'm' },
               effective: [{ kind: 'concrete', provider: 'p', model: 'm', effort: 'medium' }],
-              via: 'config', degraded: false, budget: 'large', problems: [],
+              via: 'config',
+              degraded: false,
+              budget: 'large',
+              problems: [],
             },
             effectiveSummary: 'p/m @medium',
           },
@@ -82,11 +120,20 @@ function makeCommandsHarness(opts = {}) {
       }
       return { ok: false, code: 'PSTACK_ROLE_UNKNOWN', message: 'unknown role', hint: 'use /pstack-roles' }
     },
-    snapshotInfo: async () => ({ budget: 'large', source: 'default', revision: 'rev1', readOnly: false, doc: { roles: {} }, backupAvailable: false, lastCorruption: null }),
+    snapshotInfo: async () => ({
+      budget: 'large',
+      source: 'default',
+      revision: 'rev1',
+      readOnly: false,
+      doc: { roles: {} },
+      backupAvailable: false,
+      lastCorruption: null,
+    }),
   }
   const doctor = {
     run: async () => ({
-      overall: 'ok', host: { version: '0.3.0-rc.5' },
+      overall: 'ok',
+      host: { version: '0.3.0-rc.5' },
       checks: [
         { status: 'ok', title: '宿主', detail: 'fine' },
         { status: 'warn', title: '脚本', detail: 'no sh', hint: 'install sh' },
@@ -100,14 +147,31 @@ function makeCommandsHarness(opts = {}) {
     }),
   }
   const scripts = { listJobs: () => [{ scriptId: 'decision-log', status: 'succeeded', jobId: 'j1' }] }
-  const catalog = { resolvePolicy: async () => ({ mode: 'all', defaultRoute: null }), snapshot: async () => ({ ok: true, providers: [{ status: 'ok', models: [{}, {}] }], errors: [] }) }
+  const catalog = {
+    resolvePolicy: async () => ({ mode: 'all', defaultRoute: null }),
+    snapshot: async () => ({ ok: true, providers: [{ status: 'ok', models: [{}, {}] }], errors: [] }),
+  }
   const settings = () => ({
-    skillsEnabled: true, skillsRank: 600, rolesEnabled: true,
+    skillsEnabled: true,
+    skillsRank: 600,
+    rolesEnabled: true,
     delegate: { enabled: true, maxActivePerParent: 6, maxDepth: 2, defaultAgentPreset: 'general' },
     workflow: { enabled: true, defaultMode: 'off', maxRemindersPerSession: 8, firstTurns: 6, firstUsagePercent: 35, intervalTurns: 4 },
-    scripts: { enabled: true, timeoutMs: 120000, allow: null }, uiEnabled: true, logLevel: 'info', degradeOnCatalogFailure: true,
+    scripts: { enabled: true, timeoutMs: 120000, allow: null },
+    uiEnabled: true,
+    logLevel: 'info',
+    degradeOnCatalogFailure: true,
   })
-  const off = registerCommands(c.ctx, { roles, workflow: wf, doctor, delegation, scripts, catalog, settings, ...(opts.readOnlyReason ? { readOnlyReason: opts.readOnlyReason } : {}) })
+  const off = registerCommands(c.ctx, {
+    roles,
+    workflow: wf,
+    doctor,
+    delegation,
+    scripts,
+    catalog,
+    settings,
+    ...(opts.readOnlyReason ? { readOnlyReason: opts.readOnlyReason } : {}),
+  })
   return { c, defs, wfCalls, off }
 }
 
@@ -129,11 +193,21 @@ test('commands: 注册 4 个命令；/pstack-mode、/pstack-roles、/pstack-stat
 
   const doctor = await h.defs.get('pstack-doctor').handler({})
   assert.equal(doctor.kind, 'success')
-  assert.ok(doctor.text.includes('pstack doctor：ok') && doctor.text.includes('✓ 宿主') && doctor.text.includes('! 脚本') && doctor.text.includes('提示：install sh'))
+  assert.ok(
+    doctor.text.includes('pstack doctor：ok') &&
+      doctor.text.includes('✓ 宿主') &&
+      doctor.text.includes('! 脚本') &&
+      doctor.text.includes('提示：install sh'),
+  )
 
   const status = await h.defs.get('pstack-status').handler(inv(''))
   assert.equal(status.kind, 'success')
-  assert.ok(status.text.includes('会话 s1：预算=large') && status.text.includes('工作流：on（2/8）') && status.text.includes('子代理：活跃 1 / 最近 1') && status.text.includes('decision-log:succeeded'))
+  assert.ok(
+    status.text.includes('会话 s1：预算=large') &&
+      status.text.includes('工作流：on（2/8）') &&
+      status.text.includes('子代理：活跃 1 / 最近 1') &&
+      status.text.includes('decision-log:succeeded'),
+  )
   const statusGlobal = await h.defs.get('pstack-status').handler({})
   assert.ok(statusGlobal.text.includes('会话 global：') && !statusGlobal.text.includes('工作流：'))
 

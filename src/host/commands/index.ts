@@ -30,7 +30,7 @@ const errMsg = (text: string): CmdResult => ({ kind: 'error', text })
 function invocationInfo(invocation: unknown): { sid?: string; agent?: Record<string, unknown>; rawInput: string } {
   const inv = (invocation && typeof invocation === 'object' ? invocation : {}) as Record<string, unknown>
   const sid = sessionIdOf(inv)
-  const agent = inv.agent && typeof inv.agent === 'object' ? inv.agent as Record<string, unknown> : undefined
+  const agent = inv.agent && typeof inv.agent === 'object' ? (inv.agent as Record<string, unknown>) : undefined
   const rawInput = typeof inv.rawInput === 'string' ? inv.rawInput.trim() : ''
   return { ...(sid ? { sid } : {}), ...(agent ? { agent } : {}), rawInput }
 }
@@ -51,14 +51,18 @@ export function registerCommands(ctx: unknown, deps: CommandDeps): () => void {
     if (arg === 'status') {
       const st = await deps.workflow.status(sid)
       const limit = deps.settings().workflow.maxRemindersPerSession
-      return okMsg(`工作流模式：${st.state.mode}；提醒 ${st.state.remindersUsed}/${limit}；`
-        + `上次提醒 turn=${st.state.lastReminderTurn ?? '—'}；压缩待重置=${st.state.compactPending}`)
+      return okMsg(
+        `工作流模式：${st.state.mode}；提醒 ${st.state.remindersUsed}/${limit}；` +
+          `上次提醒 turn=${st.state.lastReminderTurn ?? '—'}；压缩待重置=${st.state.compactPending}`,
+      )
     }
     const ro = deps.readOnlyReason?.()
     if (ro) return errMsg(`[PSTACK_HOST_UNSUPPORTED] ${ro}；只读模式下仅允许 /pstack-mode status`)
     if (arg === 'compact') {
       const r = await deps.workflow.resetForCompact(sid)
-      return r.ok ? okMsg(`已重置压缩后状态：mode=${r.value.mode} remindersUsed=${r.value.remindersUsed}`) : errMsg(`[${r.code}] ${r.message}；${r.hint}`)
+      return r.ok
+        ? okMsg(`已重置压缩后状态：mode=${r.value.mode} remindersUsed=${r.value.remindersUsed}`)
+        : errMsg(`[${r.code}] ${r.message}；${r.hint}`)
     }
     if (arg === 'on' || arg === 'off') {
       const r = await deps.workflow.setMode(sid, arg, 'command')
@@ -79,7 +83,10 @@ export function registerCommands(ctx: unknown, deps: CommandDeps): () => void {
     const { sid } = invocationInfo(inv)
     const id = sid ?? 'global'
     const [info, del, policy, jobs] = await Promise.all([
-      deps.roles.snapshotInfo(), Promise.resolve(deps.delegation.list(id)), deps.catalog.resolvePolicy(), Promise.resolve(deps.scripts.listJobs(4)),
+      deps.roles.snapshotInfo(),
+      Promise.resolve(deps.delegation.list(id)),
+      deps.catalog.resolvePolicy(),
+      Promise.resolve(deps.scripts.listJobs(4)),
     ])
     const lines = [
       `会话 ${id}：预算=${info.budget} 配置源=${info.source} 修订=${info.revision}${info.readOnly ? '（只读）' : ''}`,
@@ -109,11 +116,16 @@ export function registerCommands(ctx: unknown, deps: CommandDeps): () => void {
     const all = await deps.roles.resolveAll(parent ? { parent } : {})
     const lines = [`预算=${all.budget}；策略=${all.policyMode}；目录=${all.catalogOk ? '可用' : '不可用'}`]
     for (const r of all.roles) {
-      const eff = r.problems.length && r.via === 'error' ? `ERROR ${r.problems[0].code}` : r.effective.map((e, i) => `${i === r.selectedIndex ? '*' : ''}${e}`).join(' | ')
+      const eff =
+        r.problems.length && r.via === 'error'
+          ? `ERROR ${r.problems[0].code}`
+          : r.effective.map((e, i) => `${i === r.selectedIndex ? '*' : ''}${e}`).join(' | ')
       lines.push(`- ${r.role}: ${eff}${r.degraded ? ' (degraded)' : ''}`)
     }
     return okMsg(lines.join('\n'))
   })
 
-  return () => { for (const d of disposers) d() }
+  return () => {
+    for (const d of disposers) d()
+  }
 }

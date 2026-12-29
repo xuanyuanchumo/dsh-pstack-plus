@@ -4,6 +4,7 @@
 import type { Budget } from '../shared/constants.js'
 import { fail, type Result } from '../shared/errors.js'
 import type { ParentRoute } from '../domain/roles/resolve.js'
+import type { PresetMode, PresetReason } from './ports.js'
 
 export interface DelegateRequest {
   parentAgent: unknown
@@ -26,6 +27,9 @@ export interface DelegateOutcome {
   role: string
   panelIndex?: number
   preset: string
+  /** 实际生效的预设通道（native|prompt-fallback|none）与原因（ADR-010）。 */
+  presetMode?: PresetMode
+  presetReason?: PresetReason
   status: 'completed' | 'running'
   childId?: string
   runId?: string

@@ -46,7 +46,9 @@ const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(imp
 if (isMain) {
   const { manifest, report } = buildSkills()
   const c = manifest.counts
-  console.log(`[build-skills] OK skills=${c.skills} agents=${c.agents} playbooks=${c.playbooks} `
-    + `modelInvocable=${c.modelInvocable} compiledHash=${manifest.compiledHash.slice(0, 12)}`)
+  console.log(
+    `[build-skills] OK skills=${c.skills} agents=${c.agents} playbooks=${c.playbooks} ` +
+      `modelInvocable=${c.modelInvocable} compiledHash=${manifest.compiledHash.slice(0, 12)}`,
+  )
   console.log(`[build-skills] rule hits: ${report.files.length} files transformed; forbidden=0`)
 }

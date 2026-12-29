@@ -8,13 +8,22 @@
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import {
-  SCRIPT_DEFAULT_TIMEOUT_MS, SCRIPT_JOBS_TERMINAL_KEEP, SCRIPT_MAX_CONCURRENCY, SCRIPT_MAX_TIMEOUT_MS,
-  SCRIPT_OUTPUT_LIMIT_BYTES, SCRATCH_TTL_DAYS, type ScriptId,
+  SCRIPT_DEFAULT_TIMEOUT_MS,
+  SCRIPT_JOBS_TERMINAL_KEEP,
+  SCRIPT_MAX_CONCURRENCY,
+  SCRIPT_MAX_TIMEOUT_MS,
+  SCRIPT_OUTPUT_LIMIT_BYTES,
+  SCRATCH_TTL_DAYS,
+  type ScriptId,
 } from '../shared/constants.js'
 import { correlationId, fail, ok, type PstackCode, type Result } from '../shared/errors.js'
 import { clamp, dayKey, safeFileStem } from '../shared/util.js'
 import {
-  SCRIPT_DESCRIPTORS, buildChildEnv, buildScriptInvocation, descriptorSummary, isScriptId,
+  SCRIPT_DESCRIPTORS,
+  buildChildEnv,
+  buildScriptInvocation,
+  descriptorSummary,
+  isScriptId,
   type ScriptDescriptor,
 } from '../domain/script/registry.js'
 import type { AppPaths } from './paths.js'
@@ -26,7 +35,11 @@ import type { RunScriptInput, ScriptJob } from './script-types.js'
 
 export type { RunScriptInput, ScriptJob, ScriptArtifact, ScriptStatus } from './script-types.js'
 
-interface JobEntry { runner: ScriptJobRunner; final?: ScriptJob; scratchSubdir?: string }
+interface JobEntry {
+  runner: ScriptJobRunner
+  final?: ScriptJob
+  scratchSubdir?: string
+}
 
 export class ScriptService {
   private readonly jobs = new Map<string, JobEntry>()
@@ -75,15 +88,24 @@ export class ScriptService {
           removed++
         }
       }
-    } catch { /* 目录不存在或不可读时忽略 */ }
+    } catch {
+      /* 目录不存在或不可读时忽略 */
+    }
     return removed
   }
 
-  listDescriptors(): ScriptDescriptor[] { return Object.values(SCRIPT_DESCRIPTORS) }
-  describe(): ReturnType<typeof descriptorSummary>[] { return Object.values(SCRIPT_DESCRIPTORS).map(descriptorSummary) }
+  listDescriptors(): ScriptDescriptor[] {
+    return Object.values(SCRIPT_DESCRIPTORS)
+  }
+  describe(): ReturnType<typeof descriptorSummary>[] {
+    return Object.values(SCRIPT_DESCRIPTORS).map(descriptorSummary)
+  }
 
   listJobs(limit = 20): ScriptJob[] {
-    return [...this.jobs.values()].map((j) => this.snapshotEntry(j)).slice(-Math.max(1, Math.min(50, limit))).reverse()
+    return [...this.jobs.values()]
+      .map((j) => this.snapshotEntry(j))
+      .slice(-Math.max(1, Math.min(50, limit)))
+      .reverse()
   }
 
   getJob(jobId: string): ScriptJob | undefined {
@@ -112,14 +134,24 @@ export class ScriptService {
     const script = String(input.script ?? '')
     if (!isScriptId(script)) return fail('PSTACK_SCRIPT_UNKNOWN', { allowed: Object.keys(SCRIPT_DESCRIPTORS) }, `"${script}"`)
     const allow = cfg.scripts.allow
-    if (Array.isArray(allow) && allow.length && !allow.includes(script)) return fail('PSTACK_SCRIPT_DISABLED', { allow }, `"${script}" 未在 scripts.allow 中`)
+    if (Array.isArray(allow) && allow.length && !allow.includes(script))
+      return fail('PSTACK_SCRIPT_DISABLED', { allow }, `"${script}" 未在 scripts.allow 中`)
     if (this.active >= SCRIPT_MAX_CONCURRENCY) {
-      return fail('PSTACK_SCRIPT_BUSY', { active: this.active, limit: SCRIPT_MAX_CONCURRENCY, retryAfterMs: 1000 }, `并发 ${this.active}/${SCRIPT_MAX_CONCURRENCY}`)
+      return fail(
+        'PSTACK_SCRIPT_BUSY',
+        { active: this.active, limit: SCRIPT_MAX_CONCURRENCY, retryAfterMs: 1000 },
+        `并发 ${this.active}/${SCRIPT_MAX_CONCURRENCY}`,
+      )
     }
     // 同步占位，防止并发检查竞态；任何提前返回都必须释放
     this.active++
     let releaseActive = true
-    const release = (): void => { if (releaseActive) { releaseActive = false; this.active = Math.max(0, this.active - 1) } }
+    const release = (): void => {
+      if (releaseActive) {
+        releaseActive = false
+        this.active = Math.max(0, this.active - 1)
+      }
+    }
     try {
       return await this.runReserved(script, input, cfg, release)
     } catch (e) {
@@ -129,56 +161,106 @@ export class ScriptService {
   }
 
   private async runReserved(
-    script: ScriptId, input: RunScriptInput, cfg: Settings, release: () => void,
+    script: ScriptId,
+    input: RunScriptInput,
+    cfg: Settings,
+    release: () => void,
   ): Promise<Result<{ job: ScriptJob; pending?: boolean }>> {
     const cwdRes = await verifyScriptCwd(this.deps.files, cfg, input.cwd)
-    if (!cwdRes.ok) { release(); return cwdRes }
+    if (!cwdRes.ok) {
+      release()
+      return cwdRes
+    }
     const realCwd = cwdRes.value
     const rawArgs = input.args === undefined || input.args === null ? {} : input.args
-    if (typeof rawArgs !== 'object' || Array.isArray(rawArgs)) { release(); return fail('PSTACK_SCRIPT_ARG_INVALID', undefined, 'args 必须是对象') }
+    if (typeof rawArgs !== 'object' || Array.isArray(rawArgs)) {
+      release()
+      return fail('PSTACK_SCRIPT_ARG_INVALID', undefined, 'args 必须是对象')
+    }
     const pathCheck = await verifyScriptInputPaths(this.deps.files, script, rawArgs as Record<string, unknown>, realCwd)
-    if (!pathCheck.ok) { release(); return pathCheck }
+    if (!pathCheck.ok) {
+      release()
+      return pathCheck
+    }
     const pre = await preflightScript({
-      files: this.deps.files, scriptId: script, pluginRoot: this.pluginRoot,
+      files: this.deps.files,
+      scriptId: script,
+      pluginRoot: this.pluginRoot,
       ...(this.deps.hasBinary ? { hasBinary: this.deps.hasBinary } : {}),
       ...(this.deps.shPath ? { shPath: this.deps.shPath } : {}),
     })
-    if (!pre.ok) { release(); return pre }
+    if (!pre.ok) {
+      release()
+      return pre
+    }
 
     const corr = correlationId()
     const jobId = `s_${randomBytes(4).toString('hex')}`
     const now = this.deps.clock.now()
     const sessionScratch = this.sessionScratch(input.sessionId, now)
-    try { await this.deps.files.mkdirp(sessionScratch) } catch { /* decision-log 会给出清晰失败 */ }
+    try {
+      await this.deps.files.mkdirp(sessionScratch)
+    } catch {
+      /* decision-log 会给出清晰失败 */
+    }
     const timeoutMs = clamp(Math.floor(input.timeoutMs ?? cfg.scripts.timeoutMs ?? SCRIPT_DEFAULT_TIMEOUT_MS), 1000, SCRIPT_MAX_TIMEOUT_MS)
     const background = !!input.background
     const build = buildScriptInvocation(script, rawArgs, {
-      nodeBin: this.nodeBin, pluginRoot: this.pluginRoot, cwd: realCwd, scratchDir: sessionScratch,
-      ...(this.deps.shPath?.() ? { shBin: this.deps.shPath!() } : {}), jobId,
+      nodeBin: this.nodeBin,
+      pluginRoot: this.pluginRoot,
+      cwd: realCwd,
+      scratchDir: sessionScratch,
+      ...(this.deps.shPath?.() ? { shBin: this.deps.shPath!() } : {}),
+      jobId,
     })
-    if (!build.ok) { release(); return build }
+    if (!build.ok) {
+      release()
+      return build
+    }
     const built = build.value
 
     const baseJob: ScriptJob = {
-      jobId, scriptId: script, status: 'running', startedAt: now, exitCode: null,
-      stdoutSummary: '', stderrSummary: '', stdoutBytes: 0, stderrBytes: 0, truncated: false,
-      timedOut: false, cancelled: false, correlationId: corr, timeoutMs, background,
+      jobId,
+      scriptId: script,
+      status: 'running',
+      startedAt: now,
+      exitCode: null,
+      stdoutSummary: '',
+      stderrSummary: '',
+      stdoutBytes: 0,
+      stderrBytes: 0,
+      truncated: false,
+      timedOut: false,
+      cancelled: false,
+      correlationId: corr,
+      timeoutMs,
+      background,
     }
-    const scratchSubdir = script === 'statechart-tla' || script === 'statechart-lean' ? join(sessionScratch, `statechart-${jobId}`) : undefined
-    const runner = new ScriptJobRunner({
-      proc: this.deps.proc, files: this.deps.files, clock: this.deps.clock, logger: this.deps.logger,
-      onSettled: (finalJob) => {
-        const entry = this.jobs.get(jobId)
-        if (entry) entry.final = finalJob
-        release()
-        this.pruneJobs()
-        this.recordOutcome(finalJob)
+    const scratchSubdir =
+      script === 'statechart-tla' || script === 'statechart-lean' ? join(sessionScratch, `statechart-${jobId}`) : undefined
+    const runner = new ScriptJobRunner(
+      {
+        proc: this.deps.proc,
+        files: this.deps.files,
+        clock: this.deps.clock,
+        logger: this.deps.logger,
+        onSettled: (finalJob) => {
+          const entry = this.jobs.get(jobId)
+          if (entry) entry.final = finalJob
+          release()
+          this.pruneJobs()
+          this.recordOutcome(finalJob)
+        },
       },
-    }, {
-      baseJob, build: built, cwd: realCwd, env: buildChildEnv(this.deps.baseEnv(), built.envExtra),
-      ...(input.signal ? { signal: input.signal } : {}),
-      ...(scratchSubdir ? { scratchSubdir } : {}),
-    })
+      {
+        baseJob,
+        build: built,
+        cwd: realCwd,
+        env: buildChildEnv(this.deps.baseEnv(), built.envExtra),
+        ...(input.signal ? { signal: input.signal } : {}),
+        ...(scratchSubdir ? { scratchSubdir } : {}),
+      },
+    )
     const entry: JobEntry = { runner, ...(scratchSubdir ? { scratchSubdir } : {}) }
     this.jobs.set(jobId, entry)
     this.deps.observability.increment('script.runs')
@@ -211,10 +293,26 @@ export class ScriptService {
     const okRun = job.status === 'succeeded'
     this.deps.observability.increment(okRun ? 'script.succeeded' : `script.${job.status}`)
     if (job.status !== 'succeeded') {
-      this.deps.observability.recordError(job.errorCode ?? 'PSTACK_SCRIPT_FAILED', job.correlationId, `${job.scriptId}: ${job.status}`, job.jobId)
-      this.deps.logger.warn('script.failed', { jobId: job.jobId, script: job.scriptId, status: job.status, exitCode: job.exitCode, correlationId: job.correlationId })
+      this.deps.observability.recordError(
+        job.errorCode ?? 'PSTACK_SCRIPT_FAILED',
+        job.correlationId,
+        `${job.scriptId}: ${job.status}`,
+        job.jobId,
+      )
+      this.deps.logger.warn('script.failed', {
+        jobId: job.jobId,
+        script: job.scriptId,
+        status: job.status,
+        exitCode: job.exitCode,
+        correlationId: job.correlationId,
+      })
     } else {
-      this.deps.logger.info('script.succeeded', { jobId: job.jobId, script: job.scriptId, durationMs: job.durationMs, correlationId: job.correlationId })
+      this.deps.logger.info('script.succeeded', {
+        jobId: job.jobId,
+        script: job.scriptId,
+        durationMs: job.durationMs,
+        correlationId: job.correlationId,
+      })
     }
   }
 
@@ -229,13 +327,31 @@ export class ScriptService {
   async dispose(): Promise<void> {
     const pending: Promise<ScriptJob>[] = []
     for (const entry of this.jobs.values()) {
-      if (!entry.final) { try { entry.runner.cancel() } catch { /* ignore */ } pending.push(entry.runner.done.catch(() => entry.runner.snapshot())) }
+      if (!entry.final) {
+        try {
+          entry.runner.cancel()
+        } catch {
+          /* ignore */
+        }
+        pending.push(entry.runner.done.catch(() => entry.runner.snapshot()))
+      }
     }
     if (!pending.length) return
     await new Promise<void>((resolve) => {
       let settled = false
-      const cancel = this.deps.clock.setTimeout(() => { if (!settled) { settled = true; resolve() } }, 1500)
-      void Promise.allSettled(pending).then(() => { cancel(); if (!settled) { settled = true; resolve() } })
+      const cancel = this.deps.clock.setTimeout(() => {
+        if (!settled) {
+          settled = true
+          resolve()
+        }
+      }, 1500)
+      void Promise.allSettled(pending).then(() => {
+        cancel()
+        if (!settled) {
+          settled = true
+          resolve()
+        }
+      })
     })
   }
 }
@@ -244,9 +360,13 @@ function summarizeJobFailure(job: ScriptJob): string {
   const tail = job.stderrSummary || job.stdoutSummary
   const first = tail.replace(/\s+/g, ' ').trim().slice(0, 240)
   switch (job.status) {
-    case 'timed_out': return `超过 ${job.timeoutMs}ms 已终止`
-    case 'limit_exceeded': return `输出超过 ${Math.floor(SCRIPT_OUTPUT_LIMIT_BYTES / 1024)}KiB 已终止`
-    case 'cancelled': return '已取消'
-    default: return `退出码 ${job.exitCode ?? 'null'}${first ? `：${first}` : ''}`
+    case 'timed_out':
+      return `超过 ${job.timeoutMs}ms 已终止`
+    case 'limit_exceeded':
+      return `输出超过 ${Math.floor(SCRIPT_OUTPUT_LIMIT_BYTES / 1024)}KiB 已终止`
+    case 'cancelled':
+      return '已取消'
+    default:
+      return `退出码 ${job.exitCode ?? 'null'}${first ? `：${first}` : ''}`
   }
 }

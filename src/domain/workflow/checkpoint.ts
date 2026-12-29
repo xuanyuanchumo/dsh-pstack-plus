@@ -1,9 +1,7 @@
 /**
  * 工作流检查点纯逻辑（10 §4 / 09 §7）：只决定“是否/为何注入提醒”，不做 IO。
  */
-import {
-  DEFAULT_CHECKPOINT, MAX_RECENT_ERRORS, SESSION_SCHEMA_VERSION, SESSION_ID_RE,
-} from '../../shared/constants.js'
+import { DEFAULT_CHECKPOINT, MAX_RECENT_ERRORS, SESSION_SCHEMA_VERSION, SESSION_ID_RE } from '../../shared/constants.js'
 import { clamp } from '../../shared/util.js'
 
 export interface WorkflowState {
@@ -61,9 +59,15 @@ export function parseWorkflowState(raw: unknown, sessionId: string): WorkflowSta
   if (r.mode !== 'on' && r.mode !== 'off') return null
   const num = (v: unknown, fb = 0): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : fb)
   const recent = Array.isArray(r.recentErrors)
-    ? r.recentErrors.filter((e): e is { at: number; code: string; correlationId: string } =>
-      !!e && typeof e === 'object' && typeof (e as { at?: unknown }).at === 'number' && typeof (e as { code?: unknown }).code === 'string')
-      .slice(-MAX_RECENT_ERRORS)
+    ? r.recentErrors
+        .filter(
+          (e): e is { at: number; code: string; correlationId: string } =>
+            !!e &&
+            typeof e === 'object' &&
+            typeof (e as { at?: unknown }).at === 'number' &&
+            typeof (e as { code?: unknown }).code === 'string',
+        )
+        .slice(-MAX_RECENT_ERRORS)
     : []
   return {
     schemaVersion: 1,
@@ -98,20 +102,30 @@ export function evaluateCheckpoint(input: CheckpointInput): CheckpointDecision {
   if (input.mode !== 'on') return { shouldInject: false, trigger: null, reason: 'mode is off' }
   const cfg = input.config ?? DEFAULTS
   const turn = Math.max(1, Math.floor(input.turn))
-  if (input.remindersUsed >= input.maxReminders) return { shouldInject: false, trigger: null, reason: `reached max reminders (${input.maxReminders})` }
+  if (input.remindersUsed >= input.maxReminders)
+    return { shouldInject: false, trigger: null, reason: `reached max reminders (${input.maxReminders})` }
   if (input.force === 'compact' || input.compactPending) {
     return { shouldInject: true, trigger: 'compact', reason: 'context compacted; re-inject workflow reminder' }
   }
   if (input.lastReminderTurn === turn) return { shouldInject: false, trigger: null, reason: 'already injected this turn' }
   if (input.remindersUsed === 0) {
-    if (turn >= cfg.firstTurns) return { shouldInject: true, trigger: 'first-turn-threshold', reason: `first checkpoint at turn ${turn} (>= ${cfg.firstTurns})` }
+    if (turn >= cfg.firstTurns)
+      return { shouldInject: true, trigger: 'first-turn-threshold', reason: `first checkpoint at turn ${turn} (>= ${cfg.firstTurns})` }
     if (input.contextUsagePercent !== undefined && input.contextUsagePercent >= cfg.firstUsagePercent) {
-      return { shouldInject: true, trigger: 'first-context-threshold', reason: `first checkpoint at ${input.contextUsagePercent.toFixed(1)}% (>= ${cfg.firstUsagePercent}%)` }
+      return {
+        shouldInject: true,
+        trigger: 'first-context-threshold',
+        reason: `first checkpoint at ${input.contextUsagePercent.toFixed(1)}% (>= ${cfg.firstUsagePercent}%)`,
+      }
     }
     return { shouldInject: false, trigger: null, reason: 'below first thresholds' }
   }
   if (input.lastReminderTurn !== undefined && turn - input.lastReminderTurn >= cfg.intervalTurns) {
-    return { shouldInject: true, trigger: 'interval-turn', reason: `${turn - input.lastReminderTurn} turns since last reminder (>= ${cfg.intervalTurns})` }
+    return {
+      shouldInject: true,
+      trigger: 'interval-turn',
+      reason: `${turn - input.lastReminderTurn} turns since last reminder (>= ${cfg.intervalTurns})`,
+    }
   }
   return { shouldInject: false, trigger: null, reason: 'within interval' }
 }
@@ -159,7 +173,9 @@ export interface BriefWorkflowState {
 
 export function briefState(s: WorkflowState): BriefWorkflowState {
   return {
-    mode: s.mode, remindersUsed: s.remindersUsed, checkpoints: s.checkpoints,
+    mode: s.mode,
+    remindersUsed: s.remindersUsed,
+    checkpoints: s.checkpoints,
     ...(s.lastReminderTurn === undefined ? {} : { lastReminderTurn: s.lastReminderTurn }),
     ...(s.startedAtTurn === undefined ? {} : { startedAtTurn: s.startedAtTurn }),
     compactPending: s.compactPending === true,

@@ -1,7 +1,5 @@
 /** 插件配置归一化（无 schemastery 运行时依赖；校验失败回退默认并记录 warning）。 */
-import {
-  DELEGATE_PRESET_NAMES, SCRIPT_DEFAULT_TIMEOUT_MS, SCRIPT_MAX_TIMEOUT_MS,
-} from '../shared/constants.js'
+import { DELEGATE_PRESET_NAMES, SCRIPT_DEFAULT_TIMEOUT_MS, SCRIPT_MAX_TIMEOUT_MS } from '../shared/constants.js'
 import { clamp, isRecord } from '../shared/util.js'
 import type { Settings } from './ports.js'
 
@@ -12,8 +10,13 @@ export function defaultSettings(): Settings {
     rolesEnabled: true,
     delegate: { enabled: true, maxActivePerParent: 6, maxDepth: 2, defaultAgentPreset: 'general' },
     workflow: {
-      enabled: true, defaultMode: 'off', restrictNativeTools: true, maxRemindersPerSession: 8,
-      firstTurns: 6, firstUsagePercent: 35, intervalTurns: 4,
+      enabled: true,
+      defaultMode: 'off',
+      restrictNativeTools: true,
+      maxRemindersPerSession: 8,
+      firstTurns: 6,
+      firstUsagePercent: 35,
+      intervalTurns: 4,
     },
     scripts: { enabled: true, timeoutMs: SCRIPT_DEFAULT_TIMEOUT_MS, allow: null },
     uiEnabled: true,
@@ -34,7 +37,10 @@ function num(obj: Record<string, unknown>, key: string, fallback: number, min: n
   const v = obj[key]
   if (v === undefined) return fallback
   const n = typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : typeof v === 'string' && /^-?\d+$/.test(v) ? Number(v) : NaN
-  if (!Number.isFinite(n)) { warn.push(`${key} 应为数字，已回退默认 ${fallback}`); return fallback }
+  if (!Number.isFinite(n)) {
+    warn.push(`${key} 应为数字，已回退默认 ${fallback}`)
+    return fallback
+  }
   const c = clamp(n, min, max)
   if (c !== n) warn.push(`${key}=${n} 超出范围 ${min}..${max}，已钳制为 ${c}`)
   return c
@@ -48,7 +54,10 @@ function objOf(raw: Record<string, unknown>, key: string, warn: string[]): Recor
   return {}
 }
 
-export interface SettingsNormalization { settings: Settings; warnings: string[] }
+export interface SettingsNormalization {
+  settings: Settings
+  warnings: string[]
+}
 
 function describeInvalid(v: unknown): string {
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || v === null) return String(v)

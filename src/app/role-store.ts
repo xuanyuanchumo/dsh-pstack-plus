@@ -7,7 +7,12 @@ import { BUDGETS, CONFIG_SCHEMA_VERSION, LOCK_STALE_MS, LOCK_WAIT_MS, MAX_DOC_BY
 import { correlationId, fail, ok, PstackError, type Result } from '../shared/errors.js'
 import { nowIso, revisionOf } from '../shared/util.js'
 import {
-  applyIntent, defaultDocument, normalizeDocument, parseModelsDocument, type ModelsDocument, type SetupIntent,
+  applyIntent,
+  defaultDocument,
+  normalizeDocument,
+  parseModelsDocument,
+  type ModelsDocument,
+  type SetupIntent,
 } from '../domain/config/schema.js'
 import type { RoleEntry } from '../domain/roles/resolve.js'
 import type { AppPaths } from './paths.js'
@@ -32,7 +37,12 @@ export interface MutationMeta {
   expectedRevision?: string
 }
 
-export interface MutationOutcome { doc: ModelsDocument; revision: string; changed: string[]; note?: string }
+export interface MutationOutcome {
+  doc: ModelsDocument
+  revision: string
+  changed: string[]
+  note?: string
+}
 
 export class RoleStore {
   private cache: LoadedDoc | null = null
@@ -52,7 +62,12 @@ export class RoleStore {
   async load(force = false): Promise<LoadedDoc> {
     const stat = await this.deps.files.stat(this.deps.paths.models).catch(() => null)
     const cur = this.cache
-    if (!force && cur && ((stat === null && cur.fileStat === null) || (stat && cur.fileStat && stat.mtimeMs === cur.fileStat.mtimeMs && stat.size === cur.fileStat.size))) {
+    if (
+      !force &&
+      cur &&
+      ((stat === null && cur.fileStat === null) ||
+        (stat && cur.fileStat && stat.mtimeMs === cur.fileStat.mtimeMs && stat.size === cur.fileStat.size))
+    ) {
       return cur
     }
     return this.loadFresh()
@@ -79,8 +94,13 @@ export class RoleStore {
         if (parsed.unsupportedVersion !== undefined) {
           const stat = await files.stat(paths.models).catch(() => null)
           const out: LoadedDoc = {
-            doc: defaultDocument(), revision: revisionOf(defaultDocument()), source: 'file', readOnly: true,
-            exists: true, fileStat: stat ? { mtimeMs: stat.mtimeMs, size: stat.size } : null, backupAvailable,
+            doc: defaultDocument(),
+            revision: revisionOf(defaultDocument()),
+            source: 'file',
+            readOnly: true,
+            exists: true,
+            fileStat: stat ? { mtimeMs: stat.mtimeMs, size: stat.size } : null,
+            backupAvailable,
             corrupt: `schemaVersion v${parsed.unsupportedVersion} 高于支持的 v${CONFIG_SCHEMA_VERSION}`,
           }
           this.cache = out
@@ -91,8 +111,13 @@ export class RoleStore {
           const doc = normalizeDocument(parsed.doc)
           const stat = await files.stat(paths.models).catch(() => null)
           const out: LoadedDoc = {
-            doc, revision: revisionOf(doc), source: 'file', readOnly: false, exists: true,
-            fileStat: stat ? { mtimeMs: stat.mtimeMs, size: stat.size } : null, backupAvailable,
+            doc,
+            revision: revisionOf(doc),
+            source: 'file',
+            readOnly: false,
+            exists: true,
+            fileStat: stat ? { mtimeMs: stat.mtimeMs, size: stat.size } : null,
+            backupAvailable,
             ...(parsed.migratedFrom !== undefined ? { migratedFrom: parsed.migratedFrom } : {}),
           }
           this.cache = out
@@ -109,8 +134,21 @@ export class RoleStore {
       const stamp = nowIso(clock.now()).replace(/[-:.TZ]/g, '')
       const qpath = `${paths.quarantineDir}/models.${stamp}-${corr}.json`
       let quarantined = false
-      try { await files.mkdirp(paths.quarantineDir); await files.rename(paths.models, qpath); quarantined = true } catch { /* 保留原文件 */ }
-      this.deps.observability.audit({ action: 'config.corrupt_quarantined', actor: 'system', target: 'models.json', ok: quarantined, code: 'PSTACK_CFG_CORRUPT', correlationId: corr })
+      try {
+        await files.mkdirp(paths.quarantineDir)
+        await files.rename(paths.models, qpath)
+        quarantined = true
+      } catch {
+        /* 保留原文件 */
+      }
+      this.deps.observability.audit({
+        action: 'config.corrupt_quarantined',
+        actor: 'system',
+        target: 'models.json',
+        ok: quarantined,
+        code: 'PSTACK_CFG_CORRUPT',
+        correlationId: corr,
+      })
     }
     if ((corrupt !== undefined || text === null) && backupAvailable) {
       const bakText = await files.readText(paths.modelsBak).catch(() => null)
@@ -125,8 +163,13 @@ export class RoleStore {
             }
             const stat = await files.stat(paths.models).catch(() => null)
             const out: LoadedDoc = {
-              doc, revision: revisionOf(doc), source: 'backup', readOnly: false, exists: true,
-              fileStat: stat ? { mtimeMs: stat.mtimeMs, size: stat.size } : null, backupAvailable,
+              doc,
+              revision: revisionOf(doc),
+              source: 'backup',
+              readOnly: false,
+              exists: true,
+              fileStat: stat ? { mtimeMs: stat.mtimeMs, size: stat.size } : null,
+              backupAvailable,
               ...(corrupt ? { corrupt } : {}),
             }
             this.cache = out
@@ -141,9 +184,14 @@ export class RoleStore {
     const doc = defaultDocument()
     const stat = await files.stat(paths.models).catch(() => null)
     const out: LoadedDoc = {
-      doc, revision: revisionOf(doc), source: corrupt !== undefined ? 'recovered' : 'default', readOnly: false,
-      exists: false, fileStat: stat && corrupt !== undefined ? { mtimeMs: stat.mtimeMs, size: stat.size } : null,
-      backupAvailable, ...(corrupt ? { corrupt } : {}),
+      doc,
+      revision: revisionOf(doc),
+      source: corrupt !== undefined ? 'recovered' : 'default',
+      readOnly: false,
+      exists: false,
+      fileStat: stat && corrupt !== undefined ? { mtimeMs: stat.mtimeMs, size: stat.size } : null,
+      backupAvailable,
+      ...(corrupt ? { corrupt } : {}),
     }
     this.cache = out
     return out
@@ -156,16 +204,27 @@ export class RoleStore {
       try {
         const next: ModelsDocument = { ...doc, updatedAt: nowIso(this.deps.clock.now()), updatedBy: 'migration' }
         await this.writeWithBackup(next)
-        this.deps.observability.audit({ action: 'config.migrated', actor: 'migration', target: 'models.json', summary: `v1→v${CONFIG_SCHEMA_VERSION}`, ok: true })
+        this.deps.observability.audit({
+          action: 'config.migrated',
+          actor: 'migration',
+          target: 'models.json',
+          summary: `v1→v${CONFIG_SCHEMA_VERSION}`,
+          ok: true,
+        })
       } catch (e) {
         this.deps.logger.warn('config.migration_persist_failed', { error: (e as Error).message })
-      } finally { await handle.release().catch(() => {}) }
+      } finally {
+        await handle.release().catch(() => {})
+      }
     })
   }
 
   private enqueueMutation<T>(fn: () => Promise<T>): Promise<T> {
     const run = this.lockChain.then(fn, fn)
-    this.lockChain = run.then(() => undefined, () => undefined)
+    this.lockChain = run.then(
+      () => undefined,
+      () => undefined,
+    )
     return run
   }
 
@@ -186,8 +245,11 @@ export class RoleStore {
     if (currentText !== null) {
       const bname = backupNameFor(clock.now())
       let target = bname
-      if (await files.stat(`${paths.backupsDir}/${target}`).catch(() => null)) target = bname.replace(/\.json$/, `-${randomBytes(2).toString('hex')}.json`)
-      await files.copyFile(paths.models, `${paths.backupsDir}/${target}`).catch((e) => { this.deps.logger.warn('config.backup_copy_failed', { error: (e as Error).message }) })
+      if (await files.stat(`${paths.backupsDir}/${target}`).catch(() => null))
+        target = bname.replace(/\.json$/, `-${randomBytes(2).toString('hex')}.json`)
+      await files.copyFile(paths.models, `${paths.backupsDir}/${target}`).catch((e) => {
+        this.deps.logger.warn('config.backup_copy_failed', { error: (e as Error).message })
+      })
       await files.copyFile(paths.models, paths.modelsBak).catch(() => {})
       await pruneRoleBackups(files, paths.backupsDir)
     }
@@ -196,8 +258,13 @@ export class RoleStore {
     await files.writeTextAtomic(paths.models, text)
     const stat = await files.stat(paths.models).catch(() => null)
     this.cache = {
-      doc: next, revision: revisionOf(next), source: 'file', readOnly: false, exists: true,
-      fileStat: stat ? { mtimeMs: stat.mtimeMs, size: stat.size } : null, backupAvailable: true,
+      doc: next,
+      revision: revisionOf(next),
+      source: 'file',
+      readOnly: false,
+      exists: true,
+      fileStat: stat ? { mtimeMs: stat.mtimeMs, size: stat.size } : null,
+      backupAvailable: true,
     }
     return this.cache.revision
   }
@@ -217,13 +284,32 @@ export class RoleStore {
           if (loaded.source === 'default') {
             const created: ModelsDocument = { ...loaded.doc, updatedAt: nowIso(this.deps.clock.now()), updatedBy: 'tool' }
             const rev = await this.writeWithBackup(created)
-            this.deps.observability.audit({ action: 'config.repair', actor: 'system', target: 'models.json', ok: true, correlationId: corr, summary: 'default-created' })
+            this.deps.observability.audit({
+              action: 'config.repair',
+              actor: 'system',
+              target: 'models.json',
+              ok: true,
+              correlationId: corr,
+              summary: 'default-created',
+            })
             return ok({ doc: created, revision: rev, changed: ['*'], note: '配置不存在，已写入默认配置' })
           }
           const repaired: ModelsDocument = { ...loaded.doc, updatedAt: nowIso(this.deps.clock.now()), updatedBy: 'tool' }
           const rev = await this.writeWithBackup(repaired)
-          this.deps.observability.audit({ action: 'config.repair', actor: 'system', target: 'models.json', ok: true, correlationId: corr, summary: loaded.source })
-          return ok({ doc: repaired, revision: rev, changed: ['*'], note: loaded.source === 'backup' ? '已从备份恢复' : '配置损坏，已重置为默认' })
+          this.deps.observability.audit({
+            action: 'config.repair',
+            actor: 'system',
+            target: 'models.json',
+            ok: true,
+            correlationId: corr,
+            summary: loaded.source,
+          })
+          return ok({
+            doc: repaired,
+            revision: rev,
+            changed: ['*'],
+            note: loaded.source === 'backup' ? '已从备份恢复' : '配置损坏，已重置为默认',
+          })
         }
         const expected = meta.expectedRevision
         if (expected !== undefined && expected !== loaded.revision) {
@@ -239,17 +325,29 @@ export class RoleStore {
           updatedBy: meta.actor === 'migration' ? 'migration' : meta.actor === 'system' ? 'tool' : meta.actor,
         })
         const rev = await this.writeWithBackup(next)
-        const auditAction = intent.action === 'reset' ? 'config.reset' : intent.action === 'set_budget' ? 'config.set_budget' : 'config.set_roles'
+        const auditAction =
+          intent.action === 'reset' ? 'config.reset' : intent.action === 'set_budget' ? 'config.set_budget' : 'config.set_roles'
         this.deps.observability.audit({
-          action: auditAction, actor: meta.actor, target: 'models.json',
+          action: auditAction,
+          actor: meta.actor,
+          target: 'models.json',
           summary: `${intent.action}${intent.action === 'set_roles' || intent.action === 'set_budget' ? ` budget=${next.budget}` : ''}`,
-          changed: applied.value.changed, ok: true, correlationId: corr,
+          changed: applied.value.changed,
+          ok: true,
+          correlationId: corr,
         })
         this.deps.observability.increment('cfg.writes')
         return ok({ doc: next, revision: rev, changed: applied.value.changed })
       } catch (e) {
         this.deps.observability.recordError('PSTACK_CFG_IO', corr, e instanceof Error ? e.message : String(e))
-        this.deps.observability.audit({ action: 'config.write', actor: meta.actor, target: 'models.json', ok: false, code: 'PSTACK_CFG_IO', correlationId: corr })
+        this.deps.observability.audit({
+          action: 'config.write',
+          actor: meta.actor,
+          target: 'models.json',
+          ok: false,
+          code: 'PSTACK_CFG_IO',
+          correlationId: corr,
+        })
         return fail('PSTACK_CFG_IO', undefined, e instanceof Error ? e.message : String(e))
       } finally {
         await handle.release().catch(() => {})
@@ -269,7 +367,11 @@ export class RoleStore {
   }
 
   /** UI 保存：提交完整草稿并带 expectedRevision 做 CAS；草稿中删除的角色显式置空。 */
-  async saveDraft(draft: { budget: Budget; roles: Record<string, RoleEntry[]> }, expectedRevision: string | undefined, actor: MutationMeta['actor']): Promise<Result<MutationOutcome>> {
+  async saveDraft(
+    draft: { budget: Budget; roles: Record<string, RoleEntry[]> },
+    expectedRevision: string | undefined,
+    actor: MutationMeta['actor'],
+  ): Promise<Result<MutationOutcome>> {
     const loaded = await this.load()
     const intent: SetupIntent = { action: 'set_roles', roles: { ...draft.roles }, budget: draft.budget }
     for (const existing of Object.keys(loaded.doc.roles)) {
@@ -278,7 +380,9 @@ export class RoleStore {
     return this.mutate(intent, { actor, ...(expectedRevision ? { expectedRevision } : {}) })
   }
 
-  invalidateCacheForTest(): void { this.cache = null }
+  invalidateCacheForTest(): void {
+    this.cache = null
+  }
 }
 
 export function isBudget(v: unknown): v is Budget {

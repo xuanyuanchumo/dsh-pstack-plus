@@ -2,7 +2,7 @@
 title: DSH 宿主能力与兼容性研究
 doc_id: research-host
 status: current
-version: 0.4.0
+version: 0.5.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -126,5 +126,7 @@ derived_from: []
 - 压缩事件、会话创建/恢复事件的公开名称与载荷字段。
 - 客户端插槽名 `plugins.detail.actions`、`conversation.input.left` 与 `slots.register` 签名；`ctx.locale`/`ctx.shortcuts` 命名空间。
 - Typert 服务注册与 `ctx.remote.$mount` 的 0.3 形状。
+
+> **0.5.0 实证回写（来自宿主 0.3.0-rc.5 实装源码与隔离冒烟）**：① `storageDomain` 可用：`open(domain, version, schema)` 返回带 `KvTable`（`get/put/delete/update/entries/keys/size`）的域句柄，`Domain.close()` 幂等；插件接入域 `pstack_plus_sessions`。② Gateway/Typert Remote：宿主 `dsh-api-gateway` 识别 `type:'service'` 服务，读取实例 `typertRemote={service,serviceKey,namespace}` 并按原型标记 `@deepseek-ai/dsh-typert-protocol/remote-methods`（`{version:1, methods:[{method:'read', invocation:{kind:'direct'}},{method:'write', ...}]}`）解析单参数普通方法；客户端贡献 descriptor 含 `id/service/namespace/method/implementation/invocation:{kind:'direct'}/parameters:[{name:'input',wire:'input',source:'json',codec}]/result`，严格 codec 为 `{mode:'strict',typeSymbol,create:()=>({parse})}`；客户端经 `ctx.get('remote.pstackPlus')` 获取命名空间方法。③ 子代理 provider 仅 `fork`（`capabilities: {agentOptions:true, agentPreset:false, outputSchema:true, depthLimit:true}, inheritsParentContext:true`），`agentPresets.list()` 返回数组（含 `id/broken`）；因此委派预设实机走 `prompt-fallback`（ADR-010），不复制标准预设 YAML。④ 实机 `ctx.reflect.provide`/`ctx.provide` 注册 `pstackPlus` 服务成功，冒烟断言 `capabilities.typertRemote=true` 与 `remote.service_registered`。
 
 > 以上每条都给 [22 路线图](../05-验证与交付/22-实施路线图与风险登记.md) 的 M0 探针脚本提供目标；探针结论回写本表与 [12 适配层设计](../04-架构与设计/12-详细设计-DSH适配与兼容性层.md) 的 C-* 能力矩阵。

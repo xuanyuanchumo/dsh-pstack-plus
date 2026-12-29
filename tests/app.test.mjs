@@ -13,7 +13,9 @@ import { RoleService } from '../dist/app/role-service.js'
 import { WorkflowService } from '../dist/app/workflow-service.js'
 import { CONFIG_SCHEMA_VERSION } from '../dist/shared/constants.js'
 
-async function tmp(prefix = 'psp-') { return mkdtemp(join(tmpdir(), prefix)) }
+async function tmp(prefix = 'psp-') {
+  return mkdtemp(join(tmpdir(), prefix))
+}
 function makeStack(root, settingsRaw = {}, catalogPort) {
   const clock = new FakeClock()
   const files = new NodeFilePort()
@@ -24,10 +26,14 @@ function makeStack(root, settingsRaw = {}, catalogPort) {
     available: () => true,
     policy: async () => ({ defaultRoute: { provider: 'anthropic', model: 'claude-a' } }),
     providers: async () => [{ id: 'anthropic', name: 'Anthropic' }],
-    models: async () => [{ id: 'claude-a', vendor: 'anthropic' }, { id: 'claude-plain', vendor: 'anthropic' }],
-    detail: async (_p, m) => (m === 'claude-a'
-      ? { efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'medium', vendor: 'anthropic', contextWindow: 1000 }
-      : { efforts: [], vendor: 'anthropic' }),
+    models: async () => [
+      { id: 'claude-a', vendor: 'anthropic' },
+      { id: 'claude-plain', vendor: 'anthropic' },
+    ],
+    detail: async (_p, m) =>
+      m === 'claude-a'
+        ? { efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'medium', vendor: 'anthropic', contextWindow: 1000 }
+        : { efforts: [], vendor: 'anthropic' },
   }
   const catalog = new ModelCatalogService(port, clock, obs)
   const roles = new RoleService({ files, clock, paths, catalog, observability: obs, logger: obs, settings })
@@ -66,7 +72,8 @@ test('settings: defaults, invalid values fallback/clamp and warnings', () => {
 })
 
 test('role store: default load, set_roles CAS, budget, saveDraft explicit clear, reset, backup', async () => {
-  const t = await tmp(); const s = makeStack(t)
+  const t = await tmp()
+  const s = makeStack(t)
   try {
     await s.obs.init()
     const loaded = await s.roles.load()
@@ -74,12 +81,20 @@ test('role store: default load, set_roles CAS, budget, saveDraft explicit clear,
     assert.equal(loaded.doc.budget, 'large')
     const r0 = loaded.revision
 
-    const set1 = await s.roles.setup({
-      intent: {
-        action: 'set_roles', budget: 'medium',
-        roles: { 'feature, refactoring': [{ provider: 'anthropic', model: 'claude-a', effort: 'high' }], 'swarm workers': ['inherit-parent'] },
-      }, expectedRevision: r0,
-    }, 'ui')
+    const set1 = await s.roles.setup(
+      {
+        intent: {
+          action: 'set_roles',
+          budget: 'medium',
+          roles: {
+            'feature, refactoring': [{ provider: 'anthropic', model: 'claude-a', effort: 'high' }],
+            'swarm workers': ['inherit-parent'],
+          },
+        },
+        expectedRevision: r0,
+      },
+      'ui',
+    )
     assert.equal(set1.ok, true)
     assert.equal(set1.value.revision.length > 0, true)
     const r1 = set1.value.revision
@@ -94,7 +109,11 @@ test('role store: default load, set_roles CAS, budget, saveDraft explicit clear,
     assert.equal(budget.value.doc.budget, 'small')
     assert.deepEqual(budget.value.changed, ['budget'])
 
-    const draft = await s.roles.saveDraft({ budget: 'large', roles: { 'bug-fix': [{ provider: 'anthropic', model: 'claude-a' }] } }, budget.value.revision, 'ui')
+    const draft = await s.roles.saveDraft(
+      { budget: 'large', roles: { 'bug-fix': [{ provider: 'anthropic', model: 'claude-a' }] } },
+      budget.value.revision,
+      'ui',
+    )
     assert.equal(draft.ok, true)
     assert.equal(draft.value.doc.roles['bug-fix'].entries.length, 1)
     assert.equal(draft.value.doc.roles['feature, refactoring'], undefined, '未出现在草稿的既有角色应被清除')
@@ -104,7 +123,18 @@ test('role store: default load, set_roles CAS, budget, saveDraft explicit clear,
     assert.ok(files.length >= 1 && files.length <= 3, `backups=${files.join(',')}`)
     assert.ok((await s.files.stat(s.paths.modelsBak))?.isFile)
 
-    const badRole = await s.roles.mutate({ action: 'set_roles', roles: { 'swarm workers': [{ provider: 'a', model: 'b' }, { provider: 'a', model: 'c' }] } }, { actor: 'ui' })
+    const badRole = await s.roles.mutate(
+      {
+        action: 'set_roles',
+        roles: {
+          'swarm workers': [
+            { provider: 'a', model: 'b' },
+            { provider: 'a', model: 'c' },
+          ],
+        },
+      },
+      { actor: 'ui' },
+    )
     assert.equal(badRole.ok, false)
     assert.equal(badRole.code, 'PSTACK_CFG_INVALID')
 
@@ -125,11 +155,14 @@ test('role store: default load, set_roles CAS, budget, saveDraft explicit clear,
     assert.equal(note.ok, true)
     assert.equal(note.value.changed.length, 0)
     assert.equal(note.value.note, '没有变化')
-  } finally { await rm(t, { recursive: true, force: true }) }
+  } finally {
+    await rm(t, { recursive: true, force: true })
+  }
 })
 
 test('role store: corrupt quarantine + backup recovery, unsupported version readonly, repair', async () => {
-  const t = await tmp(); const s = makeStack(t)
+  const t = await tmp()
+  const s = makeStack(t)
   try {
     await s.obs.init()
     // 生成一份合法配置与备份
@@ -161,7 +194,11 @@ test('role store: corrupt quarantine + backup recovery, unsupported version read
     assert.equal(blocked.code, 'PSTACK_CFG_VERSION')
 
     // 恢复合法文件后损坏且无备份 → recovered，repair 写回默认
-    await writeFile(s.paths.models, JSON.stringify({ schemaVersion: 2, budget: 'small', roles: { 'bug-fix': { entries: ['inherit-parent'] } } }), 'utf8')
+    await writeFile(
+      s.paths.models,
+      JSON.stringify({ schemaVersion: 2, budget: 'small', roles: { 'bug-fix': { entries: ['inherit-parent'] } } }),
+      'utf8',
+    )
     await rm(s.paths.modelsBak, { force: true })
     await writeFile(s.paths.models, '{"schemaVersion":2,"budget":"nope"}', 'utf8')
     s.roles.invalidateCacheForTest()
@@ -175,7 +212,9 @@ test('role store: corrupt quarantine + backup recovery, unsupported version read
     const rep2 = await s.roles.mutate({ action: 'repair' }, { actor: 'ui' })
     assert.equal(rep2.ok, true)
     assert.equal(rep2.value.changed.length, 0)
-  } finally { await rm(t, { recursive: true, force: true }) }
+  } finally {
+    await rm(t, { recursive: true, force: true })
+  }
 })
 
 test('role service: resolve routing, degraded catalog fallback, resolveAll shape', async () => {
@@ -194,10 +233,17 @@ test('role service: resolve routing, degraded catalog fallback, resolveAll shape
   const s = makeStack(t, { workflow: { defaultMode: 'on' } }, port)
   try {
     await s.obs.init()
-    await s.roles.mutate({ action: 'set_roles', budget: 'medium', roles: {
-      'bug-fix': [{ provider: 'anthropic', model: 'claude-a', effort: 'xhigh' }],
-      'arena runners': [{ provider: 'anthropic', model: 'claude-a' }, 'inherit-parent'],
-    } }, { actor: 'ui' })
+    await s.roles.mutate(
+      {
+        action: 'set_roles',
+        budget: 'medium',
+        roles: {
+          'bug-fix': [{ provider: 'anthropic', model: 'claude-a', effort: 'xhigh' }],
+          'arena runners': [{ provider: 'anthropic', model: 'claude-a' }, 'inherit-parent'],
+        },
+      },
+      { actor: 'ui' },
+    )
     const pick = await s.roles.resolve('bug-fix')
     assert.equal(pick.ok, true)
     assert.equal(pick.value.effectiveSummary, 'anthropic/claude-a @high')
@@ -222,6 +268,7 @@ test('role service: resolve routing, degraded catalog fallback, resolveAll shape
     assert.equal(down.value.resolution.degraded, true)
     const allDown = await s.roles.resolveAll()
     assert.equal(allDown.catalogOk, false)
-  } finally { await rm(t, { recursive: true, force: true }) }
+  } finally {
+    await rm(t, { recursive: true, force: true })
+  }
 })
-

@@ -24,7 +24,8 @@ export function checkSchemaSubset(node, path = '$') {
   }
   if (node.required !== undefined) {
     assert.equal(node.type, 'object', `${path}: required 仅限 object`)
-    for (const name of node.required) assert.ok(Object.hasOwn(node.properties ?? {}, name), `${path}: required 未在 properties 声明 ${name}`)
+    for (const name of node.required)
+      assert.ok(Object.hasOwn(node.properties ?? {}, name), `${path}: required 未在 properties 声明 ${name}`)
   }
   if (node.additionalProperties !== undefined) {
     assert.equal(node.type, 'object', `${path}: additionalProperties 仅限 object`)
@@ -38,7 +39,8 @@ export function checkSchemaSubset(node, path = '$') {
     assert.ok(Array.isArray(node.enum) && node.enum.length > 0, `${path}: enum 非空数组`)
     for (const v of node.enum) assert.ok(v === null || ['string', 'number', 'boolean'].includes(typeof v), `${path}: enum 必须标量`)
   }
-  if (node.const !== undefined) assert.ok(node.const === null || ['string', 'number', 'boolean'].includes(typeof node.const), `${path}: const 必须标量`)
+  if (node.const !== undefined)
+    assert.ok(node.const === null || ['string', 'number', 'boolean'].includes(typeof node.const), `${path}: const 必须标量`)
 }
 
 /** 假 Cordis Context：get/on/effect 最小语义；effect 返回 Disposable 并跟踪清理。 */
@@ -75,7 +77,9 @@ export function fakeCtx(services = {}, opts = {}) {
     },
   }
   return {
-    ctx, listeners, effectDisposers,
+    ctx,
+    listeners,
+    effectDisposers,
     async emit(event, ...args) {
       const arr = [...(listeners.get(event) ?? [])]
       let last = args
@@ -89,7 +93,8 @@ export function fakeToolsRegistry() {
   const map = new Map()
   const calls = []
   return {
-    map, calls,
+    map,
+    calls,
     register(def) {
       calls.push(def)
       // 复刻宿主校验：isConcurrencySafe 必须是函数（布尔会被 pipeline 直接调用崩）
@@ -104,7 +109,9 @@ export function fakeToolsRegistry() {
       assert.equal(typeof def.execute, 'function')
       if (map.has(def.name)) throw new Error(`duplicate tool ${def.name}`)
       map.set(def.name, def)
-      return () => { map.delete(def.name) }
+      return () => {
+        map.delete(def.name)
+      }
     },
   }
 }

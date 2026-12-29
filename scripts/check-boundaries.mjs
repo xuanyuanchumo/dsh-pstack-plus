@@ -14,9 +14,7 @@ const WARN = 300
 const LINE_SOFT = 200
 
 // 精确豁免列表（ADR-007 决策 2；仅生成物/上游只读资产，不接受宽泛 glob）
-const EXACT_EXEMPT = new Set([
-  'skills/dist/manifest.json', 'skills/upstream.lock.json', 'skills/transform-rules.json', 'package-lock.json',
-])
+const EXACT_EXEMPT = new Set(['skills/dist/manifest.json', 'skills/upstream.lock.json', 'skills/transform-rules.json', 'package-lock.json'])
 const EXEMPT_PREFIXES = ['dist/', 'skills/dist/', 'skills/upstream/', 'node_modules/', 'docs/']
 
 const isExempt = (rel) => EXACT_EXEMPT.has(rel) || EXEMPT_PREFIXES.some((p) => rel.startsWith(p))
@@ -47,11 +45,14 @@ function scanSourceFiles() {
 }
 
 function stripCommentLines(text) {
-  return text.split(/\r?\n/).map((line) => {
-    const t = line.trim()
-    if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return ''
-    return line.replace(/\/\/.*$/, '')
-  }).join('\n')
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      const t = line.trim()
+      if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return ''
+      return line.replace(/\/\/.*$/, '')
+    })
+    .join('\n')
 }
 
 function extractImports(text) {
@@ -67,7 +68,14 @@ function extractImports(text) {
 
 function resolveRelative(fromRel, spec) {
   const base = resolve(ROOT, dirname(fromRel), spec)
-  const candidates = [base, base.replace(/\.js$/, '.ts'), base.replace(/\.js$/, '.tsx'), `${base}.ts`, `${base}.tsx`, join(base, 'index.ts')]
+  const candidates = [
+    base,
+    base.replace(/\.js$/, '.ts'),
+    base.replace(/\.js$/, '.tsx'),
+    `${base}.ts`,
+    `${base}.tsx`,
+    join(base, 'index.ts'),
+  ]
   for (const c of candidates) {
     if (existsSync(c) && statSync(c).isFile()) {
       return norm(relative(ROOT, c))
@@ -83,7 +91,8 @@ function layerViolation(rel, spec) {
   if (spec.startsWith('@deepseek-ai/')) {
     return from === 'host' ? null : `分层违规：${rel} 不允许导入宿主包 ${spec}`
   }
-  const nodeBuiltin = spec.startsWith('node:') || ['fs', 'path', 'crypto', 'child_process', 'http', 'os', 'url', 'util', 'stream'].includes(spec)
+  const nodeBuiltin =
+    spec.startsWith('node:') || ['fs', 'path', 'crypto', 'child_process', 'http', 'os', 'url', 'util', 'stream'].includes(spec)
   if (nodeBuiltin) {
     if (from === 'host') return null
     if (from === 'app') {
@@ -101,7 +110,7 @@ function layerViolation(rel, spec) {
   const target = resolveRelative(rel, spec)
   const to = target.startsWith('src/') ? target.split('/')[1] : null
   if (!to) return null
-  if (from === 'domain' && (to === 'app' || to === 'host' || to === 'client' || to === 'shared' && false)) {
+  if (from === 'domain' && (to === 'app' || to === 'host' || to === 'client' || (to === 'shared' && false))) {
     return `分层违规：domain 不允许依赖 ${to}（${rel} → ${spec}）`
   }
   if (from === 'shared' && ['domain', 'app', 'host', 'client'].includes(to)) return `分层违规：shared 不允许依赖 ${to}（${rel} → ${spec}）`
@@ -123,8 +132,10 @@ function scanDangerous(rel, text, warnings, errors) {
     if (/dangerouslySetInnerHTML|\.innerHTML\s*=|javascript:/.test(line)) errors.push(`危险 API：${rel}:${ln} ${line.trim().slice(0, 80)}`)
     if (/\beval\s*\(|new\s+Function\s*\(/.test(line)) errors.push(`危险 API：${rel}:${ln} ${line.trim().slice(0, 80)}`)
     if (from === 'domain' || from === 'shared') {
-      if (/(^|[^.\w])set(?:Timeout|Interval)\s*\(/.test(line) && !isDecl(line)) errors.push(`时钟违规：${rel}:${ln} 禁止直接使用 setTimeout/setInterval（使用 ClockPort）`)
-      if (/(?<![A-Za-z0-9_$])Buffer\b/.test(line)) errors.push(`纯净违规：${rel}:${ln} 禁止 Buffer（使用 shared/util 的 UTF-8/base64url 工具）`)
+      if (/(^|[^.\w])set(?:Timeout|Interval)\s*\(/.test(line) && !isDecl(line))
+        errors.push(`时钟违规：${rel}:${ln} 禁止直接使用 setTimeout/setInterval（使用 ClockPort）`)
+      if (/(?<![A-Za-z0-9_$])Buffer\b/.test(line))
+        errors.push(`纯净违规：${rel}:${ln} 禁止 Buffer（使用 shared/util 的 UTF-8/base64url 工具）`)
     }
     if (from === 'app' && /(^|[^.\w])set(?:Timeout|Interval)\s*\(/.test(line) && !isDecl(line)) {
       errors.push(`时钟违规：${rel}:${ln} app 层必须使用 ClockPort.setTimeout/setInterval`)
@@ -171,10 +182,13 @@ export function analyze(files, opts = {}) {
     const lineCount = text.split(/\r?\n/).length
     if (lineCount > HARD) errors.push(`行数超限：${rel} ${lineCount} > ${HARD}（请按职责拆分）`)
     else if (lineCount > WARN) warnings.push(`行数预警：${rel} ${lineCount} > ${WARN}`)
-    text.split(/\r?\n/).forEach((l, i) => { if (l.length > LINE_SOFT) longLines.push(`${rel}:${i + 1} 行长 ${l.length}`) })
-    if (rel !== 'scripts/check-boundaries.mjs') for (const m of text.matchAll(/TODO\b([^\n]*)/g)) {
-      if (!/\(M\d+\)|@[A-Za-z0-9_-]+/.test(m[0])) todos.push(`${rel}: ${m[0].trim().slice(0, 80)}`)
-    }
+    text.split(/\r?\n/).forEach((l, i) => {
+      if (l.length > LINE_SOFT) longLines.push(`${rel}:${i + 1} 行长 ${l.length}`)
+    })
+    if (rel !== 'scripts/check-boundaries.mjs')
+      for (const m of text.matchAll(/TODO\b([^\n]*)/g)) {
+        if (!/\(M\d+\)|@[A-Za-z0-9_-]+/.test(m[0])) todos.push(`${rel}: ${m[0].trim().slice(0, 80)}`)
+      }
     const imports = extractImports(text)
     for (const imp of imports) {
       const v = layerViolation(rel, imp.spec)
@@ -207,11 +221,17 @@ export function selfTest() {
   const r2 = analyze({ 'skills/dist/x.ts': line(500), 'dist/host/index.js': line(500) }, { skipPaths: ['skills/dist/', 'dist/'] })
   cases.push(['精确豁免生效', r2.errors.length === 0])
   // 3) 跨层导入失败（domain → node:fs / app → host）
-  const r3 = analyze({ 'src/domain/a.ts': `import { readFileSync } from 'node:fs'\nimport { x } from '../host/b.js'\nconst y = 1`, 'src/host/b.ts': 'export const x = 1' })
+  const r3 = analyze({
+    'src/domain/a.ts': `import { readFileSync } from 'node:fs'\nimport { x } from '../host/b.js'\nconst y = 1`,
+    'src/host/b.ts': 'export const x = 1',
+  })
   cases.push(['domain 导入 node:fs 必须失败', r3.errors.some((e) => e.includes('node:fs'))])
   cases.push(['domain 导入 host 必须失败', r3.errors.some((e) => e.includes('domain 不允许依赖 host'))])
   // 4) 循环依赖失败
-  const r4 = analyze({ 'src/app/a.ts': `import { b } from './b.js'\nexport const a = () => b`, 'src/app/b.ts': `import { a } from './a.js'\nexport const b = () => a` })
+  const r4 = analyze({
+    'src/app/a.ts': `import { b } from './b.js'\nexport const a = () => b`,
+    'src/app/b.ts': `import { a } from './a.js'\nexport const b = () => a`,
+  })
   cases.push(['循环依赖必须失败', r4.errors.some((e) => e.includes('循环依赖'))])
   // 5) 直接 setTimeout app 层失败
   const r5 = analyze({ 'src/app/c.ts': `export function f() { setTimeout(() => {}, 1) }` })

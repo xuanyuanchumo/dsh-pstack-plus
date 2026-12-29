@@ -25,7 +25,10 @@ export interface ScriptDescriptor {
 
 export const SCRIPT_DESCRIPTORS: Record<ScriptId, ScriptDescriptor> = {
   'watch-pr': {
-    id: 'watch-pr', title: 'Watch PR / stack status', risk: 'read-only', runtime: 'node',
+    id: 'watch-pr',
+    title: 'Watch PR / stack status',
+    risk: 'read-only',
+    runtime: 'node',
     entry: 'skills/dist/skills/poteto-mode/scripts/watch-pr/cli.ts',
     description: '查询 GitHub PR/stack 状态快照（只读，--status-only 一次输出）',
     params: [
@@ -40,7 +43,10 @@ export const SCRIPT_DESCRIPTORS: Record<ScriptId, ScriptDescriptor> = {
     hints: ['需要 GitHub CLI (gh) 已登录，或 GH_TOKEN 环境变量'],
   },
   'worktree-audit': {
-    id: 'worktree-audit', title: 'Worktree audit', risk: 'read-only', runtime: 'sh',
+    id: 'worktree-audit',
+    title: 'Worktree audit',
+    risk: 'read-only',
+    runtime: 'sh',
     entry: 'skills/dist/skills/poteto-mode/scripts/worktree-audit.sh',
     description: '审计 git worktree 状态（POSIX sh 脚本）',
     params: [
@@ -50,7 +56,10 @@ export const SCRIPT_DESCRIPTORS: Record<ScriptId, ScriptDescriptor> = {
     hints: ['Windows 无 sh 时会报 RUNTIME_MISSING；可在 Git Bash/WSL 环境运行'],
   },
   'decision-log': {
-    id: 'decision-log', title: 'Decision log', risk: 'writes-scratch', runtime: 'node',
+    id: 'decision-log',
+    title: 'Decision log',
+    risk: 'writes-scratch',
+    runtime: 'node',
     entry: 'host/script-entries/decision-log.js',
     description: '向 scratch 下的 TSV 决策日志追加一行（自动转义/防公式注入/表头）',
     params: [
@@ -64,7 +73,10 @@ export const SCRIPT_DESCRIPTORS: Record<ScriptId, ScriptDescriptor> = {
     hints: ['日志写入 $DSH_HOME/pstack-plus/scratch（按会话隔离，7 天清理）'],
   },
   'statechart-tla': {
-    id: 'statechart-tla', title: 'Statechart (TLA+)', risk: 'read-only', runtime: 'node',
+    id: 'statechart-tla',
+    title: 'Statechart (TLA+)',
+    risk: 'read-only',
+    runtime: 'node',
     entry: 'skills/dist/skills/statechart/scripts/statechart.ts',
     description: '用 TLC 校验 TLA+ 模型并输出状态图（产物写入 scratch）',
     params: [
@@ -75,7 +87,10 @@ export const SCRIPT_DESCRIPTORS: Record<ScriptId, ScriptDescriptor> = {
     hints: ['首次运行需要 mise 安装 TLC/Java 并有网络；产物输出到 scratch'],
   },
   'statechart-lean': {
-    id: 'statechart-lean', title: 'Statechart (Lean 4)', risk: 'read-only', runtime: 'node',
+    id: 'statechart-lean',
+    title: 'Statechart (Lean 4)',
+    risk: 'read-only',
+    runtime: 'node',
     entry: 'skills/dist/skills/statechart/scripts/statechart.ts',
     description: '展开 Lean 4 定理并输出引理依赖图/证明树（产物写入 scratch）',
     params: [

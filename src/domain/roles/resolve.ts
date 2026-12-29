@@ -2,13 +2,15 @@
  * 角色解析纯逻辑（09 §3/§4）：evalEntry / resolveRole / resolveAll / selectCrossJudge。
  * 不触发 IO；目录、策略、父路由均以快照注入。
  */
-import {
-  ROLE_DEFS, CROSS_JUDGE_KEY, type Budget, type Effort, type RoleDef,
-} from '../../shared/constants.js'
+import { ROLE_DEFS, CROSS_JUDGE_KEY, type Budget, type Effort, type RoleDef } from '../../shared/constants.js'
 import { problem, type PstackCode, type PstackProblem } from '../../shared/errors.js'
 import { checkEffort } from './budget.js'
 
-export interface RouteRef { provider: string; model: string; effort?: Effort }
+export interface RouteRef {
+  provider: string
+  model: string
+  effort?: Effort
+}
 export type RoleEntry = 'inherit-parent' | 'auto' | RouteRef
 export type RoleValue = { entries: RoleEntry[] }
 
@@ -96,7 +98,11 @@ for (const def of ROLE_DEFS) {
 /** 规范化角色名：大小写/空格/逗号差异；未知返回 null。 */
 export function findRole(name: string): RoleDef | null {
   if (typeof name !== 'string') return null
-  const k = name.trim().toLowerCase().replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ')
+  const k = name
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/\s*,\s*/g, ', ')
   return ROLE_LOOKUP.get(k) ?? ROLE_LOOKUP.get(k.replace(/, /g, ' ')) ?? null
 }
 
@@ -137,10 +143,16 @@ function policyAllows(route: { provider: string; model: string; effort?: string 
   if (policy.mode === 'unrestricted') return true
   if (policy.mode === 'unavailable') return false
   const allow = policy.allowedRoutes ?? []
-  return allow.some((a) => a.provider === route.provider && a.model === route.model && (a.effort === undefined || a.effort === route.effort))
+  return allow.some(
+    (a) => a.provider === route.provider && a.model === route.model && (a.effort === undefined || a.effort === route.effort),
+  )
 }
 
-interface EntryResult { route?: EffectiveRoute; problem?: RoleProblem; catalogTransient?: boolean }
+interface EntryResult {
+  route?: EffectiveRoute
+  problem?: RoleProblem
+  catalogTransient?: boolean
+}
 
 function evalExplicit(entry: RouteRef, ctx: ResolveContext, index: number, fromArgs: boolean): EntryResult {
   const pcode = (code: PstackCode, extra?: string, suggestions?: string[]): EntryResult => ({
@@ -154,12 +166,16 @@ function evalExplicit(entry: RouteRef, ctx: ResolveContext, index: number, fromA
   }
   // 策略不可用：任何情况下都硬失败（fail-closed，策略判定先于目录）
   if (ctx.policy.mode === 'unavailable') {
-    return pcode('PSTACK_MODEL_POLICY_DENIED', `宿主策略不可用（${ctx.policy.error ?? '读取失败'}）`, ['在宿主设置中检查 subagentModelSelection'])
+    return pcode('PSTACK_MODEL_POLICY_DENIED', `宿主策略不可用（${ctx.policy.error ?? '读取失败'}）`, [
+      '在宿主设置中检查 subagentModelSelection',
+    ])
   }
   // 目录不可用时无法计算预算移位后的 effort，保守按原始路由做策略预检
   if (!ctx.catalog.ok) {
     if (entry.effort !== undefined && !policyAllows({ provider: entry.provider, model: entry.model, effort: entry.effort }, ctx.policy)) {
-      return pcode('PSTACK_MODEL_POLICY_DENIED', `${entry.provider}/${entry.model} 不在宿主允许路由中`, ['在宿主设置中开放该模型；或改为 inherit-parent'])
+      return pcode('PSTACK_MODEL_POLICY_DENIED', `${entry.provider}/${entry.model} 不在宿主允许路由中`, [
+        '在宿主设置中开放该模型；或改为 inherit-parent',
+      ])
     }
     return { catalogTransient: true, problem: { ...problem('PSTACK_CATALOG_UNAVAILABLE'), index } }
   }
@@ -168,13 +184,21 @@ function evalExplicit(entry: RouteRef, ctx: ResolveContext, index: number, fromA
     const transient = !provider || provider.status === 'error'
     return {
       ...(transient && fromArgs ? { catalogTransient: false } : {}),
-      problem: { ...problem('PSTACK_ROUTE_NOT_FOUND', `provider "${entry.provider}" 不存在或不可用`), index, suggestions: suggestionsFor(ctx.catalog) },
+      problem: {
+        ...problem('PSTACK_ROUTE_NOT_FOUND', `provider "${entry.provider}" 不存在或不可用`),
+        index,
+        suggestions: suggestionsFor(ctx.catalog),
+      },
     }
   }
   const model = provider.models.find((m) => m.id === entry.model)
   if (!model) {
     return {
-      problem: { ...problem('PSTACK_ROUTE_NOT_FOUND', `provider "${entry.provider}" 下没有模型 "${entry.model}"`), index, suggestions: suggestionsFor(ctx.catalog, entry.provider) },
+      problem: {
+        ...problem('PSTACK_ROUTE_NOT_FOUND', `provider "${entry.provider}" 下没有模型 "${entry.model}"`),
+        index,
+        suggestions: suggestionsFor(ctx.catalog, entry.provider),
+      },
     }
   }
   if (entry.effort !== undefined && model.effortsKnown === false) {
@@ -182,16 +206,28 @@ function evalExplicit(entry: RouteRef, ctx: ResolveContext, index: number, fromA
   }
   const check = checkEffort(entry.effort, ctx.budget, model.efforts)
   if (!check.ok) {
-    const why = check.reason === 'NO_EFFORT_SUPPORT' ? '该模型不支持 reasoning effort，请省略 effort' : `当前预算 ${ctx.budget} 下需要 "${String(check.effort ?? '')}" 但可用集合为 [${model.efforts.join(', ')}]`
-    return pcode('PSTACK_EFFORT_UNSUPPORTED', why, check.available.length ? [`可用 efforts：${check.available.join(' | ')}`, '或省略 effort'] : ['省略 effort'])
+    const why =
+      check.reason === 'NO_EFFORT_SUPPORT'
+        ? '该模型不支持 reasoning effort，请省略 effort'
+        : `当前预算 ${ctx.budget} 下需要 "${String(check.effort ?? '')}" 但可用集合为 [${model.efforts.join(', ')}]`
+    return pcode(
+      'PSTACK_EFFORT_UNSUPPORTED',
+      why,
+      check.available.length ? [`可用 efforts：${check.available.join(' | ')}`, '或省略 effort'] : ['省略 effort'],
+    )
   }
   // 最终策略核验：宿主实际看到的是预算移位后的路由（含 effort），allowlist 带 effort 约束时按 effective 判定
   const effectiveEffort = entry.effort === undefined ? undefined : check.effort
-  if (effectiveEffort !== undefined && !policyAllows({ provider: entry.provider, model: entry.model, effort: effectiveEffort }, ctx.policy)) {
+  if (
+    effectiveEffort !== undefined &&
+    !policyAllows({ provider: entry.provider, model: entry.model, effort: effectiveEffort }, ctx.policy)
+  ) {
     return pcode('PSTACK_MODEL_POLICY_DENIED', `预算变换后的 effort "${effectiveEffort}" 不在宿主允许路由中`, ['调整预算或宿主允许路由'])
   }
   const route: EffectiveRoute = {
-    kind: 'route', provider: entry.provider, model: entry.model,
+    kind: 'route',
+    provider: entry.provider,
+    model: entry.model,
     ...(check.effort === undefined ? {} : { effort: check.effort }),
     vendor: model.vendor ?? inferVendor(entry.provider, entry.model),
     ...(entry.effort === undefined ? {} : { baseEffort: entry.effort }),
@@ -214,11 +250,19 @@ export function isCrossJudgeRole(roleKey: string): boolean {
  */
 export function resolveRole(roleKey: string, configured: RoleValue | null, ctx: ResolveContext): RoleResolution {
   const budget = ctx.budget
-  const base: RoleResolution = { role: roleKey, configured: configured !== null, requested: configured, effective: [], via: 'inherit', degraded: false, problems: [], budget }
+  const base: RoleResolution = {
+    role: roleKey,
+    configured: configured !== null,
+    requested: configured,
+    effective: [],
+    via: 'inherit',
+    degraded: false,
+    problems: [],
+    budget,
+  }
   const panel = isPanelRole(roleKey)
-  const entries: RoleEntry[] = ctx.argsExplicit && ctx.argsRoute
-    ? [ctx.argsRoute]
-    : configured?.entries?.length ? configured.entries : ['inherit-parent']
+  const entries: RoleEntry[] =
+    ctx.argsExplicit && ctx.argsRoute ? [ctx.argsRoute] : configured?.entries?.length ? configured.entries : ['inherit-parent']
 
   if (!panel && entries.length > 1 && !(ctx.argsExplicit && ctx.argsRoute)) {
     base.problems.push({ ...problem('PSTACK_CFG_INVALID', `单值角色 "${roleKey}" 只能有 1 项`), index: 0 })
@@ -293,6 +337,7 @@ export function selectCrossJudge(candidates: readonly EffectiveRoute[], parentVe
 }
 
 export function summarizeEffective(route: EffectiveRoute): string {
-  if (route.kind === 'inherit') return route.hostDefault ? `inherit-parent (host default ${route.hostDefault.provider}/${route.hostDefault.model})` : 'inherit-parent'
+  if (route.kind === 'inherit')
+    return route.hostDefault ? `inherit-parent (host default ${route.hostDefault.provider}/${route.hostDefault.model})` : 'inherit-parent'
   return `${route.provider}/${route.model}${route.effort ? ` @${route.effort}` : ''}`
 }

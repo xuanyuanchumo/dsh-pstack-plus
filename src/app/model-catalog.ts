@@ -2,9 +2,7 @@
  * 模型目录服务（09 §3.1 / 14 §3）：TTL 快照 + 按需 detail 缓存 + 策略快照。
  * 永不抛异常给调用方：失败以 CatalogSnapshot.ok=false / PolicySnapshot.mode='unavailable' 表达。
  */
-import {
-  CATALOG_PROVIDER_TIMEOUT_MS, CATALOG_TTL_MS, CATALOG_TOTAL_TIMEOUT_MS,
-} from '../shared/constants.js'
+import { CATALOG_PROVIDER_TIMEOUT_MS, CATALOG_TTL_MS, CATALOG_TOTAL_TIMEOUT_MS } from '../shared/constants.js'
 import { inferVendor, type CatalogModel, type CatalogProvider, type CatalogSnapshot, type PolicySnapshot } from '../domain/roles/resolve.js'
 import { withTimeout } from '../shared/util.js'
 import type { CatalogPort, ClockPort, LoggerPort, RawModelDetail } from './ports.js'
@@ -12,9 +10,7 @@ import type { CatalogPort, ClockPort, LoggerPort, RawModelDetail } from './ports
 const MODEL_CAP_PER_PROVIDER = 80
 const DETAIL_CACHE_TTL_MS = 60_000
 
-export type RouteDetail =
-  | { ok: true; detail: RawModelDetail }
-  | { ok: false; reason: 'NOT_FOUND' | 'UNAVAILABLE'; message: string }
+export type RouteDetail = { ok: true; detail: RawModelDetail } | { ok: false; reason: 'NOT_FOUND' | 'UNAVAILABLE'; message: string }
 
 export class ModelCatalogService {
   private snapshotCache: { snap: CatalogSnapshot; expiresAt: number } | null = null
@@ -50,7 +46,8 @@ export class ModelCatalogService {
           snap = { available: true, mode: 'unrestricted', ...(raw.defaultRoute ? { defaultRoute: raw.defaultRoute } : {}) }
         } else {
           snap = {
-            available: true, mode: 'allowlist',
+            available: true,
+            mode: 'allowlist',
             allowedRoutes: raw.allowedRoutes.filter((r) => r && typeof r.provider === 'string' && typeof r.model === 'string'),
             ...(raw.defaultRoute ? { defaultRoute: raw.defaultRoute } : {}),
           }
@@ -71,8 +68,10 @@ export class ModelCatalogService {
     if (!force && this.snapshotCache && this.snapshotCache.expiresAt > now) return this.snapshotCache.snap
     if (!force && this.inflight) return this.inflight
     const p = this.buildSnapshot().catch((e): CatalogSnapshot => ({
-      providers: [], fetchedAt: this.clock.now(),
-      errors: [{ provider: '*', message: e instanceof Error ? e.message : String(e) }], ok: false,
+      providers: [],
+      fetchedAt: this.clock.now(),
+      errors: [{ provider: '*', message: e instanceof Error ? e.message : String(e) }],
+      ok: false,
     }))
     this.inflight = p
     try {
@@ -94,29 +93,40 @@ export class ModelCatalogService {
     try {
       rawProviders = await withTimeout(this.port.providers(), CATALOG_PROVIDER_TIMEOUT_MS, this.clock)
     } catch (e) {
-      return { providers: [], fetchedAt, errors: [{ provider: '*', message: `listProviders 失败：${e instanceof Error ? e.message : String(e)}` }], ok: false }
+      return {
+        providers: [],
+        fetchedAt,
+        errors: [{ provider: '*', message: `listProviders 失败：${e instanceof Error ? e.message : String(e)}` }],
+        ok: false,
+      }
     }
     const deadline = fetchedAt + CATALOG_TOTAL_TIMEOUT_MS
-    const providers: CatalogProvider[] = await Promise.all(rawProviders.slice(0, 12).map(async (p): Promise<CatalogProvider> => {
-      try {
-        const models = await withTimeout(this.port.models(p.id), CATALOG_PROVIDER_TIMEOUT_MS, this.clock)
-        const shaped = await Promise.all(models.slice(0, MODEL_CAP_PER_PROVIDER).map(async (m): Promise<CatalogModel> => {
-          const detail = this.clock.now() < deadline ? await this.fetchDetail(p.id, m.id) : null
-          return {
-            provider: p.id, id: m.id, ...(m.name ? { name: m.name } : {}),
-            vendor: m.vendor ?? detail?.vendor ?? inferVendor(p.id, m.id),
-            efforts: detail?.efforts ?? [],
-            ...(detail?.defaultEffort ? { defaultEffort: detail.defaultEffort } : {}),
-            effortsKnown: !!detail,
-          }
-        }))
-        return { id: p.id, name: p.name || p.id, status: 'ok', models: shaped }
-      } catch (e) {
-        const message = e instanceof Error ? e.message : String(e)
-        errors.push({ provider: p.id, message })
-        return { id: p.id, name: p.name || p.id, status: 'error', error: message, models: [] }
-      }
-    }))
+    const providers: CatalogProvider[] = await Promise.all(
+      rawProviders.slice(0, 12).map(async (p): Promise<CatalogProvider> => {
+        try {
+          const models = await withTimeout(this.port.models(p.id), CATALOG_PROVIDER_TIMEOUT_MS, this.clock)
+          const shaped = await Promise.all(
+            models.slice(0, MODEL_CAP_PER_PROVIDER).map(async (m): Promise<CatalogModel> => {
+              const detail = this.clock.now() < deadline ? await this.fetchDetail(p.id, m.id) : null
+              return {
+                provider: p.id,
+                id: m.id,
+                ...(m.name ? { name: m.name } : {}),
+                vendor: m.vendor ?? detail?.vendor ?? inferVendor(p.id, m.id),
+                efforts: detail?.efforts ?? [],
+                ...(detail?.defaultEffort ? { defaultEffort: detail.defaultEffort } : {}),
+                effortsKnown: !!detail,
+              }
+            }),
+          )
+          return { id: p.id, name: p.name || p.id, status: 'ok', models: shaped }
+        } catch (e) {
+          const message = e instanceof Error ? e.message : String(e)
+          errors.push({ provider: p.id, message })
+          return { id: p.id, name: p.name || p.id, status: 'error', error: message, models: [] }
+        }
+      }),
+    )
     providers.sort((a, b) => a.id.localeCompare(b.id))
     const okCount = providers.filter((p) => p.status === 'ok').length
     const ok = okCount > 0 || (rawProviders.length === 0 && errors.length === 0)
@@ -175,12 +185,23 @@ export class ModelCatalogService {
 
   /** UI / pstack_models：全部路由扁平列表（含是否被宿主策略允许）。 */
   async listRoutes(force = false): Promise<{
-    generatedAt: number; ok: boolean; degraded: boolean; policyMode: PolicySnapshot['mode'];
-    defaultRoute?: { provider: string; model: string };
+    generatedAt: number
+    ok: boolean
+    degraded: boolean
+    policyMode: PolicySnapshot['mode']
+    defaultRoute?: { provider: string; model: string }
     routes: {
-      provider: string; providerName: string; model: string; name?: string; vendor?: string
-      efforts: string[]; defaultEffort?: string; effortsKnown: boolean; policyAllowed: boolean; isDefault: boolean
-    }[];
+      provider: string
+      providerName: string
+      model: string
+      name?: string
+      vendor?: string
+      efforts: string[]
+      defaultEffort?: string
+      effortsKnown: boolean
+      policyAllowed: boolean
+      isDefault: boolean
+    }[]
     errors: { provider: string; message: string }[]
   }> {
     const [snap, policy] = await Promise.all([this.snapshot(force), this.resolvePolicy(force)])
@@ -188,20 +209,35 @@ export class ModelCatalogService {
     for (const p of snap.providers) {
       if (p.status !== 'ok') continue
       for (const m of p.models) {
-        const policyAllowed = policy.mode === 'unrestricted' ? true : policy.mode === 'unavailable' ? false
-          : (policy.allowedRoutes ?? []).some((a) => a.provider === p.id && a.model === m.id)
+        const policyAllowed =
+          policy.mode === 'unrestricted'
+            ? true
+            : policy.mode === 'unavailable'
+              ? false
+              : (policy.allowedRoutes ?? []).some((a) => a.provider === p.id && a.model === m.id)
         const isDefault = policy.defaultRoute?.provider === p.id && policy.defaultRoute?.model === m.id
         routes.push({
-          provider: p.id, providerName: p.name, model: m.id, ...(m.name ? { name: m.name } : {}), ...(m.vendor ? { vendor: m.vendor } : {}),
-          efforts: m.efforts, ...(m.defaultEffort ? { defaultEffort: m.defaultEffort } : {}), effortsKnown: m.effortsKnown !== false,
-          policyAllowed, isDefault,
+          provider: p.id,
+          providerName: p.name,
+          model: m.id,
+          ...(m.name ? { name: m.name } : {}),
+          ...(m.vendor ? { vendor: m.vendor } : {}),
+          efforts: m.efforts,
+          ...(m.defaultEffort ? { defaultEffort: m.defaultEffort } : {}),
+          effortsKnown: m.effortsKnown !== false,
+          policyAllowed,
+          isDefault,
         })
       }
     }
     return {
-      generatedAt: snap.fetchedAt, ok: snap.ok, degraded: !snap.ok || !policy.available,
-      policyMode: policy.mode, ...(policy.defaultRoute ? { defaultRoute: policy.defaultRoute } : {}),
-      routes, errors: snap.errors,
+      generatedAt: snap.fetchedAt,
+      ok: snap.ok,
+      degraded: !snap.ok || !policy.available,
+      policyMode: policy.mode,
+      ...(policy.defaultRoute ? { defaultRoute: policy.defaultRoute } : {}),
+      routes,
+      errors: snap.errors,
     }
   }
 }

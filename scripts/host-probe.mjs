@@ -16,13 +16,25 @@ export function probeLocalHost(opts = {}) {
   const located = locateHost(opts)
   const compatible = located.version === 'unknown' ? null : isAtLeastText(located.version, floor)
   let pluginVersion = null
-  try { pluginVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version ?? null } catch { /* ignore */ }
+  try {
+    pluginVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version ?? null
+  } catch {
+    /* ignore */
+  }
   return {
     ok: located.found && compatible !== false,
-    platform: process.platform, arch: process.arch, node: process.version,
-    floor, pluginVersion,
-    hostVersion: located.version, compatible, found: located.found,
-    cli: located.cli, exe: located.exe, appRoot: located.appRoot, source: located.source,
+    platform: process.platform,
+    arch: process.arch,
+    node: process.version,
+    floor,
+    pluginVersion,
+    hostVersion: located.version,
+    compatible,
+    found: located.found,
+    cli: located.cli,
+    exe: located.exe,
+    appRoot: located.appRoot,
+    source: located.source,
   }
 }
 
@@ -44,7 +56,9 @@ function parseArgs(argv) {
 
 function main() {
   let args
-  try { args = parseArgs(process.argv.slice(2)) } catch (e) {
+  try {
+    args = parseArgs(process.argv.slice(2))
+  } catch (e) {
     console.error(`[host-probe] ${e.message}`)
     process.exitCode = 2
     return
@@ -56,7 +70,9 @@ function main() {
   const report = probeLocalHost({ bin: args.bin, exe: args.exe })
   if (args.json) console.log(JSON.stringify(report, null, 2))
   else {
-    console.log(`[host-probe] DSH ${report.hostVersion} (${report.source ?? 'not-found'}) · node ${report.node} · 下界 ${report.floor}（无上界）`)
+    console.log(
+      `[host-probe] DSH ${report.hostVersion} (${report.source ?? 'not-found'}) · node ${report.node} · 下界 ${report.floor}（无上界）`,
+    )
     console.log(`  cli: ${report.cli ?? '—'}`)
     console.log(`  exe: ${report.exe ?? '—'}`)
     console.log(`  兼容: ${report.compatible === null ? '未知（宿主版本不可解析/未找到）' : report.compatible ? '是' : '否（低于下界）'}`)

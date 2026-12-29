@@ -7,9 +7,13 @@ import { FakeClock } from '../dist/host/adapters/clock.js'
 test('guard units: token bucket refill, loopback/host/origin/mutation header parsing', () => {
   let now = 0
   const b = new TokenBucket({ capacity: 2, refillPerSecond: 10 }, () => now)
-  assert.equal(b.take().ok, true); assert.equal(b.take().ok, true)
-  const denied = b.take(); assert.equal(denied.ok, false); assert.equal(denied.retryAfterMs, 100)
-  now = 100; assert.equal(b.take().ok, true)
+  assert.equal(b.take().ok, true)
+  assert.equal(b.take().ok, true)
+  const denied = b.take()
+  assert.equal(denied.ok, false)
+  assert.equal(denied.retryAfterMs, 100)
+  now = 100
+  assert.equal(b.take().ok, true)
 
   const req = (headers, addr = '127.0.0.1') => ({ headers, socket: { remoteAddress: addr }, method: 'POST' })
   assert.equal(isLoopback(req({}, '::ffff:127.0.0.1')), true)
@@ -43,9 +47,11 @@ test('guard units: token bucket refill, loopback/host/origin/mutation header par
 
   assert.equal(checkMutationHeaders(req({ 'content-type': 'application/json; charset=utf-8', 'x-pstack-api': '1' })).ok, true)
   const ct = checkMutationHeaders(req({ 'content-type': 'text/plain', 'x-pstack-api': '1' }))
-  assert.equal(ct.ok, false); assert.equal(ct.status, 415)
+  assert.equal(ct.ok, false)
+  assert.equal(ct.status, 415)
   const hdr = checkMutationHeaders(req({ 'content-type': 'application/json' }))
-  assert.equal(hdr.ok, false); assert.equal(hdr.status, 403)
+  assert.equal(hdr.ok, false)
+  assert.equal(hdr.status, 403)
 })
 function request(port, method, path, headers = {}, body) {
   return new Promise((resolvePromise, reject) => {
@@ -55,7 +61,9 @@ function request(port, method, path, headers = {}, body) {
       res.on('end', () => {
         const text = Buffer.concat(chunks).toString('utf8')
         let json = null
-        try { json = JSON.parse(text) } catch {}
+        try {
+          json = JSON.parse(text)
+        } catch {}
         resolvePromise({ status: res.statusCode, headers: res.headers, json, text })
       })
     })
@@ -78,11 +86,15 @@ test('mount HTTP security chain over loopback', async () => {
   }
   const logger = { info() {}, warn() {}, error() {}, debug() {} }
   const handler = createApiHandler({
-    api, clock, logger,
+    api,
+    clock,
+    logger,
     settings: () => ({ uiEnabled }),
     rateLimit: { capacity: 50, refillPerSecond: 0 },
   })
-  const server = http.createServer((req, res) => { void handler(req, res) })
+  const server = http.createServer((req, res) => {
+    void handler(req, res)
+  })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const port = server.address().port
   const base = `http://127.0.0.1:${port}`
@@ -98,8 +110,14 @@ test('mount HTTP security chain over loopback', async () => {
     assert.equal(okRes.headers['content-type'], 'application/json; charset=utf-8')
 
     assert.equal((await request(port, 'GET', '/api/pstack-plus/summary', { host: 'evil.com' })).status, 403)
-    assert.equal((await request(port, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${port}`, origin: 'http://evil.com' })).status, 403)
-    assert.equal((await request(port, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${port}`, 'sec-fetch-site': 'cross-site' })).status, 403)
+    assert.equal(
+      (await request(port, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${port}`, origin: 'http://evil.com' })).status,
+      403,
+    )
+    assert.equal(
+      (await request(port, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${port}`, 'sec-fetch-site': 'cross-site' })).status,
+      403,
+    )
     const dshOrigin = await request(port, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${port}`, origin: 'dsh-app://app' })
     assert.equal(dshOrigin.status, 200)
     // 无 Origin 的本机 curl 也允许
@@ -107,26 +125,52 @@ test('mount HTTP security chain over loopback', async () => {
 
     clock.advance(10_000) // 重置令牌桶
     const del = await request(port, 'DELETE', '/api/pstack-plus/summary', { host: `127.0.0.1:${port}` })
-    assert.equal(del.status, 405); assert.equal(del.headers.allow, 'GET, POST, PUT')
+    assert.equal(del.status, 405)
+    assert.equal(del.headers.allow, 'GET, POST, PUT')
 
     const noCt = await request(port, 'POST', '/api/pstack-plus/mode', { host: `127.0.0.1:${port}` }, '{}')
     assert.equal(noCt.status, 415)
-    const noHdr = await request(port, 'POST', '/api/pstack-plus/mode', { host: `127.0.0.1:${port}`, 'content-type': 'application/json' }, '{}')
+    const noHdr = await request(
+      port,
+      'POST',
+      '/api/pstack-plus/mode',
+      { host: `127.0.0.1:${port}`, 'content-type': 'application/json' },
+      '{}',
+    )
     assert.equal(noHdr.status, 403)
-    const okPost = await request(port, 'POST', '/api/pstack-plus/mode', {
-      host: `127.0.0.1:${port}`, 'content-type': 'application/json; charset=utf-8', 'x-pstack-api': '1',
-    }, JSON.stringify({ sessionId: 's1', mode: 'on' }))
+    const okPost = await request(
+      port,
+      'POST',
+      '/api/pstack-plus/mode',
+      {
+        host: `127.0.0.1:${port}`,
+        'content-type': 'application/json; charset=utf-8',
+        'x-pstack-api': '1',
+      },
+      JSON.stringify({ sessionId: 's1', mode: 'on' }),
+    )
     assert.equal(okPost.status, 200)
     assert.deepEqual(captured.body, { sessionId: 's1', mode: 'on' })
 
-    const badJson = await request(port, 'PUT', '/api/pstack-plus/roles', {
-      host: `127.0.0.1:${port}`, 'content-type': 'application/json', 'x-pstack-api': '1',
-    }, '{bad')
+    const badJson = await request(
+      port,
+      'PUT',
+      '/api/pstack-plus/roles',
+      {
+        host: `127.0.0.1:${port}`,
+        'content-type': 'application/json',
+        'x-pstack-api': '1',
+      },
+      '{bad',
+    )
     assert.equal(badJson.status, 400)
 
     // 声明超限 Content-Length → 413 且 Connection: close
     const tooLarge = await request(port, 'PUT', '/api/pstack-plus/roles', {
-      host: `127.0.0.1:${port}`, 'content-type': 'application/json', 'x-pstack-api': '1', 'content-length': String(70 * 1024),
+      host: `127.0.0.1:${port}`,
+      'content-type': 'application/json',
+      'x-pstack-api': '1',
+      'content-length': String(70 * 1024),
     })
     assert.equal(tooLarge.status, 413)
     assert.equal(tooLarge.headers.connection, 'close')
@@ -136,28 +180,41 @@ test('mount HTTP security chain over loopback', async () => {
     assert.equal((await request(port, 'GET', '/api/pstack-plus/boom', { host: `127.0.0.1:${port}` })).status, 500)
 
     // 限流：独立实例 capacity=2 refill=0，第三次 429 且带 retry-after
-  const rlClock = new FakeClock()
-  let rlApiCalls = 0
-  const rlHandler = createApiHandler({
-    api: { handle: async () => { rlApiCalls += 1; return { status: 200, envelope: { ok: true, data: {} } } } },
-    clock: rlClock, logger,
-    settings: () => ({ uiEnabled: true }),
-    rateLimit: { capacity: 2, refillPerSecond: 1 },
-  })
-  const rlServer = http.createServer((req, res) => { void rlHandler(req, res) })
-  await new Promise((r) => rlServer.listen(0, '127.0.0.1', r))
-  const rlPort = rlServer.address().port
-  try {
-    const statuses = []
-    for (let i = 0; i < 3; i++) statuses.push((await request(rlPort, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${rlPort}` })))
-    assert.deepEqual(statuses.map((r) => r.status), [200, 200, 429])
-    assert.ok(Number(statuses[2].headers['retry-after']) >= 1)
-    assert.equal(rlApiCalls, 2)
-    rlClock.advance(60_000)
-    assert.equal((await request(rlPort, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${rlPort}` })).status, 200)
-  } finally { await new Promise((r) => rlServer.close(r)) }
+    const rlClock = new FakeClock()
+    let rlApiCalls = 0
+    const rlHandler = createApiHandler({
+      api: {
+        handle: async () => {
+          rlApiCalls += 1
+          return { status: 200, envelope: { ok: true, data: {} } }
+        },
+      },
+      clock: rlClock,
+      logger,
+      settings: () => ({ uiEnabled: true }),
+      rateLimit: { capacity: 2, refillPerSecond: 1 },
+    })
+    const rlServer = http.createServer((req, res) => {
+      void rlHandler(req, res)
+    })
+    await new Promise((r) => rlServer.listen(0, '127.0.0.1', r))
+    const rlPort = rlServer.address().port
+    try {
+      const statuses = []
+      for (let i = 0; i < 3; i++) statuses.push(await request(rlPort, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${rlPort}` }))
+      assert.deepEqual(
+        statuses.map((r) => r.status),
+        [200, 200, 429],
+      )
+      assert.ok(Number(statuses[2].headers['retry-after']) >= 1)
+      assert.equal(rlApiCalls, 2)
+      rlClock.advance(60_000)
+      assert.equal((await request(rlPort, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${rlPort}` })).status, 200)
+    } finally {
+      await new Promise((r) => rlServer.close(r))
+    }
 
-  uiEnabled = false
+    uiEnabled = false
     const disabled = await request(port, 'GET', '/api/pstack-plus/summary', { host: `127.0.0.1:${port}` })
     assert.equal(disabled.status, 404)
   } finally {
@@ -168,12 +225,23 @@ test('mount HTTP security chain over loopback', async () => {
 test('mount: 前缀边界拒绝 /api/pstack-plusX；只读降级拒绝变更但放行 GET；webServer 注册形状/清理', async () => {
   const logger = { info() {}, warn() {}, error() {}, debug() {} }
   let apiCalls = 0
-  const api = { handle: async (req) => { apiCalls++; return { status: 200, envelope: { ok: true, data: { path: req.path, method: req.method } } } } }
+  const api = {
+    handle: async (req) => {
+      apiCalls++
+      return { status: 200, envelope: { ok: true, data: { path: req.path, method: req.method } } }
+    },
+  }
   const handler = createApiHandler({
-    api, clock: new FakeClock(), logger, settings: () => ({ uiEnabled: true }),
-    rateLimit: { capacity: 50, refillPerSecond: 50 }, readOnlyReason: () => '宿主低于最低要求，插件只读降级',
+    api,
+    clock: new FakeClock(),
+    logger,
+    settings: () => ({ uiEnabled: true }),
+    rateLimit: { capacity: 50, refillPerSecond: 50 },
+    readOnlyReason: () => '宿主低于最低要求，插件只读降级',
   })
-  const server = http.createServer((req, res) => { void handler(req, res) })
+  const server = http.createServer((req, res) => {
+    void handler(req, res)
+  })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const port = server.address().port
   try {
@@ -181,7 +249,13 @@ test('mount: 前缀边界拒绝 /api/pstack-plusX；只读降级拒绝变更但�
     const get = await request(port, 'GET', '/api/pstack-plus/summary', host)
     assert.equal(get.status, 200)
     assert.equal(apiCalls, 1)
-    const mut = await request(port, 'POST', '/api/pstack-plus/mode', { ...host, 'content-type': 'application/json', 'x-pstack-api': '1' }, '{}')
+    const mut = await request(
+      port,
+      'POST',
+      '/api/pstack-plus/mode',
+      { ...host, 'content-type': 'application/json', 'x-pstack-api': '1' },
+      '{}',
+    )
     assert.equal(mut.status, 403)
     assert.equal(mut.json.error.code, 'PSTACK_HOST_UNSUPPORTED')
     assert.ok(mut.json.error.message.includes('只读降级'))
@@ -189,17 +263,41 @@ test('mount: 前缀边界拒绝 /api/pstack-plusX；只读降级拒绝变更但�
     const pref = await request(port, 'GET', '/api/pstack-plusX/summary', host)
     assert.equal(pref.status, 404)
     assert.equal(apiCalls, 1)
-  } finally { await new Promise((r) => server.close(r)) }
+  } finally {
+    await new Promise((r) => server.close(r))
+  }
 
   let registered = null
   let unregistered = 0
   let mounted = null
-  const web = { register(route) { registered = route; return () => { unregistered++ } } }
+  const web = {
+    register(route) {
+      registered = route
+      return () => {
+        unregistered++
+      }
+    },
+  }
   const ctx = {
     get: (n) => (n === 'webServer' ? web : undefined),
-    effect: (fn) => { const d = fn(); return { dispose() { if (typeof d === 'function') d() } } },
+    effect: (fn) => {
+      const d = fn()
+      return {
+        dispose() {
+          if (typeof d === 'function') d()
+        },
+      }
+    },
   }
-  const stop = mountWebApi(ctx, { api, clock: new FakeClock(), logger, settings: () => ({ uiEnabled: true }), onMounted: (m) => { mounted = m } })
+  const stop = mountWebApi(ctx, {
+    api,
+    clock: new FakeClock(),
+    logger,
+    settings: () => ({ uiEnabled: true }),
+    onMounted: (m) => {
+      mounted = m
+    },
+  })
   assert.equal(mounted, true)
   assert.equal(registered.kind, 'prefix')
   assert.equal(registered.path, '/api/pstack-plus')
@@ -208,7 +306,18 @@ test('mount: 前缀边界拒绝 /api/pstack-plusX；只读降级拒绝变更但�
   stop()
   assert.equal(unregistered, 1)
 
-  const missing = mountWebApi({ get: () => undefined }, { api, clock: new FakeClock(), logger, settings: () => ({ uiEnabled: true }), onMounted: (m) => { mounted = m } })
+  const missing = mountWebApi(
+    { get: () => undefined },
+    {
+      api,
+      clock: new FakeClock(),
+      logger,
+      settings: () => ({ uiEnabled: true }),
+      onMounted: (m) => {
+        mounted = m
+      },
+    },
+  )
   assert.equal(mounted, false)
   missing()
 })

@@ -5,10 +5,15 @@ import { PLUGIN_ID } from '../../shared/constants.js'
 import { getService } from '../exec-utils.js'
 import { registerEffect, toDisposer } from '../effect.js'
 
-export interface SkillProviderHandle { dispose(): void; registered: boolean }
+export interface SkillProviderHandle {
+  dispose(): void
+  registered: boolean
+}
 
 export function registerSkillsProvider(
-  ctx: unknown, skills: SkillCatalog, logger: { warn(msg: string, fields?: Record<string, unknown>): void },
+  ctx: unknown,
+  skills: SkillCatalog,
+  logger: { warn(msg: string, fields?: Record<string, unknown>): void },
   ready?: Promise<unknown>,
 ): SkillProviderHandle {
   const svc = getService<HostSkillService>(ctx, 'skills')
@@ -18,21 +23,33 @@ export function registerSkillsProvider(
   try {
     let created = false
     let regError: string | undefined
-    const off = registerEffect(ctx, () => {
-      const waitReady = async (): Promise<void> => { if (ready) await ready.catch(() => {}) }
-      try {
-        const result = svc.registerProvider(() => ({
-          name: PLUGIN_ID,
-          list: async (): Promise<unknown[]> => { await waitReady(); return skills.candidates() as unknown as unknown[] },
-          get: async (candidate: unknown): Promise<unknown> => { await waitReady(); return skills.getSkill(candidate) as Promise<unknown> },
-        }))
-        created = true
-        return result
-      } catch (e) {
-        regError = e instanceof Error ? e.message : String(e)
-        throw e
-      }
-    }, 'pstack: skills provider')
+    const off = registerEffect(
+      ctx,
+      () => {
+        const waitReady = async (): Promise<void> => {
+          if (ready) await ready.catch(() => {})
+        }
+        try {
+          const result = svc.registerProvider(() => ({
+            name: PLUGIN_ID,
+            list: async (): Promise<unknown[]> => {
+              await waitReady()
+              return skills.candidates() as unknown as unknown[]
+            },
+            get: async (candidate: unknown): Promise<unknown> => {
+              await waitReady()
+              return skills.getSkill(candidate) as Promise<unknown>
+            },
+          }))
+          created = true
+          return result
+        } catch (e) {
+          regError = e instanceof Error ? e.message : String(e)
+          throw e
+        }
+      },
+      'pstack: skills provider',
+    )
     if (!created) {
       logger.warn('skills.provider_register_failed', regError ? { error: regError } : { error: 'registerProvider unavailable' })
       return { dispose() {}, registered: false }

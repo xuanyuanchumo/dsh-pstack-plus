@@ -8,7 +8,9 @@ test('client bundle: 注册 sidebar/main/settings.section/conversation.input.lef
   let loaded = null
   const window = {
     __ModuleLoader__: {
-      load(spec) { loaded = spec },
+      load(spec) {
+        loaded = spec
+      },
     },
   }
   window.window = window
@@ -33,8 +35,15 @@ test('client bundle: 注册 sidebar/main/settings.section/conversation.input.lef
   const injected = []
   const disposals = []
   const slots = {
-    inject(name, fn) { injected.push(name); fn(); return () => disposals.push(`inject:${name}`) },
-    register(options) { registrations.push(options); return () => disposals.push(`slot:${options.name}`) },
+    inject(name, fn) {
+      injected.push(name)
+      fn()
+      return () => disposals.push(`inject:${name}`)
+    },
+    register(options) {
+      registrations.push(options)
+      return () => disposals.push(`slot:${options.name}`)
+    },
   }
   const cleanup = client.apply({ slots })
   assert.deepEqual(injected, ['sidebar.panellist', 'main', 'settings.section', 'conversation.input.left'])

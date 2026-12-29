@@ -3,7 +3,10 @@ import type { PstackCode } from '../shared/errors.js'
 
 export type ScriptStatus = 'running' | 'succeeded' | 'failed' | 'timed_out' | 'cancelled' | 'limit_exceeded'
 
-export interface ScriptArtifact { name: string; bytes: number }
+export interface ScriptArtifact {
+  name: string
+  bytes: number
+}
 
 export interface ScriptJob {
   jobId: string

@@ -57,11 +57,13 @@ function readAgentRoute(agent: unknown): { provider?: string; model?: string; ef
   const out: { provider?: string; model?: string; effort?: string } = {}
   try {
     const model = a.model as { current?: () => unknown } | undefined
-    const cur = typeof model?.current === 'function' ? model.current() as AnyRecord | undefined : undefined
+    const cur = typeof model?.current === 'function' ? (model.current() as AnyRecord | undefined) : undefined
     if (cur && typeof cur.provider === 'string' && cur.provider) out.provider = cur.provider
     if (cur && typeof cur.model === 'string' && cur.model) out.model = cur.model
     if (cur && typeof cur.reasoningEffort === 'string' && cur.reasoningEffort) out.effort = cur.reasoningEffort
-  } catch { /* 宿主无 model 访问器或切换中 → 回退 options */ }
+  } catch {
+    /* 宿主无 model 访问器或切换中 → 回退 options */
+  }
   const options = a.options as AnyRecord | undefined
   if (options) {
     if (!out.provider && typeof options.provider === 'string' && options.provider) out.provider = options.provider
@@ -76,7 +78,9 @@ export function parentRouteOf(agent: unknown): ParentRoute | undefined {
   const r = readAgentRoute(agent)
   if (!r) return undefined
   return {
-    ...(r.provider ? { provider: r.provider } : {}), ...(r.model ? { model: r.model } : {}), ...(r.effort ? { effort: r.effort } : {}),
+    ...(r.provider ? { provider: r.provider } : {}),
+    ...(r.model ? { model: r.model } : {}),
+    ...(r.effort ? { effort: r.effort } : {}),
   }
 }
 
@@ -100,5 +104,9 @@ export function oneLine(text: string, max = 500): string {
 /** 将错误对象映射为可读消息（不泄漏堆栈/密钥）。 */
 export function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message
-  try { return typeof e === 'string' ? e : JSON.stringify(e) } catch { return String(e) }
+  try {
+    return typeof e === 'string' ? e : JSON.stringify(e)
+  } catch {
+    return String(e)
+  }
 }

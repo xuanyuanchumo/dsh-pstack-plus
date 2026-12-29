@@ -2,7 +2,7 @@
 
 export const PLUGIN_ID = 'dsh-pstack-plus'
 export const PLUGIN_NAME = 'pstack-plus'
-export const PLUGIN_VERSION = '0.4.0'
+export const PLUGIN_VERSION = '0.5.0'
 export const CONFIG_SCHEMA_VERSION = 2
 export const SESSION_SCHEMA_VERSION = 1
 export const STORAGE_NS = 'pstack-plus'
@@ -44,15 +44,50 @@ export interface RoleDef {
 }
 
 export const ROLE_DEFS: readonly RoleDef[] = [
-  { key: 'feature, refactoring', id: 'feature-refactoring', slug: 'feature', panel: false, description: '功能实现与重构', aliases: ['feature-refactoring', 'feature refactoring', 'feature,refactoring'] },
+  {
+    key: 'feature, refactoring',
+    id: 'feature-refactoring',
+    slug: 'feature',
+    panel: false,
+    description: '功能实现与重构',
+    aliases: ['feature-refactoring', 'feature refactoring', 'feature,refactoring'],
+  },
   { key: 'bug-fix', id: 'bug-fix', slug: 'bug-fix', panel: false, description: '缺陷修复', aliases: [] },
   { key: 'perf-issue', id: 'perf-issue', slug: 'perf', panel: false, description: '性能问题', aliases: [] },
   { key: 'hillclimb', id: 'hillclimb', slug: 'hillclimb', panel: false, description: '自主爬坡优化', aliases: [] },
   { key: 'judgment-prose', id: 'judgment-prose', slug: 'prose', panel: false, description: '文案与判断类任务', aliases: [] },
-  { key: 'arena runners', id: 'arena-runners', slug: 'arena', panel: true, description: 'Arena 候选执行者面板', aliases: ['arena-runners'] },
-  { key: 'arena cross-judge pool', id: 'arena-cross-judge', slug: 'judge', panel: true, description: 'Arena 交叉审判候选池（选 1 名）', aliases: ['arena-cross-judge', 'arena cross-judge', 'cross-judge'] },
-  { key: 'swarm workers', id: 'swarm-workers', slug: 'swarm', panel: false, description: 'Swarm 默认 worker 模型（单值）', aliases: ['swarm-workers', 'swarm'] },
-  { key: 'interrogate reviewers', id: 'interrogate-reviewers', slug: 'review', panel: true, description: 'Interrogate 评审面板', aliases: ['interrogate-reviewers', 'interrogate'] },
+  {
+    key: 'arena runners',
+    id: 'arena-runners',
+    slug: 'arena',
+    panel: true,
+    description: 'Arena 候选执行者面板',
+    aliases: ['arena-runners'],
+  },
+  {
+    key: 'arena cross-judge pool',
+    id: 'arena-cross-judge',
+    slug: 'judge',
+    panel: true,
+    description: 'Arena 交叉审判候选池（选 1 名）',
+    aliases: ['arena-cross-judge', 'arena cross-judge', 'cross-judge'],
+  },
+  {
+    key: 'swarm workers',
+    id: 'swarm-workers',
+    slug: 'swarm',
+    panel: false,
+    description: 'Swarm 默认 worker 模型（单值）',
+    aliases: ['swarm-workers', 'swarm'],
+  },
+  {
+    key: 'interrogate reviewers',
+    id: 'interrogate-reviewers',
+    slug: 'review',
+    panel: true,
+    description: 'Interrogate 评审面板',
+    aliases: ['interrogate-reviewers', 'interrogate'],
+  },
 ]
 
 export const ROLE_KEYS = ROLE_DEFS.map((r) => r.key)

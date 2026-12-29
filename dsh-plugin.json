@@ -2,7 +2,7 @@
   "manifestVersion": "0.15",
   "id": "dsh-pstack-plus",
   "name": "dsh-pstack-plus",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "facets": {
     "host": {
@@ -15,9 +15,7 @@
     }
   },
   "requires": {
-    "contracts": [
-      { "apiVersion": "tools.dsh/v1alpha1", "kind": "Tool" }
-    ]
+    "contracts": [{ "apiVersion": "tools.dsh/v1alpha1", "kind": "Tool" }]
   },
   "permissions": [
     {
@@ -28,7 +26,7 @@
     {
       "name": "pstack-plus.data.write",
       "scope": "plugin-data-write",
-      "reason": "仅在 $DSH_HOME/pstack-plus/** 写入角色模型配置（原子写+锁+CAS+备份）、会话侧车、脱敏日志/指标/审计与脚本 scratch；可经维护接口清理 7 天前 scratch。"
+      "reason": "仅在 $DSH_HOME/pstack-plus/** 写角色配置（锁+CAS+原子写+备份）、会话侧车（storageDomain 域 pstack_plus_sessions 主存与文件镜像）、脱敏日志/指标/审计与脚本 scratch；可清理 7 天前 scratch。"
     },
     {
       "name": "pstack-plus.fs.write",
@@ -38,7 +36,7 @@
     {
       "name": "pstack-plus.web.routes",
       "scope": "network-local",
-      "reason": "在宿主 webServer 挂载本地面板数据接口 /api/pstack-plus/*；回环地址+Host 白名单+同源校验+令牌桶限流，变更请求要求 application/json 与 x-pstack-api:1；ui.enabled=false 时停用。"
+      "reason": "本地面板接口 /api/pstack-plus/* 与宿主 Typert Remote 服务 pstackPlus（同源/回环+限流+64KiB 上限+只读/ui 开关）；ui.enabled=false 时两者均停用。"
     }
   ],
   "contributes": {
@@ -73,11 +71,8 @@
         "platforms": ["win32", "linux", "darwin"],
         "slots": ["main", "sidebar.panellist"],
         "presentation": "左侧边栏入口「pstack+」→ 主面板四标签（概览/角色/技能/诊断）；失败仅降级 UI，不影响工具与技能。",
-        "tools": [
-          "pstack_setup", "pstack_roles", "pstack_models", "pstack_subagent",
-          "pstack_interrupt", "pstack_script", "pstack_status"
-        ],
-        "notes": "单包单组件；宿主侧工具、命令、技能 provider 与本地 API 独立挂载；客户端 bundle 经 ModuleLoader 加载、CSS 经 meta.stylesheets 安装并在热更新时替换；缺失 slots 服务时 fail-soft。"
+        "tools": ["pstack_setup", "pstack_roles", "pstack_models", "pstack_subagent", "pstack_interrupt", "pstack_script", "pstack_status"],
+        "notes": "单包单组件；工具、命令、技能 provider、本地 API、Typert Remote 与可选 storageDomain 独立挂载，缺失即降级；客户端 bundle 经 ModuleLoader 加载，Remote 优先、HTTP 自动降级。"
       }
     ],
     "x-routes": [

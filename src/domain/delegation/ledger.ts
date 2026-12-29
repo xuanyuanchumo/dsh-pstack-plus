@@ -101,7 +101,10 @@ export function pruneRecords(records: readonly DelegateRecord[], now: number, tt
 export function deriveChildName(role: string, prompt: string, activeNames: Iterable<string>, nonce?: string): string {
   const used = new Set(activeNames)
   const digest = sha256Hex(`${role}\n${prompt}\n${nonce ?? ''}`).slice(0, 6)
-  const base = `psp-${role.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 18)}-${digest}`
+  const base = `psp-${role
+    .replace(/[^a-z0-9]+/gi, '-')
+    .toLowerCase()
+    .slice(0, 18)}-${digest}`
   if (!used.has(base)) return base
   for (let i = 2; i < 100; i++) if (!used.has(`${base}-${i}`)) return `${base}-${i}`
   return `${base}-${Date.now().toString(36).slice(-4)}`
@@ -133,18 +136,26 @@ export function decodeMarkers(text: string): MarkerData[] {
       const raw = JSON.parse(base64UrlToUtf8(m[1])) as Partial<MarkerData>
       if (raw && raw.v === 1 && typeof raw.sid === 'string' && typeof raw.rid === 'string' && typeof raw.role === 'string') {
         out.push({
-          v: 1, sid: raw.sid, rid: raw.rid, role: raw.role,
+          v: 1,
+          sid: raw.sid,
+          rid: raw.rid,
+          role: raw.role,
           ...(typeof raw.pi === 'number' ? { pi: raw.pi } : {}),
           ...(Array.isArray(raw.eff) ? { eff: raw.eff.slice(0, 5) as EffectiveRoute[] } : {}),
         })
       }
-    } catch { /* 容忍损坏/外来标记：忽略 */ }
+    } catch {
+      /* 容忍损坏/外来标记：忽略 */
+    }
   }
   return out
 }
 
 export function stripMarkers(text: string): string {
-  return text.replace(MARKER_RE, '').replace(/\n{3,}/g, '\n\n').trim()
+  return text
+    .replace(MARKER_RE, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }
 
 /** 构造子任务 prompt：首行角色头（含可选面板序号），随后原始提交内容。 */
@@ -158,13 +169,22 @@ export function summarizeOutput(output: unknown, limit = 500): string | undefine
   let text: string | undefined
   if (typeof output === 'string') text = output
   else if (Array.isArray(output)) {
-    text = output.map((b) => (b && typeof b === 'object' && typeof (b as { text?: unknown }).text === 'string' ? (b as { text: string }).text : '')).filter(Boolean).join('\n')
+    text = output
+      .map((b) => (b && typeof b === 'object' && typeof (b as { text?: unknown }).text === 'string' ? (b as { text: string }).text : ''))
+      .filter(Boolean)
+      .join('\n')
   } else if (output && typeof output === 'object') {
     const o = output as { text?: unknown; summary?: unknown; output?: unknown }
     if (typeof o.text === 'string') text = o.text
     else if (typeof o.summary === 'string') text = o.summary
     else if (typeof o.output === 'string') text = o.output
-    else { try { text = JSON.stringify(output) } catch { text = undefined } }
+    else {
+      try {
+        text = JSON.stringify(output)
+      } catch {
+        text = undefined
+      }
+    }
   }
   if (!text) return undefined
   const oneLine = text.replace(/\s+/g, ' ').trim()

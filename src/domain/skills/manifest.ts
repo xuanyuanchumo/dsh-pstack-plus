@@ -12,7 +12,12 @@ export interface SkillManifestEntry {
   files?: string[]
 }
 
-export interface SkillManifestAgent { name: string; file: string; description?: string; sha256?: string }
+export interface SkillManifestAgent {
+  name: string
+  file: string
+  description?: string
+  sha256?: string
+}
 
 export interface SkillManifest {
   schemaVersion: number
@@ -34,20 +39,34 @@ export function validateManifest(raw: unknown): { ok: true; manifest: SkillManif
   else {
     const seen = new Set<string>()
     for (const s of m.skills) {
-      if (!s || typeof s !== 'object') { problems.push('skills 含非对象条目'); continue }
+      if (!s || typeof s !== 'object') {
+        problems.push('skills 含非对象条目')
+        continue
+      }
       if (typeof s.name !== 'string' || !SKILL_NAME_RE.test(s.name)) problems.push(`非法技能名 ${String(s.name)}`)
       else if (seen.has(s.name)) problems.push(`技能名重复 ${s.name}`)
       else seen.add(s.name)
-      if (typeof s.description !== 'string' || s.description.length === 0 || s.description.length > MAX_SKILL_DESCRIPTION) problems.push(`${String(s.name)}: description 缺失或过长`)
-      if (!s.invocation || typeof s.invocation.modelInvocable !== 'boolean' || typeof s.invocation.userInvocable !== 'boolean') problems.push(`${String(s.name)}: invocation 非法`)
+      if (typeof s.description !== 'string' || s.description.length === 0 || s.description.length > MAX_SKILL_DESCRIPTION)
+        problems.push(`${String(s.name)}: description 缺失或过长`)
+      if (!s.invocation || typeof s.invocation.modelInvocable !== 'boolean' || typeof s.invocation.userInvocable !== 'boolean')
+        problems.push(`${String(s.name)}: invocation 非法`)
       if (Array.isArray(s.files)) {
-        for (const f of s.files) if (typeof f !== 'string' || f.includes('..') || f.startsWith('/') || f.includes('\\')) problems.push(`${String(s.name)}: 非法文件条目 ${String(f)}`)
+        for (const f of s.files)
+          if (typeof f !== 'string' || f.includes('..') || f.startsWith('/') || f.includes('\\'))
+            problems.push(`${String(s.name)}: 非法文件条目 ${String(f)}`)
       }
     }
   }
   if (Array.isArray(m.agents)) {
     for (const a of m.agents) {
-      if (!a || typeof a.name !== 'string' || !SKILL_NAME_RE.test(a.name) || typeof a.file !== 'string' || a.file.includes('..') || a.file.includes('/')) {
+      if (
+        !a ||
+        typeof a.name !== 'string' ||
+        !SKILL_NAME_RE.test(a.name) ||
+        typeof a.file !== 'string' ||
+        a.file.includes('..') ||
+        a.file.includes('/')
+      ) {
         problems.push(`agent 条目非法：${JSON.stringify(a)}`)
       }
     }

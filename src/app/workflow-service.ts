@@ -1,14 +1,22 @@
 /**
  * WorkflowService：会话工作流模式（on/off）、检查点提醒的准备/提交、压缩待办与错误记录。
- * 存储：sessions/<stem>.json（原子写、损坏隔离回退；0.3.0-rc.5 以文件存储为准）。
+ * 存储：优先宿主 storageDomain 并镜像文件侧车；不可用时文件侧车原子写/损坏隔离回退。
  * 并发：同一会话内的状态变更串行；提醒采用 prepare→(host inject)→commit 两阶段，避免重复注入。
  */
 import { fail, ok, type Result } from '../shared/errors.js'
 import {
-  applyReminder, briefState, composeReminder, createWorkflowState, evaluateCheckpoint, pushRecentError, usagePercent,
-  type BriefWorkflowState, type CheckpointTrigger, type WorkflowState,
+  applyReminder,
+  briefState,
+  composeReminder,
+  createWorkflowState,
+  evaluateCheckpoint,
+  pushRecentError,
+  usagePercent,
+  type BriefWorkflowState,
+  type CheckpointTrigger,
+  type WorkflowState,
 } from '../domain/workflow/checkpoint.js'
-import { WorkflowStore } from './workflow-store.js'
+import { WorkflowStore, type WorkflowStorageStatus } from './workflow-store.js'
 import type { AppPaths } from './paths.js'
 import type { ClockPort, FilePort, LoggerPort, Settings } from './ports.js'
 import type { ObservabilityService } from './observability.js'
@@ -23,7 +31,12 @@ export interface ReminderPreparation {
 export type ModeChangeSource = 'ui' | 'command' | 'tool'
 export type ModeChangeListener = (sessionId: string, mode: 'on' | 'off', source: ModeChangeSource) => void
 
-interface PendingReminder { trigger: CheckpointTrigger; turn: number; step: number; reason: string }
+interface PendingReminder {
+  trigger: CheckpointTrigger
+  turn: number
+  step: number
+  reason: string
+}
 
 export class WorkflowService {
   private readonly store: WorkflowStore
@@ -43,8 +56,12 @@ export class WorkflowService {
     },
   ) {
     this.store = new WorkflowStore({
-      files: deps.files, clock: deps.clock, paths: deps.paths, observability: deps.observability,
-      logger: deps.logger, defaultMode: () => this.defaultMode(),
+      files: deps.files,
+      clock: deps.clock,
+      paths: deps.paths,
+      observability: deps.observability,
+      logger: deps.logger,
+      defaultMode: () => this.defaultMode(),
     })
   }
 
@@ -53,22 +70,40 @@ export class WorkflowService {
     return w.enabled ? w.defaultMode : 'off'
   }
 
-  private validSid(sid: string): boolean { return this.store.validSid(sid) }
+  private validSid(sid: string): boolean {
+    return this.store.validSid(sid)
+  }
+
+  storageStatus(): WorkflowStorageStatus {
+    return this.store.storageStatus()
+  }
+  attachSessionDomain(handle: Parameters<WorkflowStore['attachDomain']>[0]): void {
+    this.store.attachDomain(handle)
+  }
+  async detachSessionDomain(): Promise<void> {
+    await this.store.detachDomain()
+  }
+  async dispose(): Promise<void> {
+    await this.store.detachDomain()
+  }
 
   /** 订阅模式切换（tool restriction 等宿主侧联动）；返回取消订阅函数。 */
   onModeChange(listener: ModeChangeListener): () => void {
     this.modeListeners.add(listener)
-    return () => { this.modeListeners.delete(listener) }
+    return () => {
+      this.modeListeners.delete(listener)
+    }
   }
 
   private emitModeChange(sessionId: string, mode: 'on' | 'off', source: ModeChangeSource): void {
     for (const listener of Array.from(this.modeListeners)) {
-      try { listener(sessionId, mode, source) } catch (e) {
+      try {
+        listener(sessionId, mode, source)
+      } catch (e) {
         this.deps.logger.warn('workflow.mode_listener_failed', { sessionId, error: e instanceof Error ? e.message : String(e) })
       }
     }
   }
-
 
   async load(sessionId: string): Promise<WorkflowState> {
     if (!this.validSid(sessionId)) return createWorkflowState('invalid', this.deps.clock.now(), 'off')
@@ -85,16 +120,28 @@ export class WorkflowService {
     return { available: this.deps.settings().workflow.enabled, sessionId, state: briefState(s) }
   }
 
-  async setMode(sessionId: string, mode: 'on' | 'off', source: ModeChangeSource = 'command'): Promise<Result<{ mode: 'on' | 'off'; state: BriefWorkflowState }>> {
+  async setMode(
+    sessionId: string,
+    mode: 'on' | 'off',
+    source: ModeChangeSource = 'command',
+  ): Promise<Result<{ mode: 'on' | 'off'; state: BriefWorkflowState }>> {
     if (!this.validSid(sessionId)) return fail('PSTACK_ARG_INVALID', undefined, '无效的会话 ID')
     if (mode === 'on' && !this.deps.settings().workflow.enabled) return fail('PSTACK_MODE_UNAVAILABLE', undefined, 'workflow.enabled=false')
     return this.store.withSession(sessionId, async () => {
       const cur = await this.store.load(sessionId)
       const next: WorkflowState = { ...cur, mode, updatedAt: this.deps.clock.now() }
-      if (mode === 'off') { this.pending.delete(sessionId); this.activeReminders.delete(sessionId) }
+      if (mode === 'off') {
+        this.pending.delete(sessionId)
+        this.activeReminders.delete(sessionId)
+      }
       const saved = await this.store.persist(next)
       this.deps.observability.increment(mode === 'on' ? 'workflow.mode_on' : 'workflow.mode_off')
-      this.deps.observability.audit({ action: mode === 'on' ? 'workflow.mode_on' : 'workflow.mode_off', actor: source, target: sessionId, ok: saved.ok })
+      this.deps.observability.audit({
+        action: mode === 'on' ? 'workflow.mode_on' : 'workflow.mode_off',
+        actor: source,
+        target: sessionId,
+        ok: saved.ok,
+      })
       // 即使落盘失败，当前进程内模式已生效；必须同步宿主工具收拢，避免提示词与工具面不一致。
       this.emitModeChange(sessionId, mode, source)
       if (!saved.ok) return fail('PSTACK_STATE_IO', undefined, '模式已在本会话生效，但未能持久化；重启后可能恢复为默认')
@@ -119,7 +166,9 @@ export class WorkflowService {
       const w = this.deps.settings().workflow
       const pct = input.usagePercent ?? usagePercent(input.usedTokens, input.contextWindow)
       const decision = evaluateCheckpoint({
-        mode: state.mode, turn: input.turn, step: input.step,
+        mode: state.mode,
+        turn: input.turn,
+        step: input.step,
         ...(pct !== undefined ? { contextUsagePercent: pct } : {}),
         remindersUsed: state.remindersUsed,
         ...(state.lastReminderTurn !== undefined ? { lastReminderTurn: state.lastReminderTurn } : {}),
@@ -131,7 +180,12 @@ export class WorkflowService {
       })
       if (!decision.shouldInject || !decision.trigger) return { inject: false, reason: decision.reason }
       this.pending.set(sessionId, { trigger: decision.trigger, turn: input.turn, step: input.step, reason: decision.reason })
-      return { inject: true, text: composeReminder(state, decision.trigger, decision.reason), trigger: decision.trigger, reason: decision.reason }
+      return {
+        inject: true,
+        text: composeReminder(state, decision.trigger, decision.reason),
+        trigger: decision.trigger,
+        reason: decision.reason,
+      }
     })
   }
 
@@ -173,7 +227,14 @@ export class WorkflowService {
     if (!this.validSid(sessionId)) return fail('PSTACK_ARG_INVALID', undefined, '无效的会话 ID')
     return this.store.withSession(sessionId, async () => {
       const cur = await this.store.load(sessionId)
-      const next: WorkflowState = { ...cur, remindersUsed: 0, lastReminderTurn: undefined, lastReminderStep: undefined, compactPending: true, updatedAt: this.deps.clock.now() }
+      const next: WorkflowState = {
+        ...cur,
+        remindersUsed: 0,
+        lastReminderTurn: undefined,
+        lastReminderStep: undefined,
+        compactPending: true,
+        updatedAt: this.deps.clock.now(),
+      }
       this.activeReminders.delete(sessionId)
       const saved = await this.store.persist(next)
       if (!saved.ok) return fail('PSTACK_STATE_IO')
@@ -213,13 +274,19 @@ export class WorkflowService {
     }
     if (this.pending.has(sessionId)) {
       const active = this.activeReminders.get(sessionId)
-      return { inject: false, reason: 'reminder already in flight for this session', ...(active && active.turn === input.turn ? { text: active.text } : {}) }
+      return {
+        inject: false,
+        reason: 'reminder already in flight for this session',
+        ...(active && active.turn === input.turn ? { text: active.text } : {}),
+      }
     }
     const w = this.deps.settings().workflow
     const pct = input.usagePercent ?? usagePercent(input.usedTokens, input.contextWindow)
     const turn = Math.floor(input.turn)
     const decision = evaluateCheckpoint({
-      mode: state.mode, turn, step: input.step ?? 1,
+      mode: state.mode,
+      turn,
+      step: input.step ?? 1,
       ...(pct !== undefined ? { contextUsagePercent: pct } : {}),
       remindersUsed: state.remindersUsed,
       ...(state.lastReminderTurn !== undefined ? { lastReminderTurn: state.lastReminderTurn } : {}),
@@ -248,9 +315,15 @@ export class WorkflowService {
    * 宿主 pre-step 钩子入口（无 session 事件时的回退路径）：
    * 判定→提交计数→更新本轮 runtime-context 文本；同一 turn 内复用，进入新 turn 未触发则清空。
    */
-  async applyStep(sessionId: string, input: { turn: number; step: number; usagePercent?: number; usedTokens?: number; contextWindow?: number }): Promise<ReminderPreparation> {
+  async applyStep(
+    sessionId: string,
+    input: { turn: number; step: number; usagePercent?: number; usedTokens?: number; contextWindow?: number },
+  ): Promise<ReminderPreparation> {
     if (!this.validSid(sessionId)) return { inject: false, reason: 'invalid session id' }
-    if (!this.deps.settings().workflow.enabled) { this.activeReminders.delete(sessionId); return { inject: false, reason: 'workflow disabled' } }
+    if (!this.deps.settings().workflow.enabled) {
+      this.activeReminders.delete(sessionId)
+      return { inject: false, reason: 'workflow disabled' }
+    }
     const prep = await this.prepareReminder(sessionId, input)
     if (prep.inject && prep.text) {
       this.activeReminders.set(sessionId, { turn: input.turn, text: prep.text })
@@ -271,5 +344,9 @@ export class WorkflowService {
   }
 
   /** 测试用：清空内存态。 */
-  resetMemoryForTest(): void { this.store.resetMemory(); this.pending.clear(); this.activeReminders.clear() }
+  resetMemoryForTest(): void {
+    this.store.resetMemory()
+    this.pending.clear()
+    this.activeReminders.clear()
+  }
 }

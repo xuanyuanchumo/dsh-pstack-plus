@@ -66,7 +66,9 @@ export class SkillCatalog {
         return fail('PSTACK_SKILL_INVALID', undefined, this.loadError)
       }
       let parsed: unknown
-      try { parsed = JSON.parse(raw) } catch (e) {
+      try {
+        parsed = JSON.parse(raw)
+      } catch (e) {
         this.loadError = `manifest JSON 解析失败：${(e as Error).message}`
         logger.error('skills.manifest_corrupt', { error: this.loadError })
         return fail('PSTACK_SKILL_INVALID', undefined, this.loadError)
@@ -87,10 +89,17 @@ export class SkillCatalog {
       for (const s of checked.manifest.skills) {
         if (!/^[a-z0-9-]+$/.test(s.name)) continue
         const st = await files.stat(join(distDir, 'skills', s.name, 'SKILL.md')).catch(() => null)
-        if (!st || !st.isFile) { missing.push(s.name); this.unavailable.add(s.name) }
+        if (!st || !st.isFile) {
+          missing.push(s.name)
+          this.unavailable.add(s.name)
+        }
       }
       if (missing.length) logger.warn('skills.files_missing', { missing: missing.slice(0, 10), count: missing.length })
-      logger.info('skills.loaded', { skills: checked.manifest.skills.length, unavailable: missing.length, compiledHash: checked.manifest.compiledHash.slice(0, 12) })
+      logger.info('skills.loaded', {
+        skills: checked.manifest.skills.length,
+        unavailable: missing.length,
+        compiledHash: checked.manifest.compiledHash.slice(0, 12),
+      })
       return ok({ skills: checked.manifest.skills.length, compiledHash: checked.manifest.compiledHash })
     } catch (e) {
       this.loadError = e instanceof Error ? e.message : String(e)
@@ -99,9 +108,15 @@ export class SkillCatalog {
     }
   }
 
-  get error(): string | null { return this.loadError }
-  get compiledHash(): string { return this.manifest?.compiledHash ?? '' }
-  get skillCount(): number { return this.byName.size }
+  get error(): string | null {
+    return this.loadError
+  }
+  get compiledHash(): string {
+    return this.manifest?.compiledHash ?? ''
+  }
+  get skillCount(): number {
+    return this.byName.size
+  }
 
   private skillDir(name: string): string {
     return join(this.deps.distDir, 'skills', name)
@@ -116,9 +131,15 @@ export class SkillCatalog {
       if (!SKILL_NAME_RE.test(s.name) || this.unavailable.has(s.name)) continue
       const dir = this.skillDir(s.name)
       out.push({
-        name: s.name, description: s.description.slice(0, 1024), invocation: { ...s.invocation },
-        source: 'bundled', provider: this.providerName, rank, locator: s.name,
-        path: join(dir, 'SKILL.md'), resourceBase: { kind: 'directory', path: dir },
+        name: s.name,
+        description: s.description.slice(0, 1024),
+        invocation: { ...s.invocation },
+        source: 'bundled',
+        provider: this.providerName,
+        rank,
+        locator: s.name,
+        path: join(dir, 'SKILL.md'),
+        resourceBase: { kind: 'directory', path: dir },
         metadata: { category: s.category ?? 'general', playbookCount: s.playbookCount ?? 0, hasScripts: !!s.hasScripts },
       })
     }
@@ -130,11 +151,15 @@ export class SkillCatalog {
     const cached = this.bodyCache.get(name)
     if (cached !== undefined) {
       // 刷新 LRU 顺序
-      this.bodyCache.delete(name); this.bodyCache.set(name, cached)
+      this.bodyCache.delete(name)
+      this.bodyCache.set(name, cached)
       return cached
     }
     const raw = await this.deps.files.readText(join(this.skillDir(name), 'SKILL.md')).catch(() => null)
-    if (raw === null) { this.unavailable.add(name); return null }
+    if (raw === null) {
+      this.unavailable.add(name)
+      return null
+    }
     const body = stripFrontmatter(raw)
     if (!bodySizeOk(body)) {
       this.deps.logger.warn('skills.body_too_large', { name, bytes: Buffer.byteLength(body, 'utf8'), limit: MAX_SKILL_BODY_BYTES })
@@ -151,9 +176,12 @@ export class SkillCatalog {
 
   /** 宿主 skills provider.get(locator) 适配入口。 */
   async getSkill(locator: unknown): Promise<SkillDefinitionData | undefined> {
-    const name = typeof locator === 'string' ? locator
-      : (locator && typeof locator === 'object' && typeof (locator as { name?: unknown }).name === 'string'
-        ? (locator as { name: string }).name : null)
+    const name =
+      typeof locator === 'string'
+        ? locator
+        : locator && typeof locator === 'object' && typeof (locator as { name?: unknown }).name === 'string'
+          ? (locator as { name: string }).name
+          : null
     if (!name) return undefined
     const entry = this.byName.get(name)
     if (!entry || this.unavailable.has(name)) return undefined
@@ -161,9 +189,14 @@ export class SkillCatalog {
     if (content === null) return undefined
     const dir = this.skillDir(name)
     return {
-      name: entry.name, description: entry.description, invocation: { ...entry.invocation },
-      source: 'bundled', provider: this.providerName, path: join(dir, 'SKILL.md'),
-      resourceBase: { kind: 'directory', path: dir }, metadata: { category: entry.category ?? 'general', playbookCount: entry.playbookCount ?? 0, hasScripts: !!entry.hasScripts },
+      name: entry.name,
+      description: entry.description,
+      invocation: { ...entry.invocation },
+      source: 'bundled',
+      provider: this.providerName,
+      path: join(dir, 'SKILL.md'),
+      resourceBase: { kind: 'directory', path: dir },
+      metadata: { category: entry.category ?? 'general', playbookCount: entry.playbookCount ?? 0, hasScripts: !!entry.hasScripts },
       content,
     }
   }
@@ -192,9 +225,14 @@ export class SkillCatalog {
     if (this.manifest) {
       for (const s of this.manifest.skills) {
         skills.push({
-          name: s.name, description: s.description, category: s.category ?? 'general',
-          modelInvocable: s.invocation.modelInvocable, userInvocable: s.invocation.userInvocable,
-          playbookCount: s.playbookCount ?? 0, hasScripts: !!s.hasScripts, available: !this.unavailable.has(s.name),
+          name: s.name,
+          description: s.description,
+          category: s.category ?? 'general',
+          modelInvocable: s.invocation.modelInvocable,
+          userInvocable: s.invocation.userInvocable,
+          playbookCount: s.playbookCount ?? 0,
+          hasScripts: !!s.hasScripts,
+          available: !this.unavailable.has(s.name),
         })
       }
     }
@@ -203,15 +241,28 @@ export class SkillCatalog {
   }
 
   /** UI 技能详情（正文预览截断 6000 字符）。 */
-  async detailForUi(name: string): Promise<{ name: string; description: string; category: string; files: string[]; contentPreview: string; truncated: boolean; bytes: number } | null> {
+  async detailForUi(name: string): Promise<{
+    name: string
+    description: string
+    category: string
+    files: string[]
+    contentPreview: string
+    truncated: boolean
+    bytes: number
+  } | null> {
     const entry = this.byName.get(name)
     if (!entry) return null
     const content = await this.readBody(name)
     if (content === null) return null
     const cut = truncateBytes(content, 6000, '\n…[truncated]')
     return {
-      name: entry.name, description: entry.description, category: entry.category ?? 'general',
-      files: entry.files ?? ['SKILL.md'], contentPreview: cut.text, truncated: cut.truncated, bytes: Buffer.byteLength(content, 'utf8'),
+      name: entry.name,
+      description: entry.description,
+      category: entry.category ?? 'general',
+      files: entry.files ?? ['SKILL.md'],
+      contentPreview: cut.text,
+      truncated: cut.truncated,
+      bytes: Buffer.byteLength(content, 'utf8'),
     }
   }
 }

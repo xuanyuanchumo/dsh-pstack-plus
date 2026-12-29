@@ -20,7 +20,9 @@ function parseHostPackage(raw: string): string | null {
     if (typeof parsed.version !== 'string' || !parsed.version) return null
     if (typeof parsed.name === 'string' && !parsed.name.startsWith('@deepseek-ai/dsh')) return null
     return parsed.version
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 /** 从给定可执行/脚本路径向上查找 `resources/app.asar`（桌面安装与内嵌 node 运行时均可命中）。 */
@@ -44,13 +46,19 @@ function readAsarVersion(asar: string): string | null {
       readSync(fd, content, 0, pkg.size, base + Number(pkg.offset))
       const v = parseHostPackage(content.toString('utf8'))
       if (v) return v
-    } finally { closeSync(fd) }
-  } catch { /* 非 Electron 可直接 raw 解析；Electron 虚拟 fs 下回退到虚拟路径读取 */ }
+    } finally {
+      closeSync(fd)
+    }
+  } catch {
+    /* 非 Electron 可直接 raw 解析；Electron 虚拟 fs 下回退到虚拟路径读取 */
+  }
   // Electron 宿主进程的 fs 已打 asar 补丁：`app.asar/package.json` 作为虚拟路径读取，
   // 避免把 app.asar 当普通文件做 raw open/read 时失败（表现为宿主版本 unknown）。
   try {
     return parseHostPackage(readFileSync(join(asar, 'package.json'), 'utf8'))
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 /** 读 app.asar 根 package.json 的 version（桌面宿主与内嵌 node 运行时）。 */
@@ -79,7 +87,9 @@ function detectHostVersion(ctx: unknown): string {
     try {
       const v = c?.[k]
       if (typeof v === 'string' && v) return v
-    } catch { /* ignore Cordis inject guard */ }
+    } catch {
+      /* ignore Cordis inject guard */
+    }
   }
   for (const k of ['DSH_HOST_VERSION', 'DSH_VERSION']) {
     const v = process.env[k]
@@ -101,15 +111,15 @@ function detectHostVersion(ctx: unknown): string {
       if (parent === dir) break
       dir = parent
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return 'unknown'
 }
 
 function findInPath(name: string): string | undefined {
   const pathEnv = process.env.PATH ?? process.env.Path ?? ''
-  const exts = process.platform === 'win32'
-    ? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean)
-    : ['']
+  const exts = process.platform === 'win32' ? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean) : ['']
   for (const rawDir of pathEnv.split(delimiter)) {
     const dir = rawDir.trim().replace(/^"|"$/g, '')
     if (!dir) continue
@@ -119,7 +129,9 @@ function findInPath(name: string): string | undefined {
         if (!statSync(candidate).isFile()) continue
         accessSync(candidate, process.platform === 'win32' ? constants.F_OK : constants.X_OK)
         return candidate
-      } catch { /* next */ }
+      } catch {
+        /* next */
+      }
     }
   }
   return undefined
@@ -160,8 +172,16 @@ export class HostProbe implements ToolProbePort {
     let forkProvider = false
     let spawnProvider = false
     if (subagents && typeof subagents.getProvider === 'function') {
-      try { forkProvider = !!subagents.getProvider('fork') } catch { forkProvider = false }
-      try { spawnProvider = !!subagents.getProvider('spawn') } catch { spawnProvider = false }
+      try {
+        forkProvider = !!subagents.getProvider('fork')
+      } catch {
+        forkProvider = false
+      }
+      try {
+        spawnProvider = !!subagents.getProvider('spawn')
+      } catch {
+        spawnProvider = false
+      }
     }
     const caps: Record<string, boolean> = {
       tools: has('tools', 'register'),
@@ -175,6 +195,8 @@ export class HostProbe implements ToolProbePort {
       spawnProvider,
       subagentProvider: spawnProvider || forkProvider,
       agentPresets: has('agentPresets', 'register'),
+      storageDomain: has('storageDomain', 'open'),
+      typertGateway: has('typertGateway', 'invokeRpc'),
       webServer: has('webServer', 'register'),
     }
     for (const [k, v] of Object.entries(caps)) this.capCache.set(k, v)
@@ -185,7 +207,9 @@ export class HostProbe implements ToolProbePort {
     return Object.fromEntries(this.capCache)
   }
 
-  setCapability(name: string, value: boolean): void { this.capCache.set(name, value) }
+  setCapability(name: string, value: boolean): void {
+    this.capCache.set(name, value)
+  }
   /** 同步查找可执行文件（供 ScriptService preflight；结果同样缓存）。 */
   whichSync(name: ProbeToolName): string | undefined {
     const cached = this.whichCache.get(name)
@@ -194,7 +218,9 @@ export class HostProbe implements ToolProbePort {
     this.whichCache.set(name, p ? { found: true, path: p } : { found: false })
     return p
   }
-  invalidateWhich(): void { this.whichCache.clear() }
+  invalidateWhich(): void {
+    this.whichCache.clear()
+  }
 
   async which(name: ProbeToolName): Promise<ToolProbeResult> {
     if (!PROBE_TOOLS.includes(name)) return { found: false }
@@ -213,8 +239,15 @@ export class HostProbe implements ToolProbePort {
     if (!gh.found) return { authed: false, detail: '未找到 gh' }
     try {
       const { code, stdout, stderr } = await runCapture(gh.path!, ['auth', 'status'], 4000)
-      const detail = redactText((stdout || stderr || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)[0] ?? '')
-      return code === 0 ? { authed: true, ...(detail ? { detail: detail.slice(0, 160) } : {}) } : { authed: false, detail: detail.slice(0, 160) || '未登录' }
+      const detail = redactText(
+        (stdout || stderr || '')
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)[0] ?? '',
+      )
+      return code === 0
+        ? { authed: true, ...(detail ? { detail: detail.slice(0, 160) } : {}) }
+        : { authed: false, detail: detail.slice(0, 160) || '未登录' }
     } catch (e) {
       return { authed: false, detail: redactText(e instanceof Error ? e.message : String(e)).slice(0, 160) }
     }
@@ -222,9 +255,14 @@ export class HostProbe implements ToolProbePort {
 
   summary(): Record<string, unknown> {
     return {
-      pluginVersion: PLUGIN_VERSION, hostVersion: this.hostVersion, nodeVersion: this.nodeVersion,
-      capabilities: this.capabilities, presetsRegistered: this.presetsRegistered,
-      skillsProviderRegistered: this.skillsProviderRegistered, webApiMounted: this.webApiMounted, configValid: this.configValid,
+      pluginVersion: PLUGIN_VERSION,
+      hostVersion: this.hostVersion,
+      nodeVersion: this.nodeVersion,
+      capabilities: this.capabilities,
+      presetsRegistered: this.presetsRegistered,
+      skillsProviderRegistered: this.skillsProviderRegistered,
+      webApiMounted: this.webApiMounted,
+      configValid: this.configValid,
     }
   }
 }

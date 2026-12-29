@@ -53,8 +53,18 @@ export function relPosix(from: string, to: string): string {
   return relative(from, to).split(sep).join('/')
 }
 
-export function baseName(p: string): string { return basename(p) }
-export function dirName(p: string): string { return dirname(p) }
-export function joinPath(...parts: string[]): string { return join(...parts) }
-export function resolvePath(...parts: string[]): string { return resolve(...parts) }
-export function isAbs(p: string): boolean { return isAbsolute(p) }
+export function baseName(p: string): string {
+  return basename(p)
+}
+export function dirName(p: string): string {
+  return dirname(p)
+}
+export function joinPath(...parts: string[]): string {
+  return join(...parts)
+}
+export function resolvePath(...parts: string[]): string {
+  return resolve(...parts)
+}
+export function isAbs(p: string): boolean {
+  return isAbsolute(p)
+}

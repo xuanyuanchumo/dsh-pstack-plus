@@ -17,7 +17,11 @@ async function exists(files: FilePort, p: string): Promise<boolean> {
 export async function verifyScriptCwd(files: FilePort, settings: Settings, cwd: string | undefined): Promise<Result<string>> {
   if (typeof cwd !== 'string' || !cwd.trim()) return fail('PSTACK_ARG_INVALID', undefined, '缺少 cwd（由宿主会话工作区提供）')
   let real: string
-  try { real = await files.realpath(cwd) } catch { return fail('PSTACK_SCRIPT_CWD_DENIED', undefined, 'cwd 不存在或不可访问') }
+  try {
+    real = await files.realpath(cwd)
+  } catch {
+    return fail('PSTACK_SCRIPT_CWD_DENIED', undefined, 'cwd 不存在或不可访问')
+  }
   const st = await files.stat(real).catch(() => null)
   if (!st || !st.isDirectory) return fail('PSTACK_SCRIPT_CWD_DENIED', undefined, 'cwd 不是目录')
   const roots = settings.scripts.cwdRoots
@@ -26,17 +30,27 @@ export async function verifyScriptCwd(files: FilePort, settings: Settings, cwd: 
     for (const r of roots) {
       try {
         const rr = await files.realpath(r)
-        if (isInsideDir(rr, real)) { allowed = true; break }
-      } catch { /* 忽略不存在的配置根 */ }
+        if (isInsideDir(rr, real)) {
+          allowed = true
+          break
+        }
+      } catch {
+        /* 忽略不存在的配置根 */
+      }
     }
     if (!allowed) return fail('PSTACK_SCRIPT_CWD_DENIED', undefined, 'cwd 不在 scripts.cwdRoots 允许范围内')
   }
   return ok(real)
 }
 
-export async function verifyScriptInputPaths(files: FilePort, scriptId: ScriptId, rawArgs: Record<string, unknown>, realCwd: string): Promise<Result<void>> {
-  const fileFields: string[] = scriptId === 'statechart-tla' ? ['spec', 'config', 'view']
-    : scriptId === 'statechart-lean' ? ['file', 'view'] : []
+export async function verifyScriptInputPaths(
+  files: FilePort,
+  scriptId: ScriptId,
+  rawArgs: Record<string, unknown>,
+  realCwd: string,
+): Promise<Result<void>> {
+  const fileFields: string[] =
+    scriptId === 'statechart-tla' ? ['spec', 'config', 'view'] : scriptId === 'statechart-lean' ? ['file', 'view'] : []
   for (const field of fileFields) {
     const v = rawArgs[field]
     if (v === undefined || v === null || v === '') continue
@@ -44,7 +58,11 @@ export async function verifyScriptInputPaths(files: FilePort, scriptId: ScriptId
     const lex = resolveInside(realCwd, v, field)
     if (!lex.ok) return lex
     let real: string
-    try { real = await files.realpath(lex.value) } catch { return fail('PSTACK_SCRIPT_ARG_INVALID', undefined, `${field} 文件不存在`) }
+    try {
+      real = await files.realpath(lex.value)
+    } catch {
+      return fail('PSTACK_SCRIPT_ARG_INVALID', undefined, `${field} 文件不存在`)
+    }
     if (!isInsideDir(realCwd, real)) return fail('PSTACK_SCRIPT_CWD_DENIED', undefined, `${field} 通过符号链接越出工作区`)
     const st = await files.stat(real).catch(() => null)
     if (!st || !st.isFile) return fail('PSTACK_SCRIPT_ARG_INVALID', undefined, `${field} 不是普通文件`)
@@ -53,7 +71,11 @@ export async function verifyScriptInputPaths(files: FilePort, scriptId: ScriptId
     const lex = resolveInside(realCwd, rawArgs.path, 'path')
     if (!lex.ok) return lex
     let real: string
-    try { real = await files.realpath(lex.value) } catch { return fail('PSTACK_SCRIPT_CWD_DENIED', undefined, 'path 不存在') }
+    try {
+      real = await files.realpath(lex.value)
+    } catch {
+      return fail('PSTACK_SCRIPT_CWD_DENIED', undefined, 'path 不存在')
+    }
     if (!isInsideDir(realCwd, real)) return fail('PSTACK_SCRIPT_CWD_DENIED', undefined, 'path 越界')
     const st = await files.stat(real).catch(() => null)
     if (!st || !st.isDirectory) return fail('PSTACK_SCRIPT_ARG_INVALID', undefined, 'path 不是目录')
@@ -74,7 +96,8 @@ export async function preflightScript(opts: {
   if (!(await exists(files, checkPath))) return fail('PSTACK_SKILL_INVALID', undefined, `脚本入口缺失：${entry}（请重新构建/安装插件）`)
   if (scriptId === 'watch-pr') {
     const commander = resolve(pluginRoot, 'skills/dist/skills/poteto-mode/scripts/node_modules/commander/package.json')
-    if (!(await exists(files, commander))) return fail('PSTACK_SKILL_INVALID', undefined, '缺少 vendored commander 依赖，请重新运行技能构建')
+    if (!(await exists(files, commander)))
+      return fail('PSTACK_SKILL_INVALID', undefined, '缺少 vendored commander 依赖，请重新运行技能构建')
     if (opts.hasBinary && !opts.hasBinary('gh')) return fail('PSTACK_SCRIPT_RUNTIME_MISSING', undefined, '未找到 GitHub CLI (gh)')
   }
   if (scriptId === 'worktree-audit' && (!opts.shPath || !opts.shPath())) {

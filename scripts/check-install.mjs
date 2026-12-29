@@ -7,9 +7,16 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const errors = []
 const warnings = []
-const ok = (cond, msg) => { if (!cond) errors.push(msg) }
+const ok = (cond, msg) => {
+  if (!cond) errors.push(msg)
+}
 const readJson = (rel) => {
-  try { return JSON.parse(readFileSync(join(ROOT, rel), 'utf8')) } catch (e) { errors.push(`JSON 解析失败 ${rel}: ${e.message}`); return null }
+  try {
+    return JSON.parse(readFileSync(join(ROOT, rel), 'utf8'))
+  } catch (e) {
+    errors.push(`JSON 解析失败 ${rel}: ${e.message}`)
+    return null
+  }
 }
 
 const pkg = readJson('package.json')
@@ -31,8 +38,11 @@ if (pkg && manifest) {
   ok(pkg.dsh?.client?.platform === 'web', 'package.dsh.client.platform 应为 web')
   ok(Array.isArray(pkg.dsh?.client?.inject) && pkg.dsh.client.inject.length > 0, 'package.dsh.client.inject 不能为空')
   const entries = [
-    ['main', pkg.main], ['exports["."]', pkg.exports?.['.']?.default], ['exports["./client"]', pkg.exports?.['./client']?.default],
-    ['manifest.host.entry', manifest.facets?.host?.entry], ['manifest.client.entry', manifest.facets?.client?.entry],
+    ['main', pkg.main],
+    ['exports["."]', pkg.exports?.['.']?.default],
+    ['exports["./client"]', pkg.exports?.['./client']?.default],
+    ['manifest.host.entry', manifest.facets?.host?.entry],
+    ['manifest.client.entry', manifest.facets?.client?.entry],
   ]
   for (const [label, rel] of entries) {
     ok(typeof rel === 'string' && existsSync(join(ROOT, rel)), `入口缺失 ${label}: ${rel}`)
@@ -49,7 +59,10 @@ if (pkg && manifest) {
   }
   ok(Array.isArray(manifest.permissions) && manifest.permissions.length >= 3, 'manifest.permissions 缺失')
   for (const p of manifest.permissions ?? []) {
-    ok(typeof p.name === 'string' && typeof p.scope === 'string' && typeof p.reason === 'string' && p.reason.length > 8, `permission 字段不完整: ${JSON.stringify(p)}`)
+    ok(
+      typeof p.name === 'string' && typeof p.scope === 'string' && typeof p.reason === 'string' && p.reason.length > 8,
+      `permission 字段不完整: ${JSON.stringify(p)}`,
+    )
   }
   const tools = manifest.contributes?.['x-tool-namespaces']?.[0]?.tools ?? []
   ok(tools.length === 7, `x-tool-namespaces tools 应为 7 个，实际 ${tools.length}`)
@@ -59,15 +72,20 @@ if (pkg && manifest) {
   ok(prefixes.size === 1 && prefixes.has(true), 'x-routes 存在非法前缀/方法')
   const components = manifest.contributes?.['x-components']?.[0]
   ok(components?.id === 'dsh-pstack-plus' && components?.entry === 'dsh-pstack-plus', 'x-components id/entry 不一致')
-  ok(Array.isArray(components?.slots) && components.slots.includes('main') && components.slots.includes('sidebar.panellist'), 'x-components.slots 缺失')
+  ok(
+    Array.isArray(components?.slots) && components.slots.includes('main') && components.slots.includes('sidebar.panellist'),
+    'x-components.slots 缺失',
+  )
 }
 
 // 构建产物契约
 const hostEntry = join(ROOT, 'dist', 'host', 'index.js')
 if (existsSync(hostEntry)) {
   const code = readFileSync(hostEntry, 'utf8')
+  const assemblyPath = join(ROOT, 'dist', 'host', 'assembly.js')
+  const assemblyCode = existsSync(assemblyPath) ? readFileSync(assemblyPath, 'utf8') : ''
   ok(/export\s+function\s+apply\s*\(/.test(code), 'dist/host/index.js 缺少 export function apply')
-  ok(/PSTACK_PLUS_HOME|DSH_HOME/.test(code), 'dist/host/index.js 缺少数据目录环境解析')
+  ok(/PSTACK_PLUS_HOME|DSH_HOME/.test(code + assemblyCode), 'dist/host 缺少数据目录环境解析')
 } else errors.push('缺少 dist/host/index.js（先运行 npm run build）')
 
 const clientEntry = join(ROOT, 'dist', 'client.js')
@@ -84,7 +102,12 @@ if (existsSync(clientEntry)) {
 if (skillsManifest) {
   ok(skillsManifest.skills?.length === 60, `技能应为 60 个，实际 ${skillsManifest.skills?.length}`)
   ok(skillsManifest.agents?.length === 2, `agents 应为 2 个，实际 ${skillsManifest.agents?.length}`)
-  ok(skillsManifest.totals?.playbookCount === 22 || skillsManifest.playbookCount === 22 || skillsManifest.skills?.reduce((n, s) => n + (s.playbookCount ?? 0), 0) === 22, 'playbook 总数应为 22')
+  ok(
+    skillsManifest.totals?.playbookCount === 22 ||
+      skillsManifest.playbookCount === 22 ||
+      skillsManifest.skills?.reduce((n, s) => n + (s.playbookCount ?? 0), 0) === 22,
+    'playbook 总数应为 22',
+  )
   const modelInvocable = (skillsManifest.skills ?? []).filter((s) => s.invocation?.modelInvocable).map((s) => s.name)
   ok(modelInvocable.length >= 1 && modelInvocable.includes('setup-pstack'), `modelInvocable 异常: ${modelInvocable.join(',')}`)
 } else errors.push('缺少 skills/dist/manifest.json')

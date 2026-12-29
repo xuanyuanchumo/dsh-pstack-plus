@@ -2,7 +2,7 @@
 title: ADR-005 JSON 配置与可选侧车存储
 doc_id: adr-005
 status: current
-version: 0.4.0
+version: 0.5.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -47,4 +47,5 @@ derived_from:
 - 正面：配置可手改、可备份、可迁移、可在设置页查看校验错误；崩溃可恢复；会话侧车失效不影响主流程；双后端屏蔽宿主存储 API 差异。
 - 负面：需要实现锁/备份/恢复（有故障注入测试保障）；文件回退路径需要用户理解 `$DSH_HOME/pstack-plus/sessions/` 的清理策略（卸载保留，按容量/TTL 清理）。
 - 相关需求：FR-MODEL-03/05、FR-MODE-01/05、FR-HOST-05/06、NFR-REL-01；测试：TC-MODEL-03、TC-MODE-05、TC-NFR-REL-01。
-- 未决（M0 验证后回写）：`storageDomain` 的 API 名称与读写签名；是否支持按会话自动清理。
+- 未决（历史）：`storageDomain` 的 API 名称与读写签名；是否支持按会话自动清理。
+- **0.5.0 落地回写**：`src/host/storage/session-domain.ts` 接入 `ctx.storageDomain`：域 `pstack_plus_sessions`（version 1，表 `sessions`，KV API `get/put/delete/update/entries/keys/size`，`Domain.close()` 幂等，坏记录 backup-and-skip）。`WorkflowStore` 采用**域主存 + 文件侧车同步镜像/回退**：域可用时主存写入并镜像文件，域缺失或写失败回退文件并计数告警（`summary.storage.backend=file-fallback`，doctor `storage.domain` 告警），双失败收敛 `PSTACK_STATE_IO`；`attachSessionDomain/detachSessionDomain/dispose` 幂等且校验代次，防止热卸载/重开竞态。宿主 0.3.0-rc.5 隔离冒烟确认 `storageDomain` 后端就绪。
