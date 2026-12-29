@@ -2,6 +2,31 @@
 
 All notable changes to `dsh-pstack-plus` are documented here. Format follows Keep a Changelog; versioning follows SemVer.
 
+## [0.6.0] — 2026-12-29
+
+### Added
+- **GitHub 仓库与发布入口**：公开仓库 `https://github.com/xuanyuanchumo/dsh-pstack-plus`；`package.json` 增加 `repository`/`homepage`/`bugs`；客户端头部新增 GitHub 图标外链（可访问 `aria-label`/`title` 双语）。
+- **仓库信息页（第 5 标签 `repo`，ADR-012）**：`src/client/tabs/RepoTab.tsx` 展示仓库 slug、作者、插件版本、MIT 许可证、上游 pstack 版本/commit，并提供仓库、Releases、Issues、作者主页、README、CHANGELOG、docs 目录七个入口；仅使用编译期静态常量，零网络请求、不读凭据/会话。
+- **外链安全组件**：`src/client/ExternalLink.tsx`（含 GitHub 图标）统一 `target="_blank"` + `rel="noopener noreferrer"`，恒定白名单 URL；新增 `.psp-repo-*` 响应式样式（≤520px CTA 全宽）。
+- **仓库元数据接口**：`shared/constants.ts` 增加 `PROJECT_OWNER`/`PROJECT_OWNER_URL`/`PROJECT_GITHUB_URL`/`PROJECT_RELEASES_URL`/`PROJECT_ISSUES_URL`/`PROJECT_LICENSE`；`summary.plugin` 新增 `license` 与 `repository:{owner,url,ownerUrl,releasesUrl,issuesUrl}`（向后兼容可选字段）。
+- **完整 zh/en 客户端本地化**：`TFunc` 支持 `{var}` 占位符插值；`OverviewTab`、`RolesTab`、`SkillsTab`、`DoctorTab`、`RoleEditor`、`ui.tsx` 中硬编码中文全部迁入 `i18n.ts`（zh/en 各 151 键，used=110），英文 locale 不再中英混排。
+- **文档**：新增 `docs/06-决策/ADR-012-仓库链接入口与外部链接安全策略.md`；文档集 35 篇统一 0.6.0；同步 11/16/17/19/20/21/22 号文档、docs/README、README 与 GitHub release 链接。
+
+### Changed
+- 版本同步 `0.6.0`：`package.json`、`package-lock.json`、`dsh-plugin.json`、`src/shared/constants.ts`、docs manifest 与全部文档 frontmatter；`tests/ui-perf.test.tsx` fixture 与 `host-adapters` 版本断言同步。
+- 性能基线刷新：bundle `75,066` bytes（code `52,569` + CSS `20,367`，gzip `21,147`）；runtime `applyP95Ms=4.008`、`disposeP95Ms=4.985`、`capabilityProbeP95Ms=0.005`、`rolesP95Ms=0.351`、`statusP95Ms=0.444`、`modelsP95Ms=0.773`、`skillCatalogViewMs=0.058`、`skillSearchMsPer60=0.0266`、`memoryDeltaMbAfter50Loops=0.057`、`subagentPrecheckP95Ms=0.052`、`mountUnmountLeakCount=0`、`idleCpuPercent=0`；UI `overviewFirstRenderP95Ms=7.93`（预算 120ms）。
+- 边界门禁：`check-boundaries` 137 文件 0 error / 17 条 >300 行预警（400 硬上限全过）；文档 35 篇 0 error/0 warning。
+
+### Fixed
+- **可观测性卸载/刷盘竞态**：`ObservabilityService` 新增 `disposed` 写入闸门，`dispose()` 先关闭写入再 `flush()`；`flush()` 在未 `init()` 时也等待已排队链（含日志 append）收敛，修复日志写入与临时目录/卸载清理竞态（`ENOTEMPTY`）；`tests/app-observability.test.mjs` 增加 dispose 后不落盘断言。
+- **测试对齐**：`client-component.test.tsx` 更新为五标签并断言头部 GitHub 入口、仓库页入口及全部外链安全属性；`api.test.mjs` 断言 `summary.plugin.repository`/`license`；`host-smoke` 新增 `summary.repo_info`、`client.repo_entry`。
+
+### Verification
+- `npm run verify` 全绿：build（skills 60/2/22 compiledHash `91b931da52d5`、tsc、`vp build`）、静态门禁（边界 137 文件 0 error / 17 warnings、install manifest 0.6.0、drift OK、docs 35 篇 0/0）、客户端确定性校验（`dist/client.js` 75,066 bytes / code 52,569 / CSS 20,367 / v0.6.0）、三项性能门禁（bundle gzip 21,147 ≤122,880、CSS 20,367 ≤25,600、runtime/UI 基线全过）、i18n（zh=151/en=151 used=110）、`vp check --deny-warnings`（0 warning/0 error/0 type error）、Vitest **25 文件 / 100 项**。
+- `node scripts/host-probe.mjs --strict` 与 `npm run host:smoke` 真机隔离测试通过（断言新增 `summary.repo_info`、`client.repo_entry`）。
+- **GitHub 发布**：`main` 已推送 `origin`，annotated tag `v0.6.0` 与 GitHub Release 已创建（含本 CHANGELOG 摘要与验证说明）。
+- **L6 / npm 状态**：L6 真实模型 e2e 仍因无模型凭据安全 SKIP（`PSTACK_E2E_LIVE=1 npm run host:e2e`）；本机 `npm whoami` 未登录，npm registry 发布未执行，配置 npm 凭据后可执行 `npm run build && npm publish`。
+
 ## [0.5.0] — 2026-12-29
 
 ### Added

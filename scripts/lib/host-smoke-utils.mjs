@@ -181,6 +181,14 @@ export async function assertHostIntegrity(originUrl, base, dshHome, expectedHost
     'bundle contains Remote transport namespace',
     checks,
   )
+  check(
+    'client.repo_entry',
+    js.includes('https://github.com/xuanyuanchumo/dsh-pstack-plus') &&
+      js.includes(`https://github.com/xuanyuanchumo/dsh-pstack-plus/releases`) &&
+      js.includes('noopener noreferrer'),
+    'bundle contains GitHub link entry and repository metadata',
+    checks,
+  )
 
   const cat = await getJson(base, '/api/pstack-plus/catalog')
   check('api.catalog', cat.status === 200 && cat.json?.ok === true && Array.isArray(cat.json.data?.routes), `status=${cat.status}`, checks)

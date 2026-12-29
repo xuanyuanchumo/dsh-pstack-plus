@@ -117,6 +117,14 @@ async function main() {
       `version=${summary.plugin?.version}`,
       checks,
     )
+    check(
+      'summary.repo_info',
+      summary.plugin?.repository?.url === 'https://github.com/xuanyuanchumo/dsh-pstack-plus' &&
+        summary.plugin?.repository?.releasesUrl === 'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases' &&
+        summary.plugin?.license === 'MIT',
+      `repo=${summary.plugin?.repository?.url ?? 'missing'} license=${summary.plugin?.license ?? 'missing'}`,
+      checks,
+    )
     const hostVer = summary.host?.version
     check(
       'summary.host_version',

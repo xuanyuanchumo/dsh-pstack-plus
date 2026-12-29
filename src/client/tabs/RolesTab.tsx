@@ -90,7 +90,7 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
       const saved = await apiPost<RolesPayload>('/roles/budget', { budget, expectedRevision: data.revision })
       setData(saved)
       setDraft(cloneEntries(saved.doc.roles))
-      setToast({ text: `预算已切换为 ${budget}`, tone: 'ok' })
+      setToast({ text: t('toastBudget', { budget }), tone: 'ok' })
     } catch (e) {
       if (!(await handleConflict(e))) setToast({ text: describeError(e), tone: 'fail' })
     } finally {
@@ -104,7 +104,7 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
     try {
       if (data) await apiPost<RolesPayload>('/roles/reset', { ...(role ? { role } : {}), expectedRevision: data.revision })
       await load()
-      setToast({ text: role ? `已重置 ${role}` : '已重置全部角色', tone: 'ok' })
+      setToast({ text: role ? t('toastResetRole', { role }) : t('toastResetAll'), tone: 'ok' })
     } catch (e) {
       if (!(await handleConflict(e))) setToast({ text: describeError(e), tone: 'fail' })
     } finally {
@@ -138,10 +138,10 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
       />
       {toast && <Toast text={toast.text} tone={toast.tone} onClose={() => setToast(null)} />}
       <Card
-        title={`${t('budget')}：${data.doc.budget}`}
+        title={`${t('budget')}: ${data.doc.budget}`}
         extra={
           <div className="psp-row psp-row--wrap">
-            {dirty && <Badge tone="warn">草稿未保存</Badge>}
+            {dirty && <Badge tone="warn">{t('draftUnsaved')}</Badge>}
             {readOnly && <Badge tone="warn">{t('rolesReadOnly')}</Badge>}
             <Button
               variant="subtle"
@@ -153,7 +153,7 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
               {t('refresh')}
             </Button>
             <Button variant="ghost" onClick={() => setConfirm('all')} disabled={readOnly || busy}>
-              {t('reset')}（全部）
+              {t('resetAll')}
             </Button>
             <Button
               variant="primary"
@@ -185,10 +185,12 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
           ))}
         </div>
         <p className="psp-muted">
-          配置修订 <span className="psp-mono">{data.revision.slice(0, 12)}</span> · 来源 {data.source} · 策略 {data.resolved.policyMode}
-          {data.lastCorruption ? ` · 最近损坏：${data.lastCorruption}` : ''}
-          {data.resolved.defaultRoute ? ` · 宿主默认 ${data.resolved.defaultRoute.provider}/${data.resolved.defaultRoute.model}` : ''}
-          {!catalog?.ok ? ' · 模型目录不可用，候选路由可能为空' : ''}
+          {t('roleMeta', { revision: data.revision.slice(0, 12), source: data.source, policy: data.resolved.policyMode })}
+          {data.lastCorruption ? t('lastCorruption', { value: data.lastCorruption }) : ''}
+          {data.resolved.defaultRoute
+            ? t('hostDefaultRoute', { provider: data.resolved.defaultRoute.provider, model: data.resolved.defaultRoute.model })
+            : ''}
+          {!catalog?.ok ? t('catalogUnavailableHint') : ''}
         </p>
         {confirm === 'all' && (
           <div className="psp-confirm" role="alertdialog" aria-label={t('confirmResetAll')}>
@@ -248,7 +250,7 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
               }
             >
               <div className="psp-role__effective">
-                <span className="psp-muted">{t('rolesModel')}：</span>
+                <span className="psp-muted">{t('rolesModel')}:</span>
                 {r.effective.length === 0 ? (
                   <span className="psp-muted">—</span>
                 ) : (
@@ -282,6 +284,7 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
                         routes={routes}
                         canRemove={shown.length > 1}
                         disabled={busy}
+                        t={t}
                         onChange={(next) =>
                           updateEntries(
                             r.role,
@@ -298,8 +301,7 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
                     ))
                   ) : (
                     <div className="psp-muted psp-entry-empty">
-                      未配置（运行时继承父会话）：
-                      {shown.length === 0 && hasDraft ? '草稿为空，保存后清除该角色配置' : '点击“添加条目”配置显式路由'}
+                      {t('entryEmptyUnconfigured')} {shown.length === 0 && hasDraft ? t('entryEmptyDraft') : t('entryEmptyHint')}
                     </div>
                   )}
                   <div className="psp-row psp-row--wrap">
@@ -310,19 +312,21 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
                     >
                       + {t('addEntry')}
                     </Button>
-                    {!r.panel && shown.length > 1 && <span className="psp-muted">单值角色仅保留第 1 项，请移除多余条目</span>}
+                    {!r.panel && shown.length > 1 && <span className="psp-muted">{t('singleRoleHint')}</span>}
                     {!hasDraft && (
                       <Button variant="subtle" disabled={busy} onClick={() => updateEntries(r.role, ['inherit-parent'])}>
-                        显式配置
+                        {t('explicitConfig')}
                       </Button>
                     )}
                     {hasDraft && shown.length > 0 && (
                       <Button variant="subtle" disabled={busy} onClick={() => updateEntries(r.role, [])}>
-                        清空草稿
+                        {t('clearDraft')}
                       </Button>
                     )}
                   </div>
-                  {shown.length > 0 && <div className="psp-muted psp-entry-preview">将保存：{shown.map(entryLabel).join(' | ')}</div>}
+                  {shown.length > 0 && (
+                    <div className="psp-muted psp-entry-preview">{t('previewSave', { entries: shown.map(entryLabel).join(' | ') })}</div>
+                  )}
                 </div>
               )}
             </Card>

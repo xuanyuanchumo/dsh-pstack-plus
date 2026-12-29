@@ -305,6 +305,7 @@
   background: var(--psp-bg-elev);
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -798,6 +799,15 @@
 .psp-header__row .psp-header__brand {
   flex: 1 1 auto;
 }
+.psp-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.psp-header__actions .psp-icon-btn {
+  text-decoration: none;
+}
 .psp-icon-btn {
   width: 28px;
   height: 28px;
@@ -917,6 +927,75 @@
     --psp-chip-muted: var(--dsh-text-secondary, #9aa1ae);
     --psp-chip-on: #4ade80;
     --psp-chip-on-bg: rgba(74, 222, 128, 0.14);
+  }
+}
+/* 仓库信息页与安全外链 */
+.psp-link {
+  color: var(--psp-accent);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+.psp-link:hover {
+  text-decoration: underline;
+}
+.psp-repo-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.psp-repo-hero__text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.psp-repo-slug {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.psp-repo-hero .psp-muted {
+  margin: 0;
+}
+.psp-repo-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.psp-repo-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--psp-border);
+  border-radius: var(--psp-radius-sm);
+  background: var(--psp-bg-soft);
+  color: var(--psp-text);
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+.psp-repo-link:hover {
+  border-color: var(--psp-accent);
+  background: var(--psp-accent-weak);
+}
+.psp-repo-link__hint {
+  margin-left: auto;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .psp-repo-hero .psp-btn {
+    width: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

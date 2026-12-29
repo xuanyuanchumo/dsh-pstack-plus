@@ -134,19 +134,35 @@ describe('ModeToggle (conversation.input.left)', () => {
 })
 
 describe('SettingsSection / PanelApp (settings.section)', () => {
-  test('SettingsSection 透传 close 并提供可访问关闭按钮与四个标签', async () => {
+  test('SettingsSection 透传 close 并提供可访问关闭按钮、GitHub 入口与五个标签', async () => {
     stubFetch(() => errorResponse('PSTACK_CATALOG_UNAVAILABLE', 'offline'))
     const onClose = vi.fn()
     render(<SettingsSection close={onClose} />)
     const closeButton = screen.getByRole('button', { name: '关闭设置分区' })
     fireEvent.click(closeButton)
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(screen.getAllByRole('tab')).toHaveLength(4)
+    const github = screen.getByRole('link', { name: '打开 GitHub 仓库' }) as HTMLAnchorElement
+    expect(github.href).toBe('https://github.com/xuanyuanchumo/dsh-pstack-plus')
+    expect(github.target).toBe('_blank')
+    expect(github.rel).toBe('noopener noreferrer')
+    expect(screen.getAllByRole('tab')).toHaveLength(5)
     const rolesTab = screen.getByRole('tab', { name: '角色模型' })
     fireEvent.click(rolesTab)
     expect(rolesTab.getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('tabpanel').id).toBe('psp-panel-roles')
     await waitFor(() => expect(screen.getAllByText(/offline/).length).toBeGreaterThan(0))
+    const repoTab = screen.getByRole('tab', { name: '仓库' })
+    fireEvent.click(repoTab)
+    expect(screen.getByRole('tabpanel').id).toBe('psp-panel-repo')
+    const links = screen.getAllByRole('link') as HTMLAnchorElement[]
+    expect(links.some((a) => a.href === 'https://github.com/xuanyuanchumo/dsh-pstack-plus')).toBe(true)
+    expect(links.some((a) => a.href === 'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases')).toBe(true)
+    expect(links.some((a) => a.href === 'https://github.com/xuanyuanchumo/dsh-pstack-plus/issues')).toBe(true)
+    expect(links.some((a) => a.href === 'https://github.com/backnotprop/pstack')).toBe(true)
+    for (const a of links) {
+      expect(a.target).toBe('_blank')
+      expect(a.rel).toBe('noopener noreferrer')
+    }
   })
 
   test('PanelApp 无 onClose 时不渲染关闭按钮（sidebar/main 入口）', async () => {

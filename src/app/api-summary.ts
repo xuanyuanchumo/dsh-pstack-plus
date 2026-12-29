@@ -1,5 +1,15 @@
 /** 面板 summary 聚合构建（与路由分发解耦，供 api-handler 调用）。 */
-import { PLUGIN_ID, PLUGIN_VERSION, ROLE_DEFS, UPSTREAM_META } from '../shared/constants.js'
+import {
+  PLUGIN_ID,
+  PLUGIN_VERSION,
+  PROJECT_GITHUB_URL,
+  PROJECT_ISSUES_URL,
+  PROJECT_LICENSE,
+  PROJECT_OWNER_URL,
+  PROJECT_RELEASES_URL,
+  ROLE_DEFS,
+  UPSTREAM_META,
+} from '../shared/constants.js'
 import type { ApiDeps } from './api-types.js'
 
 export async function buildSummary(deps: ApiDeps): Promise<Record<string, unknown>> {
@@ -13,7 +23,19 @@ export async function buildSummary(deps: ApiDeps): Promise<Record<string, unknow
   const problems = all.roles.filter((r) => r.problems.length > 0 && r.via === 'error').length
   const degraded = all.roles.filter((r) => r.degraded).length
   return {
-    plugin: { id: PLUGIN_ID, version: PLUGIN_VERSION, upstream: UPSTREAM_META },
+    plugin: {
+      id: PLUGIN_ID,
+      version: PLUGIN_VERSION,
+      license: PROJECT_LICENSE,
+      upstream: UPSTREAM_META,
+      repository: {
+        owner: 'xuanyuanchumo',
+        url: PROJECT_GITHUB_URL,
+        ownerUrl: PROJECT_OWNER_URL,
+        releasesUrl: PROJECT_RELEASES_URL,
+        issuesUrl: PROJECT_ISSUES_URL,
+      },
+    },
     host: deps.host,
     storage: deps.workflow.storageStatus(),
     mode: {

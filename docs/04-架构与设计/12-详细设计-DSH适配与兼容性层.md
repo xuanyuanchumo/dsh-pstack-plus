@@ -2,7 +2,7 @@
 title: 详细设计：DSH 适配与兼容性层
 doc_id: design-host-adapter
 status: current
-version: 0.5.0
+version: 0.6.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:

@@ -72,6 +72,7 @@ export class ObservabilityService implements LoggerPort {
   private dirty = false
   private loaded = false
   private cleanupDone = false
+  private disposed = false
 
   constructor(
     private readonly deps: {
@@ -144,6 +145,7 @@ export class ObservabilityService implements LoggerPort {
 
   private write(level: LogLevel, msg: string, fields?: LogFields): void {
     try {
+      if (this.disposed) return
       const min = this.deps.settings().logLevel
       if (LEVEL_WEIGHT[level] < LEVEL_WEIGHT[min]) return
       const cleanMsg = redactText(msg).slice(0, 500)
@@ -168,6 +170,7 @@ export class ObservabilityService implements LoggerPort {
   // ── 指标 ──
   increment(key: string, delta = 1): void {
     try {
+      if (this.disposed) return
       this.rollDateIfNeeded()
       this.counters.set(key, (this.counters.get(key) ?? 0) + delta)
       this.totals.set(key, (this.totals.get(key) ?? 0) + delta)
@@ -223,6 +226,7 @@ export class ObservabilityService implements LoggerPort {
   // ── 审计 ──
   audit(event: AuditEvent): void {
     try {
+      if (this.disposed) return
       const line =
         JSON.stringify({ ts: new Date(this.deps.clock.now()).toISOString(), ...(redactData(event) as Record<string, unknown>) }) + '\n'
       void this.enqueue(() =>
@@ -287,16 +291,17 @@ export class ObservabilityService implements LoggerPort {
     return run
   }
 
-  /** 刷盘（dispose / 设置变更 / API 请求 metrics 前调用）。有 1.5s 安全超时。 */
+  /** 刷盘（dispose / 设置变更 / API 请求 metrics 前调用）。有 1.5s 安全超时，并始终等待已排队的日志写入收敛。 */
   async flush(): Promise<void> {
     if (this.saveTimer) {
       this.saveTimer()
       this.saveTimer = null
     }
-    if (!this.loaded) return
-    const work = this.enqueue(async () => {
-      if (this.dirty) await this.persistMetrics()
-    })
+    const work = this.loaded
+      ? this.enqueue(async () => {
+          if (this.dirty) await this.persistMetrics()
+        })
+      : this.chain
     await new Promise<void>((resolve) => {
       let settled = false
       const cancel = this.deps.clock.setTimeout(() => {
@@ -325,6 +330,8 @@ export class ObservabilityService implements LoggerPort {
   }
 
   async dispose(): Promise<void> {
+    // 先关闭写入闸门，阻断卸载后新日志/审计再排队，再排空已排队的落盘任务。
+    this.disposed = true
     await this.flush()
   }
 }

@@ -22,7 +22,13 @@ export interface HostSummary {
   capabilities?: Record<string, boolean>
 }
 export interface PstackSummary {
-  plugin: { id: string; version: string; upstream?: unknown }
+  plugin: {
+    id: string
+    version: string
+    license?: string
+    upstream?: unknown
+    repository?: { owner: string; url: string; ownerUrl: string; releasesUrl: string; issuesUrl: string }
+  }
   host: HostSummary
   mode: { overall: 'ok' | 'readonly'; reason?: string }
   settings: Record<string, unknown>

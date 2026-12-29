@@ -1,5 +1,6 @@
 import * as React from 'react'
 import type { CatalogRoute, RouteRef } from '../types'
+import type { TFunc } from '../i18n'
 
 export type DraftEntry = 'inherit-parent' | 'auto' | RouteRef
 
@@ -26,10 +27,11 @@ export function RoleEntryRow(props: {
   routes: CatalogRoute[]
   canRemove: boolean
   disabled?: boolean
+  t: TFunc
   onChange: (next: DraftEntry) => void
   onRemove: () => void
 }): JSX.Element {
-  const { entry, index, routes, canRemove, disabled, onChange, onRemove } = props
+  const { entry, index, routes, canRemove, disabled, t, onChange, onRemove } = props
   const mode = entryMode(entry)
   const allowed = routes.filter((r) => r.policyAllowed)
   const routeKey = mode === 'custom' ? `${(entry as RouteRef).provider}/${(entry as RouteRef).model}` : ''
@@ -58,7 +60,7 @@ export function RoleEntryRow(props: {
     <div className="psp-entry" data-index={index}>
       <select
         className="psp-select psp-entry__mode"
-        aria-label={`条目 ${index + 1} 模式`}
+        aria-label={t('entryModeLabel', { index: index + 1 })}
         value={mode}
         disabled={disabled}
         onChange={(ev) => changeMode(ev.target.value as 'inherit' | 'auto' | 'custom')}
@@ -66,19 +68,19 @@ export function RoleEntryRow(props: {
         <option value="inherit">inherit-parent</option>
         <option value="auto">auto</option>
         <option value="custom" disabled={!options.length}>
-          指定路由
+          {t('custom')}
         </option>
       </select>
       {mode === 'custom' && (
         <>
           <select
             className="psp-select psp-entry__route"
-            aria-label={`条目 ${index + 1} 模型路由`}
+            aria-label={t('entryRouteLabel', { index: index + 1 })}
             value={routeKey}
             disabled={disabled}
             onChange={(ev) => changeRoute(ev.target.value)}
           >
-            {!current && routeKey && <option value={routeKey}>{routeKey}（当前目录不可用）</option>}
+            {!current && routeKey && <option value={routeKey}>{`${routeKey}${t('entryRouteUnavailable')}`}</option>}
             {options.map((r) => (
               <option key={`${r.provider}/${r.model}`} value={`${r.provider}/${r.model}`}>
                 {r.provider}/{r.model}
@@ -89,12 +91,12 @@ export function RoleEntryRow(props: {
           </select>
           <select
             className="psp-select psp-entry__effort"
-            aria-label={`条目 ${index + 1} effort`}
+            aria-label={t('entryEffortLabel', { index: index + 1 })}
             value={(entry as RouteRef).effort ?? ''}
             disabled={disabled || !current}
             onChange={(ev) => changeEffort(ev.target.value)}
           >
-            <option value="">默认 effort</option>
+            <option value="">{t('entryEffortDefault')}</option>
             {(current?.efforts ?? []).map((ef) => (
               <option key={ef} value={ef}>
                 {ef}
@@ -104,7 +106,12 @@ export function RoleEntryRow(props: {
         </>
       )}
       {canRemove && !disabled && (
-        <button type="button" className="psp-btn psp-btn--subtle psp-btn--sm" onClick={onRemove} aria-label={`移除条目 ${index + 1}`}>
+        <button
+          type="button"
+          className="psp-btn psp-btn--subtle psp-btn--sm"
+          onClick={onRemove}
+          aria-label={t('entryRemoveLabel', { index: index + 1 })}
+        >
           ×
         </button>
       )}

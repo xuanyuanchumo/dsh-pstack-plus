@@ -2,7 +2,7 @@
 title: ADR-011 L7 性能基线与 L6 真实模型 E2E 门禁
 doc_id: adr-011
 status: current
-version: 0.5.0
+version: 0.6.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:

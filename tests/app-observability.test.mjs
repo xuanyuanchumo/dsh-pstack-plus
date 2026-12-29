@@ -76,6 +76,12 @@ test('observability: redaction, ring caps, metrics persistence + debounce + hist
     const auditText = await readFile(s.paths.auditFile, 'utf8')
     assert.ok(auditText.includes('test.audit'))
     await s.obs.dispose()
+    // dispose 后写入闸门关闭：新的日志/审计不得再落盘
+    const logBefore = await readFile(s.paths.logFile, 'utf8')
+    s.obs.info('after-dispose-should-not-write')
+    s.obs.audit({ action: 'after.dispose', actor: 'system', ok: true })
+    await new Promise((r) => setTimeout(r, 30))
+    assert.equal(await readFile(s.paths.logFile, 'utf8'), logBefore)
   } finally {
     await rm(t, { recursive: true, force: true })
   }

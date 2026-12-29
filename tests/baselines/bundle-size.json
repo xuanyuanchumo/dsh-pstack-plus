@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pluginVersion": "0.5.0",
+  "pluginVersion": "0.6.0",
   "measurement": "dist/client.js utf8 bytes + zlib gzip level 9 + code/css bytes parsed from bundle header",
   "tolerance": 1.15,
   "budgets": {
@@ -8,9 +8,9 @@
     "cssBytes": 25600
   },
   "baseline": {
-    "totalBytes": 60546,
-    "gzipBytes": 16681,
-    "codeBytes": 39620,
-    "cssBytes": 18875
+    "totalBytes": 75066,
+    "gzipBytes": 21147,
+    "codeBytes": 52569,
+    "cssBytes": 20367
   }
 }

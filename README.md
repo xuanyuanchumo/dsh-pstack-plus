@@ -1,10 +1,14 @@
 # dsh-pstack-plus
 
+[![GitHub](https://img.shields.io/badge/GitHub-xuanyuanchumo%2Fdsh--pstack--plus-181717?logo=github)](https://github.com/xuanyuanchumo/dsh-pstack-plus)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/xuanyuanchumo/dsh-pstack-plus)](https://github.com/xuanyuanchumo/dsh-pstack-plus/releases)
+
 把 [backnotprop/pstack](https://github.com/backnotprop/pstack)（cursor/plugins 的独立镜像，pstack `0.15.51`，镜像提交 `8b6f0a1`）原生插件化到 **DeepSeek Harness（DSH）** 的下一代实现。`plus` 的含义不是堆功能，而是把社区移植中尚未闭环的环节一次做完整：技能适配编译、角色路由、子代理编排、会话工作流状态（storageDomain 主存 + 文件侧车）、Typert Remote 优先 + 本地 HTTP 降级、脚本运行器与 doctor、可解释配置 UI、统一错误与日志、无宿主上界兼容、完整生命周期与热更新、L7 性能基线与 L6 真实模型 e2e 门控。
 
-> **当前阶段：v0.5.0 缺口闭环版。** 工具链为 **TypeScript + React 18 + Vite 8（Vite+ 内置 Rolldown）+ Vitest 5.1.2 + Vite+ 1.12**；`vp check --deny-warnings`（含全仓 fmt）0 warning/0 error；Vitest **25 文件 / 100 项**；bundle **60,546 bytes**（code 39,620 + CSS 18,875，gzip 16,681），`tests/baselines/` 已入库 `bundle-size.json` / `perf.json` / `ui-perf.json` 三项基线；隔离真实宿主（DSH `0.3.0-rc.5`）冒烟覆盖 storageDomain、Typert Remote、预设策略与 doctor 新检查。L6 真实模型 e2e 已提供门控脚本（`npm run host:e2e`），本机无模型凭据时安全 SKIP。偏差与剩余限制见 [`docs/05-验证与交付/22-实施路线图与风险登记.md`](docs/05-验证与交付/22-实施路线图与风险登记.md)。
+> **当前阶段：v0.6.0 仓库入口与 UI 完整本地化版。** 仓库地址：[https://github.com/xuanyuanchumo/dsh-pstack-plus](https://github.com/xuanyuanchumo/dsh-pstack-plus)（GitHub Releases / Issues 已开放）。工具链为 **TypeScript + React 18 + Vite 8（Vite+ 内置 Rolldown）+ Vitest 5.1.2 + Vite+ 1.12**；`vp check --deny-warnings`（含全仓 fmt）0 warning/0 error；Vitest **25 文件 / 100 项**；bundle **75,066 bytes**（code 52,569 + CSS 20,367，gzip 21,147）；`tests/baselines/` 维护 `bundle-size.json` / `perf.json` / `ui-perf.json` 三项基线；隔离真实宿主（DSH `0.3.0-rc.5`）冒烟覆盖 storageDomain、Typert Remote、预设策略、doctor 与客户端仓库入口。面板新增 GitHub 头部快捷入口 + 仓库信息页（第 5 标签），所有客户端标签页完成 zh/en 双语（各 151 键）。L6 真实模型 e2e 已提供门控脚本（`npm run host:e2e`），本机无模型凭据时安全 SKIP。偏差与剩余限制见 [`docs/05-验证与交付/22-实施路线图与风险登记.md`](docs/05-验证与交付/22-实施路线图与风险登记.md)。
 
-## 已实现能力（v0.5.0）
+## 已实现能力（v0.6.0）
 
 | 面 | 内容 |
 | --- | --- |
@@ -19,15 +23,18 @@
 | 工作流模式 | `systemPrompt.context` 装配当前步骤前同步推进检查点（同轮复用、跨轮清理、压缩允许同轮重注入）；`agent/created` 预加载；`tools.restrict` 工具收拢（`workflow.restrictNativeTools` 默认开，缺失/失败 fail-soft 并如实诊断） |
 | 脚本运行器 | 白名单脚本、argv 数组直传（`shell:false`）、环境变量白名单、cwd/输入 realpath 约束、超时/取消/进程树回收、256 KiB 输出上限、并发 2、scratch 清理 |
 | 数据接口（双通道） | **Typert Remote 优先（ADR-009）**：`pstackPlus` 服务（`read`/`write` direct 单参数方法），独立令牌桶 80/40、64 KiB body、query 8 键/512 字符、路径规范化、只读写 403、ui 关闭 404、纯 JSON envelope、`PSTACK_INTERNAL` 收敛；**本地回环 HTTP 自动降级** `/api/pstack-plus/*`（回环 + Host/Origin 同源 + `x-pstack-api:1` + 40/20 限流 + 安全头）；应用级错误不回退 |
-| 客户端 UI | 四个真实插槽：`sidebar.panellist` 入口 + `main` 四标签面板（总览 / 角色模型 / 技能目录 / 诊断维护）+ `settings.section` 设置分区 + `conversation.input.left` 工作流模式芯片；zh/en i18n（各 69 键）、响应式、深浅色变量、减少动效；Remote 优先 + HTTP 自动回退；Overview 展示预设策略与存储后端 |
+| 客户端 UI | 五个真实插槽入口：`sidebar.panellist` + `main` 五标签面板（总览 / 角色模型 / 技能目录 / 诊断维护 / 仓库）+ `settings.section` 设置分区 + `conversation.input.left` 工作流模式芯片；头部 GitHub 快捷入口与仓库信息页（仓库/作者/版本/MIT/上游 + Releases/Issues/README/CHANGELOG/docs 外链，统一 `noopener noreferrer`，零网络请求）；zh/en 完整双语（各 151 键）、响应式、深浅色变量、减少动效；Remote 优先 + HTTP 自动回退；Overview 展示预设策略与存储后端 |
 | Doctor / 观测 | 系统/运行时检查拆分（`doctor-checks-system` / `doctor-checks-runtime`）：版本、能力、配置、数据目录、`storage.domain`、技能、目录、角色、`presets`（native/prompt-fallback 与原因）、外部工具链、脚本、工具收拢、Web API；结构化脱敏日志、指标与近期错误；`/pstack-doctor repair\|clean` |
 | 性能与 E2E 门禁 | `verify:perf` 串联 bundle 基线 + 运行时基线（apply/dispose/泄漏/probe/roles/status/models/预检/技能视图/搜索/内存/空闲 CPU，1.5× 回归容差）+ UI 首屏渲染基线（Overview p95 ≤120ms，`max(base*2.5, base+20)`）；`npm run host:e2e` 默认安全 SKIP，`PSTACK_E2E_LIVE=1` + 模型凭据显式执行（ADR-011） |
-| 工程门禁 | ADR-007 边界/分层/禁止 API/循环依赖/行数门禁（源码 400 硬上限、300 预警、单行 200 预警，135 文件 0 error）；ADR-008 全仓 `fmt` + 类型感知 lint + typecheck（`vp check --deny-warnings`）；文档 34 篇一致性、安装范围、上游漂移、客户端构建确定性、i18n、Vitest 离线测试 |
+| 工程门禁 | ADR-007 边界/分层/禁止 API/循环依赖/行数门禁（源码 400 硬上限、300 预警、单行 200 预警，137 文件 0 error）；ADR-008 全仓 `fmt` + 类型感知 lint + typecheck（`vp check --deny-warnings`）；ADR-012 仓库/外链安全；文档 35 篇一致性、安装范围、上游漂移、客户端构建确定性、i18n、Vitest 离线测试 |
 
 ## 快速入口
 
 | 入口 | 说明 |
 | --- | --- |
+| [GitHub 仓库](https://github.com/xuanyuanchumo/dsh-pstack-plus) | 源码、Issue、分支与 CI 入口 |
+| [GitHub Releases](https://github.com/xuanyuanchumo/dsh-pstack-plus/releases) | 版本发布与变更说明 |
+| [GitHub Issues](https://github.com/xuanyuanchumo/dsh-pstack-plus/issues) | 缺陷与需求反馈 |
 | [文档中心](docs/README.md) | 唯一文档入口：研究 → 需求 → 模型算法 → 架构设计 → 验证交付 → 决策 |
 | [研究：上游 pstack](docs/01-研究/01-上游pstack资产与机制研究.md) | 60 技能 / 22 playbook / 24 原则 / 2 代理 / 脚本与 harness 适配的实盘盘点 |
 | [研究：DSH 宿主能力](docs/01-研究/02-DSH宿主能力与兼容性研究.md) | 实机 `0.3.0-rc.5` 的 storageDomain/Typert Remote/agentPresets 实证回写 |
@@ -37,7 +44,8 @@
 | [ADR-009 Remote](docs/06-决策/ADR-009-Typert-Remote优先与HTTP降级.md) | 为什么 Remote 优先、如何自动回退 HTTP、通道守卫如何对齐 |
 | [ADR-010 预设边界](docs/06-决策/ADR-010-委派预设原生能力边界与降级收敛.md) | 何时用宿主原生 agentPreset、何时受控回退 prompt 前缀 |
 | [ADR-011 性能/E2E](docs/06-决策/ADR-011-L7性能基线与L6真实模型E2E门禁.md) | 计时/内存/泄漏/CPU/渲染基线怎么测、L6 如何门控 |
-| [变更日志](CHANGELOG.md) | 0.5.0 与历史版本实现内容、修复与验证记录 |
+| [ADR-012 仓库入口](docs/06-决策/ADR-012-仓库链接入口与外部链接安全策略.md) | GitHub 入口/仓库信息页与外部链接安全策略 |
+| [变更日志](CHANGELOG.md) | 0.6.0 与历史版本实现内容、修复与验证记录 |
 
 ## 安装与验证
 
@@ -76,14 +84,15 @@ dsh plugin --profile <profile> add "file:D:/Projects/TraeProjects/dsh-pstack-plu
 - **数据通道**：Typert Remote 优先 + 本地回环 HTTP 自动降级（ADR-009）。
 - **工程质量**：单文件 400 行硬上限 / 300 预警；分层依赖门禁；统一 `PSTACK_*` 错误码与脱敏日志；bundle + runtime + UI 三项性能基线门禁；`vp check` 全仓 fmt/lint/typecheck（ADR-007、ADR-008、ADR-011）。
 
-## 0.5.0 已知限制
+## 0.6.0 已知限制
 
 - **L6 真实模型 e2e**：脚本与门控已闭环（`scripts/e2e-live.mjs`、`tests/e2e-contract.test.mjs`），本机无模型 provider API key，实际执行结果为 SKIP；配置凭据后以 `PSTACK_E2E_LIVE=1 npm run host:e2e` 验证。
 - **只读预设**：`pstack-readonly` 仍为 prompt 级只读约束 + 服务层写类脚本拒绝，不宣称宿主 `sandboxPolicy` 强制隔离。
 - **原生预设**：实机 0.3.0-rc.5 fork provider 不支持 `agentPreset`，三个 persona 走 `prompt-fallback`；宿主能力满足时自动切换 `native`。
 - **工具收拢边界**：只 deny 默认原生工具名 `subagent` 与 `subagent_fork`；宿主缺 `agent.ctx.tools.restrict` 或异常时状态为 `unsupported/failed`，仅提示词引导，不虚报。
 - **未接入项**：`ctx.jobs`、Config 表单、`sandboxPolicy`、dev watcher HMR（依赖宿主重挂载）；16 个 >300 行文件处于预警区（均 ≤400 硬上限）。
-- **隔离真机冒烟**：覆盖注册/真实 HTTP API/登录/客户端 bundle 与插槽/storageDomain/Typert Remote 日志与能力/doctor/预设策略；不覆盖真实模型调用与真实浏览器 GUI 渲染走查。
+- **npm 发布**：仓库已推送 GitHub 并发布 v0.6.0 Release；本机未登录 npm，`npm publish` 需在配置 npm 凭据后执行（`npm run build && npm publish`）。
+- **隔离真机冒烟**：覆盖注册/真实 HTTP API/登录/客户端 bundle 与插槽/storageDomain/Typert Remote 日志与能力/doctor/预设策略/仓库入口与元数据；不覆盖真实模型调用与真实浏览器 GUI 渲染走查。
 
 ## 上游与致谢
 

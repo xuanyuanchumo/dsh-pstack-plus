@@ -42,7 +42,7 @@ export function DoctorTab(props: { locale: Locale; ui: ReturnType<typeof createU
     setToast(null)
     try {
       const r = await apiPost<RolesPayload & { note?: string }>('/doctor/repair', {})
-      setToast({ text: r.note ?? '配置已修复', tone: 'ok' })
+      setToast({ text: r.note ?? t('repairDone'), tone: 'ok' })
       await load()
     } catch (e) {
       if (e instanceof ApiCallError && e.code === 'PSTACK_CFG_CONFLICT') {
@@ -59,7 +59,7 @@ export function DoctorTab(props: { locale: Locale; ui: ReturnType<typeof createU
     setToast(null)
     try {
       const r = await apiPost<{ scratchRemoved: number; note?: string }>('/maintenance/cleanup', {})
-      setToast({ text: `已清理 ${r.scratchRemoved} 个过期 scratch 日目录`, tone: 'ok' })
+      setToast({ text: t('cleanupDone', { count: r.scratchRemoved }), tone: 'ok' })
       await load()
     } catch (e) {
       setToast({ text: describeError(e), tone: 'fail' })
@@ -120,7 +120,7 @@ export function DoctorTab(props: { locale: Locale; ui: ReturnType<typeof createU
         ) : (
           <>
             <p className="psp-muted">
-              宿主 {report.host.version} · 数据目录 <span className="psp-mono psp-break">{report.host.dshHome}</span>
+              {t('doctorHostInfo', { version: report.host.version })} <span className="psp-mono psp-break">{report.host.dshHome}</span>
             </p>
             <ul className="psp-checks">
               {report.checks.map((c) => (
@@ -131,7 +131,7 @@ export function DoctorTab(props: { locale: Locale; ui: ReturnType<typeof createU
                     {c.ms !== undefined && <span className="psp-muted psp-mono">{c.ms}ms</span>}
                   </div>
                   <div className="psp-check__detail">{c.detail}</div>
-                  {c.hint && <div className="psp-check__hint">提示：{c.hint}</div>}
+                  {c.hint && <div className="psp-check__hint">{t('hintPrefix', { hint: c.hint })}</div>}
                 </li>
               ))}
             </ul>

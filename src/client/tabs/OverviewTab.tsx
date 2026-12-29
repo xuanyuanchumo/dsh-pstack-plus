@@ -68,14 +68,14 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
   const changeMode = async (mode: 'on' | 'off' | 'compact'): Promise<void> => {
     const sid = sessionId.trim()
     if (!sid) {
-      setToast('请填写会话 ID')
+      setToast(t('sessionRequired'))
       return
     }
     setWfBusy(true)
     try {
       const r = await apiPost<{ state: WorkflowState }>('/mode', { sessionId: sid, mode })
       setWf(r.state)
-      setToast(mode === 'compact' ? '已重置压缩后工作流状态' : `工作流模式：${mode}`)
+      setToast(mode === 'compact' ? t('wfToastCompact') : t('wfModeToast', { mode }))
       void load()
     } catch (e) {
       setToast(describeError(e))
@@ -106,7 +106,7 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
               }}
               title={t('refresh')}
             >
-              <span className="psp-kpi__label">宿主 / 模式</span>
+              <span className="psp-kpi__label">{t('kpiHostMode')}</span>
               <strong className="psp-kpi__value">
                 {data.host.version ?? t('unknown')} · {data.mode.overall}
               </strong>
@@ -122,14 +122,14 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
               }}
               title={t('refresh')}
             >
-              <span className="psp-kpi__label">角色配置</span>
+              <span className="psp-kpi__label">{t('kpiRoles')}</span>
               <strong className="psp-kpi__value">
                 {data.roles.configured}/{data.roles.total} · {data.roles.budget}
               </strong>
               <span className="psp-kpi__hint">
-                {`修订 ${data.roles.revision.slice(0, 8)} · 源 ${data.roles.source}`}
-                {data.roles.problemRoles ? ` · 问题 ${data.roles.problemRoles}` : ''}
-                {data.roles.degradedRoles ? ` · 降级 ${data.roles.degradedRoles}` : ''}
+                {t('kpiRolesHint', { revision: data.roles.revision.slice(0, 8), source: data.roles.source })}
+                {data.roles.problemRoles ? t('kpiRolesProblem', { count: data.roles.problemRoles }) : ''}
+                {data.roles.degradedRoles ? t('kpiRolesDegraded', { count: data.roles.degradedRoles }) : ''}
               </span>
             </button>
             <button
@@ -140,14 +140,16 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
               }}
               title={t('refresh')}
             >
-              <span className="psp-kpi__label">模型目录</span>
+              <span className="psp-kpi__label">{t('kpiCatalog')}</span>
               <strong className="psp-kpi__value">
-                {data.catalog.models} 模型 · {data.catalog.providers} providers
+                {t('kpiCatalogValue', { models: data.catalog.models, providers: data.catalog.providers })}
               </strong>
               <span className="psp-kpi__hint">
-                {`策略 ${data.catalog.policyMode}`}
-                {data.catalog.defaultRoute ? ` · 默认 ${data.catalog.defaultRoute.provider}/${data.catalog.defaultRoute.model}` : ''}
-                {data.catalog.ok ? '' : ' · 不可用'}
+                {t('kpiPolicy', { mode: data.catalog.policyMode })}
+                {data.catalog.defaultRoute
+                  ? t('kpiDefaultRoute', { provider: data.catalog.defaultRoute.provider, model: data.catalog.defaultRoute.model })
+                  : ''}
+                {data.catalog.ok ? '' : t('kpiUnavailable')}
               </span>
             </button>
             <button
@@ -158,12 +160,15 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
               }}
               title={t('refresh')}
             >
-              <span className="psp-kpi__label">技能 / 脚本</span>
+              <span className="psp-kpi__label">{t('kpiSkillsScripts')}</span>
               <strong className="psp-kpi__value">
-                {data.skills.available}/{data.skills.total} 技能 · {data.scripts.activeJobs} 运行中
+                {t('kpiSkillsValue', { available: data.skills.available, total: data.skills.total, active: data.scripts.activeJobs })}
               </strong>
               <span className="psp-kpi__hint">
-                compiled {data.skills.compiledHash.slice(0, 10) || '—'} · 技能提供器 {data.skills.enabled ? '开' : '关'}
+                {t('kpiSkillsHash', {
+                  hash: data.skills.compiledHash.slice(0, 10) || '—',
+                  state: data.skills.enabled ? t('stateOn') : t('stateOff'),
+                })}
               </span>
             </button>
           </div>
@@ -180,7 +185,7 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
                   className="psp-input"
                   value={sessionId}
                   onChange={(e) => setSessionId(e.target.value)}
-                  placeholder="例如 0199… 或会话 UUID"
+                  placeholder={t('sessionPlaceholder')}
                   spellCheck={false}
                   autoComplete="off"
                 />
@@ -213,25 +218,28 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
                 </Button>
                 <Badge tone={wf?.mode === 'on' ? 'ok' : 'muted'}>mode: {wf?.mode ?? '—'}</Badge>
                 <Badge tone="info">
-                  提醒 {wf?.remindersUsed ?? 0}/{data.workflow.maxRemindersPerSession}
+                  {t('workflowReminders', { used: wf?.remindersUsed ?? 0, max: data.workflow.maxRemindersPerSession })}
                 </Badge>
-                {wf?.compactPending && <Badge tone="warn">压缩待重置</Badge>}
+                {wf?.compactPending && <Badge tone="warn">{t('workflowCompactPending')}</Badge>}
               </div>
               <p className="psp-muted">
-                {`检查点：首轮阈值 turn≥${data.workflow.checkpoint.firstTurns} 或上下文≥${data.workflow.checkpoint.firstUsagePercent}%，此后每 ${data.workflow.checkpoint.intervalTurns} 轮提醒一次；压缩后自动重置。`}
-                提醒经宿主 runtime-context 注入，不污染对话消息。
+                {t('workflowCheckpoint', {
+                  turns: data.workflow.checkpoint.firstTurns,
+                  usage: data.workflow.checkpoint.firstUsagePercent,
+                  interval: data.workflow.checkpoint.intervalTurns,
+                })}
               </p>
             </Card>
 
-            <Card title="运行环境" extra={<Badge tone={data.mode.overall === 'ok' ? 'ok' : 'warn'}>{data.mode.overall}</Badge>}>
+            <Card title={t('runtimeTitle')} extra={<Badge tone={data.mode.overall === 'ok' ? 'ok' : 'warn'}>{data.mode.overall}</Badge>}>
               <dl className="psp-dl">
-                <dt>插件版本</dt>
+                <dt>{t('runtimePluginVersion')}</dt>
                 <dd>
                   {data.plugin.id} v{data.plugin.version}
                 </dd>
-                <dt>数据目录</dt>
+                <dt>{t('runtimeDataDir')}</dt>
                 <dd className="psp-mono psp-break">{data.host.storage}</dd>
-                <dt>委派预设</dt>
+                <dt>{t('runtimePresets')}</dt>
                 <dd>
                   {data.presets.registered.length ? data.presets.registered.join(' · ') : '—'}
                   {data.presets.delegate && (
@@ -241,7 +249,7 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
                     </span>
                   )}
                 </dd>
-                <dt>宿主能力</dt>
+                <dt>{t('runtimeCapabilities')}</dt>
                 <dd className="psp-chips">
                   {data.host.capabilities
                     ? Object.entries(data.host.capabilities)
@@ -253,7 +261,7 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
                         ))
                     : '—'}
                 </dd>
-                <dt>技能编译哈希</dt>
+                <dt>{t('runtimeCompiledHash')}</dt>
                 <dd className="psp-mono">{data.skills.compiledHash || '—'}</dd>
               </dl>
             </Card>

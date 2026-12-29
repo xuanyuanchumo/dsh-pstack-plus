@@ -6,8 +6,11 @@ import { OverviewTab } from './tabs/OverviewTab'
 import { RolesTab } from './tabs/RolesTab'
 import { SkillsTab } from './tabs/SkillsTab'
 import { DoctorTab } from './tabs/DoctorTab'
+import { RepoTab } from './tabs/RepoTab'
+import { ExternalLink, GitHubIcon } from './ExternalLink'
+import { PROJECT_GITHUB_URL } from '../shared/constants'
 
-type TabKey = 'overview' | 'roles' | 'skills' | 'doctor'
+type TabKey = 'overview' | 'roles' | 'skills' | 'doctor' | 'repo'
 
 export function SidebarIcon(): JSX.Element {
   return (
@@ -39,6 +42,7 @@ export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Elemen
     { key: 'roles', label: t('tabRoles') },
     { key: 'skills', label: t('tabSkills') },
     { key: 'doctor', label: t('tabDoctor') },
+    { key: 'repo', label: t('tabRepo') },
   ]
   return (
     <div className="psp-root" lang={locale === 'en' ? 'en' : 'zh-CN'}>
@@ -53,22 +57,27 @@ export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Elemen
               <p className="psp-subtitle">{t('subtitle')}</p>
             </div>
           </div>
-          {onClose && (
-            <button type="button" className="psp-icon-btn" onClick={onClose} aria-label={t('settingsClose')} title={t('settingsClose')}>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          )}
+          <div className="psp-header__actions">
+            <ExternalLink href={PROJECT_GITHUB_URL} className="psp-icon-btn" ariaLabel={t('repoGithubLink')} title={t('repoGithubLink')}>
+              <GitHubIcon />
+            </ExternalLink>
+            {onClose && (
+              <button type="button" className="psp-icon-btn" onClick={onClose} aria-label={t('settingsClose')} title={t('settingsClose')}>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            )}
+          </div>
         </div>
         <nav className="psp-tabs" role="tablist" aria-label="pstack-plus">
           {tabs.map((x) => (
@@ -92,6 +101,7 @@ export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Elemen
         {tab === 'roles' && <RolesTab locale={locale} ui={ui} />}
         {tab === 'skills' && <SkillsTab locale={locale} ui={ui} />}
         {tab === 'doctor' && <DoctorTab locale={locale} ui={ui} />}
+        {tab === 'repo' && <RepoTab locale={locale} ui={ui} />}
       </main>
     </div>
   )

@@ -1,6 +1,6 @@
 {
   "name": "dsh-pstack-plus",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "pstack for DeepSeek Harness — native skill library, role-based subagent routing, workflow mode, whitelisted scripts and a modern settings panel.",
   "keywords": [
     "deepseek-harness",
@@ -10,6 +10,10 @@
     "pstack",
     "subagents"
   ],
+  "homepage": "https://github.com/xuanyuanchumo/dsh-pstack-plus#readme",
+  "bugs": {
+    "url": "https://github.com/xuanyuanchumo/dsh-pstack-plus/issues"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",

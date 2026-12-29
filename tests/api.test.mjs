@@ -114,6 +114,10 @@ test('api GET endpoints: summary, roles, catalog, skills, doctor, metrics, workf
     assert.equal(summary.envelope.ok, true)
     const d = summary.envelope.data
     assert.equal(d.plugin.id, 'dsh-pstack-plus')
+    assert.equal(d.plugin.license, 'MIT')
+    assert.equal(d.plugin.repository.url, 'https://github.com/xuanyuanchumo/dsh-pstack-plus')
+    assert.equal(d.plugin.repository.releasesUrl, 'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases')
+    assert.equal(d.plugin.repository.issuesUrl, 'https://github.com/xuanyuanchumo/dsh-pstack-plus/issues')
     assert.equal(d.roles.total, 9)
     assert.equal(d.catalog.ok, true)
     assert.equal(d.skills.total, 1)

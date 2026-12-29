@@ -61,7 +61,7 @@ export function SkillsTab(props: { locale: Locale; ui: ReturnType<typeof createU
         retryLabel={t('retry')}
       />
       <Card
-        title={`${t('skillsTitle')}（${filtered.length}/${data?.skills.length ?? 0}）`}
+        title={`${t('skillsTitle')} (${t('skillsCount', { shown: filtered.length, total: data?.skills.length ?? 0 })})`}
         extra={
           <div className="psp-row psp-row--wrap">
             <Badge tone={data?.enabled ? 'ok' : 'muted'}>{data?.enabled ? t('enabled') : t('disabled')}</Badge>
@@ -121,7 +121,7 @@ export function SkillsTab(props: { locale: Locale; ui: ReturnType<typeof createU
                       {s.modelInvocable && <Badge tone="ok">model</Badge>}
                       {s.userInvocable && <Badge tone="info">user</Badge>}
                       {s.hasScripts && <Badge tone="warn">scripts</Badge>}
-                      {!s.available && <Badge tone="fail">不可用</Badge>}
+                      {!s.available && <Badge tone="fail">{t('skillUnavailable')}</Badge>}
                     </span>
                   </div>
                   <p className="psp-skill__desc">{s.description}</p>
@@ -134,7 +134,7 @@ export function SkillsTab(props: { locale: Locale; ui: ReturnType<typeof createU
 
       {(detailBusy || selected || detailErr) && (
         <Card
-          title={selected ? `技能：${selected.name}` : t('loading')}
+          title={selected ? t('skillTitle', { name: selected.name }) : t('loading')}
           extra={
             <Button
               variant="subtle"
@@ -152,7 +152,7 @@ export function SkillsTab(props: { locale: Locale; ui: ReturnType<typeof createU
           {selected && (
             <>
               <p className="psp-muted">{selected.description}</p>
-              {selected.path && <p className="psp-muted psp-mono psp-break">入口：{selected.path}</p>}
+              {selected.path && <p className="psp-muted psp-mono psp-break">{t('skillEntry', { path: selected.path })}</p>}
               <pre className="psp-pre" tabIndex={0}>
                 {selected.content}
               </pre>

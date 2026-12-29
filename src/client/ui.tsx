@@ -103,7 +103,7 @@ export function createUiKit(React: ReactLike): UiKit {
   function onRetry_button(onRetry: () => void, retryLabel?: string): JSX.Element {
     return (
       <button type="button" className="psp-btn psp-btn--ghost psp-btn--sm" onClick={onRetry}>
-        {retryLabel ?? '重试'}
+        {retryLabel ?? 'Retry'}
       </button>
     )
   }
