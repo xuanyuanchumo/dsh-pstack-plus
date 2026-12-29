@@ -2,6 +2,30 @@
 
 All notable changes to `dsh-pstack-plus` are documented here. Format follows Keep a Changelog; versioning follows SemVer.
 
+## [0.4.0] — 2026-12-29
+
+### Added
+- **Unified TS/React/Vite/Vitest/Vite+ toolchain (ADR-008)**: added root `vite.config.ts` (`defineConfig` from `vite-plus`) with Vite 8/Rolldown library build (`src/client/index.tsx`, CJS, `react` external, `@vitejs/plugin-react` classic runtime), Vitest config, type-aware Vite+ lint/check config (`typeAware: true`, `typeCheck: true`), fmt settings and run tasks. `scripts/lib/vite-dsh-client.mjs` wraps the Vite chunk and extracted CSS asset into the unchanged `window.__ModuleLoader__.load({ id, factory, meta.stylesheets })` contract, strips Vite's internal `/*$vite$:N*/` CSS marker, and emits a single deterministic `dist/client.js`. `vp build` and `node scripts/build-client.mjs --check` produce byte-identical output.
+- **Vitest test suite + React component coverage**: migrated all tests from `node:test` to `vite-plus/test` (Vitest 5.1.2); added `tests/client-component.test.tsx` (jsdom + `@testing-library/react`) covering `ModeToggle` (no-session, load/toggle POST contract + `x-pstack-api`/same-origin header + `aria-pressed`, `available=false`, error `role=alert`, unmount `AbortController`, session-switch stale-response race) and `SettingsSection`/`PanelApp` (close callback, 4 tabs, panel id, no close button without owner). Total: 18 files / 78 tests.
+- **Deterministic bundle baseline gate (`verify:perf`)**: `scripts/perf-baseline.mjs` computes raw/gzip(level 9)/code/CSS bytes from `dist/client.js`, stores `tests/baselines/bundle-size.json` (`{ totalBytes: 55,519; gzipBytes: 15,596; codeBytes: 36,406; cssBytes: 17,720 }`), enforces gzip ≤120 KB / CSS ≤25 KB and ≤15% regression over baseline; `perf:update` refreshes the baseline; `tests/perf-baseline.test.mjs` covers parsing and budget evaluation.
+- **New ADR and 0.4.0 documentation baseline**: `docs/06-决策/ADR-008-前端构建与测试工具链-Vite-Vitest-VitePlus.md`, manifest entry (`adr-008-toolchain`), docs 31 篇, version 0.4.0 across `package.json`/`dsh-plugin.json`/`src/shared/constants.ts`/manifest/frontmatter/README/CHANGELOG.
+
+### Changed
+- `package.json` scripts: `build:client` now runs `vp build`; `test` runs `vp test run`; added `test:watch`, `verify:lint` (`vp check --deny-warnings`), `perf:check`, `perf:update`, `verify:perf`; `verify` order is build → static → client (deterministic check + `tsc -p tsconfig.client.json`) → perf → i18n → lint → test. Replaced direct `esbuild` devDependency with `vite-plus` 1.12.0 + `vitest` 5.1.2 + `@vitejs/plugin-react` 6.4.0 + dev-only `react`/`react-dom`/`@types/react-dom`/`jsdom`/`@testing-library/react`/`@testing-library/dom`.
+- `src/client/index.tsx` imports `./styles.css` so Vite owns CSS extraction (`cssCodeSplit: false`, `cssMinify: false`, `emptyOutDir: false` to preserve `dist/host`); `src/client/env.d.ts` declares CSS modules; `createClient()` no longer takes an unused React parameter while the wrapper still validates injected `require('react')` and returns `createClient()`; `createUiKit` validates the injected React runtime.
+- `scripts/check-boundaries.mjs` now scans `vite.config.ts` as well (106 files 0/0); `scripts/build-client.mjs` uses Vite's programmatic `build()` via `vite-plus` and reports code/CSS bytes from the bundle header.
+- Hardened input validation and removed implicit `String(unknown)` coercions: `api-handler` `/roles/reset` and `/mode`; `pstack_roles` `action`/`role`; `script-guards` path args now require strings; `settings.ts` warnings describe invalid values by type for objects; `config/schema.ts` `updatedBy` requires string enum; `delegate-tools` safe preset display; `paths` use `startsWith`; `util.mapLimit` avoids sparse `new Array`; `script/registry.ts` removes self-assignment; unused imports/functions removed across tests/scripts.
+
+### Fixed
+- Vite CSS asset carries an internal `/*$vite$:N*/` marker that would otherwise leak into host `meta.stylesheets`; stripped during wrapper generation (CSS 17,720 bytes exact).
+- `npm run host:smoke` assertions remain green against the new Vite bundle (4 client slot strings, `toolsRestrict`, `workflow.toolRestriction`, doctor checks, 403 origin guard, 7 tools, 60 skills, 13 capabilities).
+- `docs/04-架构与设计/12-详细设计-DSH适配与兼容性层.md` stale 12-capability/C-13 text completed earlier is aligned with 13 capabilities and 4 real slots.
+
+### Verification
+- `npm run verify` passes: `check-boundaries` 106 files 0 errors / 0 warnings; `check-install` manifest 0.4.0; `drift-check` OK; `check-docs` 31 docs 0/0; `verify:client` `dist/client.js` up to date (55,519 bytes, code 36,406, css 17,720, v0.4.0) + `tsc -p tsconfig.client.json`; `verify:perf` OK (gzip 15,596 ≤ 122,880; css 17,720 ≤ 25,600); `verify:i18n` zh=69/en=69 (used=54); `verify:lint` `vp check --deny-warnings` 0 warnings/errors/type errors in 102 files; `vp test run` 18 files / 78 tests passed.
+- `node scripts/host-probe.mjs --strict`: DSH `0.3.0-rc.5` compatible (floor only, no upper bound). `npm run host:smoke`: PASS (11,160 ms) on isolated `DSH_HOME` — summary v0.4.0, host 0.3.0-rc.5, 13 capabilities, 60 skills, 9 roles, 7 tools, doctor `workflow.toolRestriction`, 403 origin guard, login 303 + cookie, Vite client bundle with 4 slots, no bootstrap failure.
+- `vp build` and `node scripts/build-client.mjs --check` output SHA-256 identical (`4F4D35414ED38F23F737433FF5035FCF8F45675167CF8EE808B4118BBE48C061`).
+
 ## [0.3.0] — 2026-12-29
 
 ### Added

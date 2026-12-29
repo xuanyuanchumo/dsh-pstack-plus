@@ -2,7 +2,7 @@
 title: 文档中心
 doc_id: docs-index
 status: current
-version: 0.3.0
+version: 0.4.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -14,7 +14,7 @@ derived_from: []
 
 本目录是 `dsh-pstack-plus` 的**唯一文档入口**。组织方式沿用「研究 → 需求 → 模型算法 → 架构设计 → 验证交付 → 决策」的单链结构，一条链走完，不设第二套说法。
 
-当前版本：**v0.3.0（实现落地，沙箱 69 项测试与真实宿主 0.3.0-rc.5 隔离冒烟通过）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与原始设计基线的偏差、尚未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.3.0 实现状态」说明为准。
+当前版本：**v0.4.0（实现落地，沙箱 78 项 Vitest 测试与真实宿主 0.3.0-rc.5 隔离冒烟通过；开发工具链为 TypeScript + React + Vite + Vitest + Vite+）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与原始设计基线的偏差、尚未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.4.0 实现状态」说明为准。
 
 ## 1. 文档地图
 
@@ -49,6 +49,7 @@ derived_from: []
 | 决策 | [ADR-005 JSON 配置 + 可选侧车](06-决策/ADR-005-JSON配置与可选侧车存储.md) | `adr-005` | 为什么不强依赖 SQLite / 宿主存储 |
 | 决策 | [ADR-006 白名单脚本运行器](06-决策/ADR-006-白名单脚本运行器与无PATH策略.md) | `adr-006` | 为什么不直接让模型跑脚本 |
 | 决策 | [ADR-007 单文件行数与分层门禁](06-决策/ADR-007-单文件行数边界与分层门禁.md) | `adr-007` | 400/300 行红线怎么落地 |
+| 决策 | [ADR-008 前端构建与测试工具链](06-决策/ADR-008-前端构建与测试工具链-Vite-Vitest-VitePlus.md) | `adr-008-toolchain` | 为什么用 TS/React/Vite/Vitest/Vite+，如何保持宿主流式加载契约 |
 
 ## 2. 推荐阅读顺序
 
@@ -63,7 +64,8 @@ derived_from: []
 
 | 对象 | 来源 | 当前值 | 约束 |
 | --- | --- | --- | --- |
-| 插件/文档版本 | 根 `package.json` 与 `doc-manifest.json` | `0.3.0` | 两者版本号与全部文档 frontmatter 强一致 |
+| 插件/文档版本 | 根 `package.json` 与 `doc-manifest.json` | `0.4.0` | 两者版本号与全部文档 frontmatter 强一致 |
+| 开发工具链 | `vite.config.ts` / `package.json` devDependencies | TypeScript 5.x、React 18、Vite 8（Vite+ 内置 Rolldown）、Vitest 5.1.2、Vite+ 1.12 | 仅开发期；Node 需 22.18+/24.11+（Vite+ 要求），发布包运行时不依赖 |
 | 上游 pstack 基线 | `skills/upstream.lock.json` 与本文档站内常量 | `0.15.51` @ `8b6f0a1` | 同步上游必须同步锁与漂移门禁 |
 | 宿主验证基线 | 实机 Desktop runtime | `0.3.0-rc.5` | 每次升级宿主前重跑真机冒烟 |
 | 宿主文档快照 | `dsh-plugin-dev-kb` | 2026-12-25 @ `e018ed8`（含 `0.4.0-alpha.1` 指南） | 快照领先宿主时以宿主实装包为准 |

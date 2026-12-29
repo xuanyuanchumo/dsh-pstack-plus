@@ -2,7 +2,7 @@
 title: 详细设计：DSH 适配与兼容性层
 doc_id: design-host-adapter
 status: current
-version: 0.3.0
+version: 0.4.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -17,7 +17,7 @@ derived_from:
 
 > 责任：把“宿主可能的差异”全部关进 `src/host/**` 适配模块。业务层（`app`/`domain`）只看到端口接口与稳定结果；宿主 0.3.0-rc.5 实机可用，0.4.0-alpha.1 及以后通过能力探测与对象形式事件兼容，**不设上界**（ADR-002）。
 >
-> **0.3.0 实现状态（与原始基线的主要偏差）**：① `src/host/compat/probe.ts` 负责版本/能力/外部工具探测，宿主调用按服务拆分到 `src/host/adapters/*`、`tools/*`、`commands/*`、`skills/provider.ts`、`workflow/{reminder-hook,tool-restriction}.ts`、`api/{guard,mount}.ts`；② 客户端数据通道使用宿主 `webServer.register({kind:'prefix', path:'/api/pstack-plus', auth:'anonymous', handler})` 挂载的本地回环 HTTP API，不使用 Typert Remote；③ 工作流侧车使用文件存储（`app/workflow-store.ts`），未接 `storageDomain`；④ 探测输出 13 项服务布尔（新增 `toolsRestrict`）+ 宿主版本 + 外部工具；C-02 已启用，C-09/C-14/C-17/C-18 仍未启用；⑤ `agent/created` 预加载工作流状态并应用 `tools.restrict`，`systemPrompt.context` 同步推进当前步骤检查点；⑥ `apply` 同步阶段做版本/配置探测与装配（含读取 `app.asar` 探测版本），异步初始化在 `ready` Promise 中。
+> **0.4.0 实现状态（与原始基线的主要偏差）**：① `src/host/compat/probe.ts` 负责版本/能力/外部工具探测，宿主调用按服务拆分到 `src/host/adapters/*`、`tools/*`、`commands/*`、`skills/provider.ts`、`workflow/{reminder-hook,tool-restriction}.ts`、`api/{guard,mount}.ts`；② 客户端数据通道使用宿主 `webServer.register({kind:'prefix', path:'/api/pstack-plus', auth:'anonymous', handler})` 挂载的本地回环 HTTP API，不使用 Typert Remote；③ 工作流侧车使用文件存储（`app/workflow-store.ts`），未接 `storageDomain`；④ 探测输出 13 项服务布尔（新增 `toolsRestrict`）+ 宿主版本 + 外部工具；C-02 已启用，C-09/C-14/C-17/C-18 仍未启用；⑤ `agent/created` 预加载工作流状态并应用 `tools.restrict`，`systemPrompt.context` 同步推进当前步骤检查点；⑥ `apply` 同步阶段做版本/配置探测与装配（含读取 `app.asar` 探测版本），异步初始化在 `ready` Promise 中；⑦ 0.4.0 的客户端构建/测试工具链迁移（Vite/Vitest/Vite+，ADR-008）不改变宿主 API 探测与降级策略，产物仍遵循 `window.__ModuleLoader__.load` + `meta.stylesheets` 契约。
 
 ## 1. 适配层结构
 
@@ -68,7 +68,7 @@ src/host/compat/
 
 **必需 vs 可选**：仅 C-01 为硬必需；其余全部有降级路径。任何探测异常都被 `try/catch` 吞掉并记 `{available:false, reason}`，绝不在 `apply` 抛错。
 
-**0.3.0 实测探测范围**：`src/host/compat/probe.ts` 实际输出 `tools / toolsRestrict / commands / skills / systemPrompt / llm / subagents / forkProvider / spawnProvider / subagentProvider / agentPresets / webServer`（ready 后再加 `personaPrompts`），共 13 项；版本探测支持 `ctx.hostVersion` / 环境变量 / Electron `app.asar`（raw 解析失败时回退虚拟路径 `readFileSync(asar/package.json)`）/ CLI `@deepseek-ai/dsh` 包版本。C-02 已启用（`toolsRestrict` 根能力 + `ToolRestrictionController` 逐 agent 作用域状态）；C-09（`storageDomain`）、C-14（`ctx.jobs`）、C-17（Config 表单）、C-18（`sandboxPolicy`）仍未启用，对应功能按实际降级方式运行。
+**0.4.0 实测探测范围**：`src/host/compat/probe.ts` 实际输出 `tools / toolsRestrict / commands / skills / systemPrompt / llm / subagents / forkProvider / spawnProvider / subagentProvider / agentPresets / webServer`（ready 后再加 `personaPrompts`），共 13 项；版本探测支持 `ctx.hostVersion` / 环境变量 / Electron `app.asar`（raw 解析失败时回退虚拟路径 `readFileSync(asar/package.json)`）/ CLI `@deepseek-ai/dsh` 包版本。C-02 已启用（`toolsRestrict` 根能力 + `ToolRestrictionController` 逐 agent 作用域状态）；C-09（`storageDomain`）、C-14（`ctx.jobs`）、C-17（Config 表单）、C-18（`sandboxPolicy`）仍未启用，对应功能按实际降级方式运行。
 
 **M0 探针输出**：`scripts/host-probe.mjs`（开发期）在真实宿主 profile 启动后调用 `pstack_status(verbose)` 或独立探针插件，导出：宿主版本、C-01..C-18 结果、`subagent.startActivation`/`agentOptions` 类型形状、事件名清单、`slots` 名称可用性、`remote` 注册签名。结论回写本节与 02 研究文档的“待 M0”清单。
 
