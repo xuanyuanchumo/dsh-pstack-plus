@@ -87,22 +87,22 @@ export function usagePercent(usedTokens: number | undefined, contextWindow: numb
 }
 
 /**
- * 检查点判定（纯函数）：
+ * - 检查点判定（纯函数）：
  * - mode=off 永不注入；
- * - 任一 turn 最多 1 次；最多 maxReminders 次；
+ * - 常规触发任一 turn 最多 1 次；compact（宿主压缩/手动重置）可补偿覆盖同 turn 的旧提醒；最多 maxReminders 次；
  * - 首次：turn≥firstTurns 或 usage≥firstUsagePercent；
  * - 周期：与上次注入间隔 ≥ intervalTurns 个 turn；
- * - compact 事件触发一次（在预算内）。
+ * - compact 事件触发一次（在预算内，压缩后旧 runtime-context 已失效，必须允许同 turn 重注入）。
  */
 export function evaluateCheckpoint(input: CheckpointInput): CheckpointDecision {
   if (input.mode !== 'on') return { shouldInject: false, trigger: null, reason: 'mode is off' }
   const cfg = input.config ?? DEFAULTS
   const turn = Math.max(1, Math.floor(input.turn))
   if (input.remindersUsed >= input.maxReminders) return { shouldInject: false, trigger: null, reason: `reached max reminders (${input.maxReminders})` }
-  if (input.lastReminderTurn === turn) return { shouldInject: false, trigger: null, reason: 'already injected this turn' }
   if (input.force === 'compact' || input.compactPending) {
     return { shouldInject: true, trigger: 'compact', reason: 'context compacted; re-inject workflow reminder' }
   }
+  if (input.lastReminderTurn === turn) return { shouldInject: false, trigger: null, reason: 'already injected this turn' }
   if (input.remindersUsed === 0) {
     if (turn >= cfg.firstTurns) return { shouldInject: true, trigger: 'first-turn-threshold', reason: `first checkpoint at turn ${turn} (>= ${cfg.firstTurns})` }
     if (input.contextUsagePercent !== undefined && input.contextUsagePercent >= cfg.firstUsagePercent) {

@@ -139,6 +139,8 @@ async function assertHostIntegrity(originUrl, base, dshHome, expectedHostVersion
   const js = await bundle.text()
   check('client.bundle', bundle.status === 200 && js.includes('__ModuleLoader__.load') && js.includes("id: 'dsh-pstack-plus'") && js.includes('createClient'),
     `status=${bundle.status} bytes=${js.length}`, checks)
+  check('client.slots', ['settings.section', 'conversation.input.left', 'pstack-mode', 'sidebar.panellist'].every((s) => js.includes(s)),
+    `hasSlots=${['settings.section', 'conversation.input.left', 'pstack-mode', 'sidebar.panellist'].filter((s) => js.includes(s)).join(',')}`, checks)
 
   const cat = await getJson(base, '/api/pstack-plus/catalog')
   check('api.catalog', cat.status === 200 && cat.json?.ok === true && Array.isArray(cat.json.data?.routes), `status=${cat.status}`, checks)
@@ -223,8 +225,11 @@ async function main() {
     check('summary.mode_ok', summary.mode?.overall === 'ok', `mode=${summary.mode?.overall}`, checks)
     check('summary.presets', Array.isArray(summary.presets?.registered) && summary.presets.registered.includes('pstack-readonly'),
       `presets=${(summary.presets?.registered ?? []).join(',')}`, checks)
-    check('summary.capabilities', ['tools', 'commands', 'skills', 'systemPrompt', 'webServer'].every((k) => summary.host?.capabilities?.[k] === true),
+    check('summary.capabilities', ['tools', 'toolsRestrict', 'commands', 'skills', 'systemPrompt', 'webServer'].every((k) => summary.host?.capabilities?.[k] === true),
       `caps=${Object.keys(summary.host?.capabilities ?? {}).filter((k) => summary.host.capabilities[k]).join(',')}`, checks)
+    check('summary.tool_restriction', summary.workflow?.restrictNativeTools === true && summary.workflow?.toolRestriction?.apiAvailable === true
+      && Array.isArray(summary.workflow.toolRestriction.deniedTools) && summary.workflow.toolRestriction.deniedTools.includes('subagent'),
+    `toolRestriction=${JSON.stringify(summary.workflow?.toolRestriction ?? null)}`, checks)
 
     const doctor = await getJson(base, '/api/pstack-plus/doctor')
     const dchecks = doctor.json?.data?.checks ?? []
@@ -233,6 +238,7 @@ async function main() {
     check('doctor.capabilities', ['tools', 'commands', 'skills', 'systemPrompt', 'llm', 'subagents', 'webServer'].every((k) => (byId['host.capabilities']?.detail ?? '').includes(k)),
       byId['host.capabilities']?.detail, checks)
     check('doctor.web_api', byId['web.api']?.status === 'ok', byId['web.api']?.detail, checks)
+  check('doctor.tool_restriction', ['ok', 'warn', 'skipped'].includes(byId['workflow.toolRestriction']?.status), byId['workflow.toolRestriction']?.detail, checks)
     check('doctor.skills_60', byId.skills?.status === 'ok' && (byId.skills?.detail ?? '').includes('60 个技能'), byId.skills?.detail, checks)
 
     const skills = await getJson(base, '/api/pstack-plus/skills')

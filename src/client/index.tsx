@@ -1,5 +1,6 @@
 /** 客户端入口：注册左侧边栏入口与主面板；CSS 由构建脚本注入宿主 ModuleLoader stylesheets（随热更新替换）。 */
-import { PanelApp, SidebarIcon } from './App'
+import { PanelApp, SettingsSection, SidebarIcon } from './App'
+import { ModeToggle } from './ModeToggle'
 import { detectLocale } from './i18n'
 
 export const PANEL_ID = 'pstack-plus'
@@ -33,6 +34,19 @@ export function createClient(React: typeof import('react')): { inject: string[];
       registerWith('main', () => [
         { name: 'main', key: PANEL_ID },
         PanelApp,
+      ])
+      // 真实宿主设置页分区（插件管理页按包关联入口）
+      registerWith('settings.section', () => [
+        {
+          name: 'settings.section', id: PANEL_ID, order: 80,
+          label: () => (detectLocale() === 'en' ? 'pStack+' : 'pstack+'),
+        },
+        SettingsSection,
+      ])
+      // 会话输入区工作流模式芯片（session scope，标准 props 含 sessionId）
+      registerWith('conversation.input.left', () => [
+        { name: 'conversation.input.left', id: 'pstack-mode', order: 30 },
+        ModeToggle,
       ])
       return () => {
         for (let i = disposers.length - 1; i >= 0; i -= 1) {

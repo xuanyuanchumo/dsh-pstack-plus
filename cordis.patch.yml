@@ -16,6 +16,7 @@
         workflow:
           enabled: true
           defaultMode: off
+          restrictNativeTools: true
         scripts:
           enabled: true
         ui:

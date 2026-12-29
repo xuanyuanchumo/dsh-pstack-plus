@@ -10,6 +10,8 @@ export interface DelegateSettings {
 export interface WorkflowSettings {
   enabled: boolean
   defaultMode: 'off' | 'on'
+  /** 模式开启时通过宿主 tools.restrict 收拢原生直接委派工具（默认开；宿主不支持则 fail-soft） */
+  restrictNativeTools: boolean
   maxRemindersPerSession: number
   firstTurns: number
   firstUsagePercent: number

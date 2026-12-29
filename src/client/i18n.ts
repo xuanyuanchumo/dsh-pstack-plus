@@ -17,6 +17,10 @@ const zh = {
   noData: '暂无数据', empty: '没有匹配项', copy: '复制', copied: '已复制', close: '关闭',
   confirmResetAll: '将全部角色重置为 inherit-parent 并恢复 large 预算，继续？', confirmResetRole: '重置该角色？',
   confirmRepair: '尝试从备份恢复或重置损坏的配置？', conflictHint: '配置已被其他入口修改，已刷新最新配置，请重试保存。',
+  modeChip: '工作流', modeLoading: '读取…', modeOnShort: '已开启', modeOffShort: '已关闭',
+  modeUnavailable: '工作流未启用（workflow.enabled=false）', modeFailed: '状态同步失败',
+  modeToggleOn: '点击关闭工作流模式（恢复原生委派工具）', modeToggleOff: '点击开启工作流模式（收拢原生委派工具）',
+  settingsClose: '关闭设置分区',
 } as const
 
 type Key = keyof typeof zh
@@ -36,6 +40,10 @@ const en: Record<Key, string> = {
   noData: 'No data', empty: 'No matches', copy: 'Copy', copied: 'Copied', close: 'Close',
   confirmResetAll: 'Reset all roles to inherit-parent and budget to large?', confirmResetRole: 'Reset this role?',
   confirmRepair: 'Try restoring from backup or resetting a corrupt config?', conflictHint: 'Config changed elsewhere — refreshed latest; please retry saving.',
+  modeChip: 'Workflow', modeLoading: 'Loading…', modeOnShort: 'On', modeOffShort: 'Off',
+  modeUnavailable: 'Workflow is disabled (workflow.enabled=false)', modeFailed: 'Status sync failed',
+  modeToggleOn: 'Turn off workflow mode (restore native delegation tools)', modeToggleOff: 'Turn on workflow mode (restrict native delegation tools)',
+  settingsClose: 'Close settings section',
 }
 
 export function detectLocale(): Locale {

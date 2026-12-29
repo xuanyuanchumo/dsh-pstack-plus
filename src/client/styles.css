@@ -232,3 +232,40 @@
   .psp-roles { grid-template-columns: 1fr; }
   .psp-entry__mode, .psp-entry__route, .psp-entry__effort { flex: 1 1 100%; width: 100%; }
 }
+/* 设置分区头部与输入区模式芯片（独立于 .psp-root，自带主题回退变量） */
+.psp-header__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.psp-header__row .psp-header__brand { flex: 1 1 auto; }
+.psp-icon-btn {
+  width: 28px; height: 28px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--psp-border); border-radius: 8px; background: var(--psp-bg-elev); color: var(--psp-text-muted);
+  cursor: pointer; transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+}
+.psp-icon-btn:hover { color: var(--psp-text); background: var(--psp-bg-soft); border-color: var(--psp-accent); }
+.psp-icon-btn:focus-visible, .psp-mode-chip:focus-visible { outline: 2px solid var(--dsh-accent-color, #2563eb); outline-offset: 2px; }
+.psp-mode-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.psp-mode-chip {
+  --psp-chip-border: var(--dsh-border-color, #d9dde3);
+  --psp-chip-text: var(--dsh-text-primary, #1c1d1f);
+  --psp-chip-muted: var(--dsh-text-secondary, #6b7280);
+  --psp-chip-on: #15803d;
+  --psp-chip-on-bg: rgba(21, 128, 61, 0.12);
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid var(--psp-chip-border); background: transparent; color: var(--psp-chip-text);
+  font-size: 12px; line-height: 1; cursor: pointer; white-space: nowrap; max-width: 100%;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, opacity .15s ease;
+}
+.psp-mode-chip:hover:not(:disabled) { background: var(--dsh-bg-subtle, #f3f4f6); border-color: var(--dsh-accent-color, #2563eb); }
+.psp-mode-chip:disabled { cursor: default; opacity: .65; }
+.psp-mode-chip--on { border-color: color-mix(in srgb, var(--psp-chip-on) 45%, transparent); background: var(--psp-chip-on-bg); color: var(--psp-chip-on); }
+.psp-mode-chip__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--psp-chip-muted); flex: 0 0 auto; }
+.psp-mode-chip--on .psp-mode-chip__dot { background: currentColor; }
+.psp-mode-chip--busy .psp-mode-chip__dot { animation: psp-chip-pulse 1s ease-in-out infinite; }
+.psp-mode-chip__label { font-weight: 600; }
+.psp-mode-chip__state { color: var(--psp-chip-muted); }
+.psp-mode-chip--on .psp-mode-chip__state { color: inherit; opacity: .85; }
+.psp-mode-chip__err { font-size: 11px; color: var(--dsh-danger-color, #b91c1c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+@keyframes psp-chip-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-color-scheme: dark) {
+  .psp-mode-chip { --psp-chip-border: var(--dsh-border-color, #3a3f48); --psp-chip-text: var(--dsh-text-primary, #e7e9ee); --psp-chip-muted: var(--dsh-text-secondary, #9aa1ae); --psp-chip-on: #4ade80; --psp-chip-on-bg: rgba(74, 222, 128, 0.14); }
+}
+@media (prefers-reduced-motion: reduce) { .psp-mode-chip--busy .psp-mode-chip__dot { animation: none; } .psp-mode-chip { transition: none; } }

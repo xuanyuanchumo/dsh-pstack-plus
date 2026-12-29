@@ -2,24 +2,24 @@
 
 把 [backnotprop/pstack](https://github.com/backnotprop/pstack)（cursor/plugins 的独立镜像，pstack `0.15.51`，镜像提交 `8b6f0a1`）原生插件化到 **DeepSeek Harness（DSH）** 的下一代实现。`plus` 的含义不是堆功能，而是把社区移植中尚未闭环的环节一次做完整：技能适配编译、角色路由、子代理编排、会话工作流状态、脚本运行器与 doctor、可解释配置 UI、统一错误与日志、无宿主上界兼容、完整生命周期与热更新。
 
-> **当前阶段：v0.2.0 已实现落地。** 沙箱测试（63 项）、静态门禁、客户端 bundle 检查、i18n 检查与隔离真实宿主（DSH `0.3.0-rc.5`）冒烟均已通过。实现基线与设计文档的偏差、尚未闭环项见 [`docs/05-验证与交付/22-实施路线图与风险登记.md`](docs/05-验证与交付/22-实施路线图与风险登记.md) 与各设计文档的「0.2.0 实现状态」说明。
+> **当前阶段：v0.3.0 已实现落地。** 沙箱测试（69 项）、静态门禁（100 文件 0 error / 0 warning）、客户端 bundle 检查（57,513 bytes）与 i18n 检查（zh/en 各 69 键）以及隔离真实宿主（DSH `0.3.0-rc.5`）冒烟均已通过。实现基线与设计文档的偏差、尚未闭环项见 [`docs/05-验证与交付/22-实施路线图与风险登记.md`](docs/05-验证与交付/22-实施路线图与风险登记.md) 与各设计文档的「0.3.0 实现状态」说明。
 
-## 已实现能力（v0.2.0）
+## 已实现能力（v0.3.0）
 
 | 面 | 内容 |
 | --- | --- |
-| 宿主适配 | Cordis 单挂载层；`engines.dsh` 仅设下界 `>=0.3.0-rc.5` 不设上界；启动探测宿主版本（含 Electron `app.asar` 虚拟路径回退）与 12 项服务能力；按面 fail-soft 降级；低于下界进入只读模式 |
+| 宿主适配 | Cordis 单挂载层；`engines.dsh` 仅设下界 `>=0.3.0-rc.5` 不设上界；启动探测宿主版本（含 Electron `app.asar` 虚拟路径回退）与 13 项服务能力（新增 `toolsRestrict`）；按面 fail-soft 降级；低于下界进入只读模式 |
 | 工具（7） | `pstack_setup`、`pstack_roles`、`pstack_models`、`pstack_subagent`、`pstack_interrupt`、`pstack_script`、`pstack_status` |
 | 命令（4） | `/pstack-mode`、`/pstack-doctor`、`/pstack-status`、`/pstack-roles` |
 | 技能 | 60 个上游技能（22 playbook、2 代理 persona）经构建期 DSH 适配编译与漂移门禁；仅 `setup-pstack` 可被模型自动调用，其余 59 个 manual-only |
 | 角色路由 | 9 个规范角色，支持显式 / `auto` / `inherit-parent` 与面板多席；预算偏移 `large 0 / medium -1 / small -2`，effort 阶梯 `low < medium < high < xhigh`，强制与宿主模型策略求交 |
 | 配置存储 | `$DSH_HOME/pstack-plus/models.json`：schema 校验、v1→v2 迁移、文件锁、CAS revision、原子写、3 代备份、损坏隔离与 repair |
 | 委派编排 | 容量/深度准入、超时与取消、无孤儿记录台账、仅祖先权限中断、提示级预设（`poteto-agent` / `comment-sicko` / `pstack-readonly` 及 `poteto-mode` 技能前缀） |
-| 工作流模式 | 文件侧车（`$DSH_HOME/pstack-plus/sessions/`）检查点状态机；经 `systemPrompt.context` 注入 runtime-context；`agent/pre-step` 推进；`session/event` 监听压缩重置 |
+| 工作流模式 | 文件侧车（`WorkflowStore`：`$DSH_HOME/pstack-plus/sessions/`，内存缓存 + 串行队列 + 原子写 + 损坏隔离）；`systemPrompt.context` 在装配当前步骤前同步推进检查点（同轮复用、跨轮清理、压缩允许同轮重注入）；`agent/created` 预加载；`tools.restrict` 工具收拢原生 `subagent`/`subagent_fork`（`workflow.restrictNativeTools` 默认开，按 agent 生命周期释放，缺失/失败 fail-soft 并如实诊断）；`session/event` 监听压缩 |
 | 脚本运行器 | 白名单脚本、argv 数组直传（`shell:false`）、环境变量白名单、cwd/输入 realpath 约束、超时/取消/进程树回收、256 KiB 输出上限、并发 2、scratch 清理 |
-| 客户端 UI | 侧边栏入口 + 主面板四标签（总览 / 角色模型 / 技能目录 / 诊断维护）；zh/en i18n、响应式、深浅色变量、减少动效；bundle 约 51 KB（code 35 KB + CSS 14.6 KB） |
+| 客户端 UI | 四个真实插槽：`sidebar.panellist` 入口 + `main` 主面板四标签（总览 / 角色模型 / 技能目录 / 诊断维护）+ `settings.section` 设置分区（带关闭按钮）+ `conversation.input.left` 工作流模式芯片（busy/disabled/aria/错误提示/请求取消）；zh/en i18n（各 69 键）、响应式、深浅色变量、减少动效；bundle 约 57.5 KB（code 38.4 KB + CSS 17.7 KB）；独立技能选择由宿主原生 `/` 菜单与 `/name` 调用替代 |
 | 数据接口 | 经宿主 `webServer` 挂载本地 `/api/pstack-plus/*`：仅回环 + Host 白名单 + Origin/Sec-Fetch-Site 同源校验 + 写请求 `x-pstack-api: 1` 与 JSON 内容类型 + 令牌桶限流 + 64 KiB 请求体上限 + 安全响应头；低于宿主下界时拒绝写请求 |
-| Doctor / 观测 | 能力、版本、配置、目录、技能、脚本依赖与清理检查；结构化脱敏日志、指标与近期错误；`/pstack-doctor repair|clean` |
+| Doctor / 观测 | 能力、版本、配置、目录、技能、脚本依赖、工具收拢（`workflow.toolRestriction`）与清理检查；结构化脱敏日志、指标与近期错误；`/pstack-doctor repair|clean` |
 | 工程门禁 | ADR-007 边界/分层/禁止 API/循环依赖/行数门禁（源码 400 硬上限、300 预警、单行 200 预警）；文档一致性、安装范围、上游漂移、客户端构建、i18n、离线测试 |
 
 ## 快速入口
@@ -33,7 +33,7 @@
 | [需求规格](docs/02-需求/05-功能与非功能需求规格.md) | `FR-*` / `NFR-*` 编号、验收口径、优先级 |
 | [总体架构](docs/04-架构与设计/11-总体架构与模块边界.md) | 分层、模块边界、单文件行数约束、依赖规则 |
 | [实施路线图](docs/05-验证与交付/22-实施路线图与风险登记.md) | 里程碑状态、实现偏差、未闭环项与风险登记 |
-| [变更日志](CHANGELOG.md) | 0.2.0 实现内容与修复记录 |
+| [变更日志](CHANGELOG.md) | 0.3.0 与历史版本实现内容、修复与验证记录 |
 
 ## 安装与验证
 
@@ -42,7 +42,7 @@
 npm install
 npm run build
 
-# 2. 全量门禁：静态检查 + 客户端校验 + i18n + 63 项离线测试
+# 2. 全量门禁：静态检查 + 客户端校验 + i18n + 69 项离线测试
 npm run verify
 
 # 3. 宿主探测（--strict 在未找到或低于下界时退出 1）
@@ -65,12 +65,11 @@ dsh plugin --profile <profile> add "file:D:/Projects/TraeProjects/dsh-pstack-plu
 - **脚本**：白名单脚本目录 + argv 数组直传（无 shell）+ 路径越界校验 + 环境白名单 + 超时/输出上限/并发上限 + 进程树回收（ADR-006）。
 - **工程质量**：手写源码单文件硬上限 400 行（预警 300）、单行 200 行预警；分层依赖门禁；统一 `PSTACK_*` 错误码与脱敏日志；客户端 bundle ≤ 120 KB（ADR-007）。
 
-## 0.2.0 已知限制
+## 0.3.0 已知限制
 
-- **原生工具收拢未接入**（FR-MODE-04 / C-02）：工作流模式通过提示词引导走 `pstack_subagent`，未调用宿主 `tools.restrict`，也不虚报已限制。
-- **客户端仅注册两个插槽**：`sidebar.panellist` + `main`（与社区参考实现一致）；插件详情操作按钮（`plugins.detail.actions`）与输入区技能选择器/模式开关（`conversation.input.left`、FR-UI-01/03）尚未接入，技能选择与模式切换可通过面板与 `/pstack-*` 命令完成。
-- **预设为提示级**：`poteto-agent` / `comment-sicko` / `pstack-readonly` 通过受控 prompt 前缀注入，不使用宿主原生 `agentPresets.register` 或 `sandboxPolicy`；只读约束为提示级，不宣称强制隔离。
-- **隔离真机冒烟不含真实模型调用**：临时 profile 无模型凭据，已验证注册、真实 HTTP API、登录与客户端 bundle、日志、doctor/skills/roles/catalog/settings 响应；带模型的端到端工具调用（L6）需在配置了 provider 的环境执行。
+- **仍保留的偏差**：工作流状态为文件侧车（未接宿主 `storageDomain`）；客户端数据经本地回环 HTTP API 而非 Typert Remote；预设为提示级 prompt 前缀（`pstack-readonly` 不宣称强制只读隔离）；原生沙箱收拢未接入。
+- **工具收拢边界**：只 deny 默认原生工具名 `subagent` 与 `subagent_fork`；若宿主把 `dsh-tool-subagent` 的 `toolName` 改成其他名字，需扩展 `NATIVE_DELEGATE_TOOL_NAMES`。宿主缺少 `agent.ctx.tools.restrict` 或调用异常时状态为 `unsupported/failed`，仅提示词引导，不虚报已收拢。
+- **隔离真机冒烟不含真实模型调用**：临时 profile 无模型凭据，已验证注册、真实 HTTP API、登录、客户端组合 bundle 含 4 个插槽、日志、doctor（含 `workflow.toolRestriction`）/skills/roles/catalog/settings 响应；带模型的端到端工具调用（L6）、真实 GUI 渲染走查与 L7 性能基线需在配置了 provider 与基准脚本的环境执行。
 
 ## 上游与致谢
 

@@ -29,6 +29,16 @@ export interface ToolProbePort {
   ghAuth(): Promise<{ authed: boolean; detail?: string }>
 }
 
+export interface ToolRestrictionReport {
+  apiAvailable: boolean
+  enabled: boolean
+  agents: number
+  restricted: number
+  unsupported: number
+  failed: number
+  deniedTools: string[]
+}
+
 export class DoctorService {
   constructor(
     private readonly deps: {
@@ -42,6 +52,7 @@ export class DoctorService {
       scripts: ScriptService
       observability: ObservabilityService
       probe: ToolProbePort
+      toolRestriction?: () => ToolRestrictionReport
     },
   ) {}
 
@@ -216,6 +227,18 @@ export class DoctorService {
         status: recent.length && failed === recent.length ? 'warn' : 'ok',
         detail: `已启用；白名单 ${ids.length} 个脚本；并发上限 2；超时默认 ${Math.round(s.scripts.timeoutMs / 1000)}s（上限 600s）；近期任务 ${recent.length}（失败 ${failed}）`,
       }
+    })
+
+    await runCheck('workflow.toolRestriction', '工作流工具收拢（FR-MODE-04）', async () => {
+      if (!this.deps.toolRestriction) return { status: 'skipped', detail: '未注入工具收拢状态提供者' }
+      const r = this.deps.toolRestriction()
+      if (!r.enabled) return { status: 'skipped', detail: 'workflow.enabled=false 或 workflow.restrictNativeTools=false（仅提示词引导，不修改工具面）' }
+      if (!r.apiAvailable) return { status: 'warn', detail: '宿主未提供 tools.restrict：模式开启时仅在提示词引导使用 pstack_subagent，不虚报强制收拢', hint: '升级宿主或保持默认；核心委派/提醒不受影响' }
+      const names = r.deniedTools.join(', ')
+      if (r.failed > 0) return { status: 'warn', detail: `已收拢 ${r.restricted} 个 agent；${r.failed} 个失败（${names} 仍可见）`, hint: '查看插件日志 workflow.tool_restrict_failed；模式关闭会解除已收拢项' }
+      if (r.unsupported > 0) return { status: 'warn', detail: `已收拢 ${r.restricted} 个 agent；${r.unsupported} 个 agent 作用域缺少 tools.restrict`, hint: '该部分 agent 保持未收拢，仅提示词引导' }
+      if (r.restricted > 0) return { status: 'ok', detail: `已收拢 ${r.restricted}/${r.agents} 个 agent（deny ${names}）；关闭模式或卸载即恢复` }
+      return { status: 'ok', detail: `API 可用；当前 ${r.agents} 个 agent 未处于工作流模式（开启模式后 deny ${names}）` }
     })
 
     await runCheck('web.api', 'Web API 与 UI 通道', async () => {

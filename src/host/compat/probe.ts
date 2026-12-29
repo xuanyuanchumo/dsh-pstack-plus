@@ -165,6 +165,7 @@ export class HostProbe implements ToolProbePort {
     }
     const caps: Record<string, boolean> = {
       tools: has('tools', 'register'),
+      toolsRestrict: has('tools', 'restrict'),
       commands: has('commands', 'register'),
       skills: has('skills', 'registerProvider'),
       systemPrompt: has('systemPrompt', 'context'),

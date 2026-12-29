@@ -61,7 +61,7 @@ export function registerCommands(ctx: unknown, deps: CommandDeps): () => void {
       return r.ok ? okMsg(`已重置压缩后状态：mode=${r.value.mode} remindersUsed=${r.value.remindersUsed}`) : errMsg(`[${r.code}] ${r.message}；${r.hint}`)
     }
     if (arg === 'on' || arg === 'off') {
-      const r = await deps.workflow.setMode(sid, arg)
+      const r = await deps.workflow.setMode(sid, arg, 'command')
       return r.ok ? okMsg(`工作流模式已切换为 ${r.value.mode}`) : errMsg(`[${r.code}] ${r.message}；${r.hint}`)
     }
     return errMsg('用法：/pstack-mode [on|off|compact|status]')

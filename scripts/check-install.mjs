@@ -21,6 +21,11 @@ if (pkg && manifest) {
   ok(manifest.id === pkg.name, 'dsh-plugin.json id 与 package.name 不一致')
   ok(manifest.version === pkg.version, `版本不一致 package=${pkg.version} manifest=${manifest.version}`)
   ok(manifest.manifestVersion === '0.15', 'manifestVersion 应为 0.15（与宿主 0.3.x 对齐）')
+  const constantsFile = join(ROOT, 'src', 'shared', 'constants.ts')
+  if (existsSync(constantsFile)) {
+    const m = /PLUGIN_VERSION\s*=\s*'([^']+)'/.exec(readFileSync(constantsFile, 'utf8'))
+    ok(m?.[1] === pkg.version, `源码版本漂移 src/shared/constants.ts=${m?.[1]} package=${pkg.version}`)
+  }
   ok(pkg.license === 'MIT' && manifest.license === 'MIT', 'license 应为 MIT')
   ok(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'package.dsh.bundle.patch 缺失')
   ok(pkg.dsh?.client?.platform === 'web', 'package.dsh.client.platform 应为 web')

@@ -31,7 +31,8 @@ import { registerEffect } from './effect.js'
 import { registerAllTools, TOOL_NAMES } from './tools/index.js'
 import { registerCommands } from './commands/index.js'
 import { registerSkillsProvider } from './skills/provider.js'
-import { registerPromptContext, registerReminderEvents } from './workflow/reminder-hook.js'
+import { registerPromptContext, registerReminderEvents, registerWorkflowPreload } from './workflow/reminder-hook.js'
+import { ToolRestrictionController, hasToolsRestrict, registerToolRestrictionHooks } from './workflow/tool-restriction.js'
 import { mountWebApi } from './api/mount.js'
 import type { HostToolService } from './adapters/types.js'
 
@@ -98,6 +99,9 @@ export function apply(ctx: unknown, rawConfig?: unknown): void {
     const catalog = new ModelCatalogService(catalogPort, clock, obs)
     const roles = new RoleService({ files, clock, paths, catalog, observability: obs, logger: obs, settings: () => settings })
     const workflow = new WorkflowService({ files, clock, paths, observability: obs, logger: obs, settings: () => settings })
+    const toolRestriction = new ToolRestrictionController({
+      workflow, logger: obs, settings: () => settings, apiAvailable: () => hasToolsRestrict(ctx),
+    })
     const subagents = new HostSubagentAdapter(ctx, promptPort, obs)
     const delegation = new DelegationService({ subagents, roles, workflow, observability: obs, clock, logger: obs, settings: () => settings })
     const scripts = new ScriptService({
@@ -105,7 +109,10 @@ export function apply(ctx: unknown, rawConfig?: unknown): void {
       proc: new HostProcessPort(), baseEnv: () => process.env, pluginRoot, nodeBin: process.execPath,
       shPath: () => probe.whichSync('sh'), hasBinary: (n) => probe.whichSync(n as Parameters<HostProbe['whichSync']>[0]) !== undefined,
     })
-    const doctor = new DoctorService({ files, clock, paths, settings: () => settings, roles, catalog, skills, scripts, observability: obs, probe })
+    const doctor = new DoctorService({
+      files, clock, paths, settings: () => settings, roles, catalog, skills, scripts, observability: obs, probe,
+      toolRestriction: () => toolRestriction.snapshot(),
+    })
 
     let hostMode: 'ok' | 'readonly' = 'ok'
     let hostReason: string | undefined
@@ -118,6 +125,7 @@ export function apply(ctx: unknown, rawConfig?: unknown): void {
       version: probe.hostVersion, nodeVersion: process.version,
       get presetsRegistered(): string[] { return probe.presetsRegistered },
       get capabilities(): Record<string, boolean> { return { ...probe.capabilities } },
+      get toolRestriction() { return toolRestriction.snapshot() },
       storage: paths.base, mode: hostMode, ...(hostReason ? { reason: hostReason } : {}),
     }
     const readOnlyReason = (): string | undefined => (hostMode === 'readonly' ? hostReason ?? '宿主版本低于最低要求，插件处于只读降级模式' : undefined)
@@ -150,7 +158,9 @@ export function apply(ctx: unknown, rawConfig?: unknown): void {
 
     // 1) 事件与提示词通道（不依赖可选服务；Cordis ctx.on 与 ctx.effect 自行管理生命周期）
     try {
+      disposers.push(registerWorkflowPreload(ctx, { workflow, logger: obs }))
       disposers.push(registerReminderEvents(ctx, { workflow, logger: obs, settingsEnabled: () => settings.workflow.enabled }))
+      disposers.push(registerToolRestrictionHooks(ctx, toolRestriction, workflow))
     } catch (e) { obs.warn('wire.reminder_events_failed', { error: errText(e) }) }
 
     withService(ctx, ['systemPrompt'], 'systemPrompt', obs, (sub) => {

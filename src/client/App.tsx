@@ -19,7 +19,7 @@ export function SidebarIcon(): JSX.Element {
   )
 }
 
-export function PanelApp(): JSX.Element {
+export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Element {
   const [tab, setTab] = useState<TabKey>('overview')
   const locale = useMemo(() => detectLocale(), [])
   const t = makeT(locale)
@@ -33,12 +33,21 @@ export function PanelApp(): JSX.Element {
   return (
     <div className="psp-root" lang={locale === 'en' ? 'en' : 'zh-CN'}>
       <header className="psp-header">
-        <div className="psp-header__brand">
-          <span className="psp-logo" aria-hidden="true">P+</span>
-          <div>
-            <h1 className="psp-title">{t('title')}</h1>
-            <p className="psp-subtitle">{t('subtitle')}</p>
+        <div className="psp-header__row">
+          <div className="psp-header__brand">
+            <span className="psp-logo" aria-hidden="true">P+</span>
+            <div>
+              <h1 className="psp-title">{t('title')}</h1>
+              <p className="psp-subtitle">{t('subtitle')}</p>
+            </div>
           </div>
+          {onClose && (
+            <button type="button" className="psp-icon-btn" onClick={onClose} aria-label={t('settingsClose')} title={t('settingsClose')}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          )}
         </div>
         <nav className="psp-tabs" role="tablist" aria-label="pstack-plus">
           {tabs.map((x) => (
@@ -57,4 +66,9 @@ export function PanelApp(): JSX.Element {
       </main>
     </div>
   )
+}
+
+/** 宿主 settings.section 入口（root scope，owner props 为 { close }）。 */
+export function SettingsSection({ close }: { close?: () => void }): JSX.Element {
+  return <PanelApp {...(typeof close === 'function' ? { onClose: close } : {})} />
 }

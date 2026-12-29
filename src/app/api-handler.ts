@@ -17,20 +17,17 @@ import type { SkillCatalog } from './skill-catalog.js'
 import type { WorkflowService } from './workflow-service.js'
 import type { ScriptService } from './script-service.js'
 import type { DoctorService } from './doctor-service.js'
-
 export interface ApiRequest {
   method: string
   path: string
   query?: Record<string, string | undefined>
   body?: unknown
 }
-
 export interface ApiResponse {
   status: number
   envelope: RelayEnvelope
   headers?: Record<string, string>
 }
-
 export interface ApiDeps {
   roles: RoleService
   catalog: ModelCatalogService
@@ -49,14 +46,19 @@ export interface ApiDeps {
   settings: () => {
     skillsEnabled: boolean; skillsRank: number; rolesEnabled: boolean
     delegate: { enabled: boolean; maxActivePerParent: number; maxDepth: number; defaultAgentPreset: string }
-    workflow: { enabled: boolean; defaultMode: 'off' | 'on'; maxRemindersPerSession: number; firstTurns: number; firstUsagePercent: number; intervalTurns: number }
+    workflow: {
+      enabled: boolean; defaultMode: 'off' | 'on'; restrictNativeTools: boolean
+      maxRemindersPerSession: number; firstTurns: number; firstUsagePercent: number; intervalTurns: number
+    }
     scripts: { enabled: boolean; timeoutMs: number; allow?: string[] | null; cwdRoots?: string[] }
     uiEnabled: boolean; logLevel: string; degradeOnCatalogFailure: boolean
   }
-  host: { version: string; nodeVersion: string; presetsRegistered: string[]; storage: string; mode: 'ok' | 'readonly'; reason?: string; capabilities?: Record<string, boolean> }
+  host: {
+    version: string; nodeVersion: string; presetsRegistered: string[]; storage: string
+    mode: 'ok' | 'readonly'; reason?: string; capabilities?: Record<string, boolean>; toolRestriction?: unknown
+  }
   pluginRoot: string
 }
-
 const STATUS_BY_CODE: Partial<Record<PstackCode, number>> = {
   PSTACK_CFG_CONFLICT: 409, PSTACK_CFG_LOCKED: 409, PSTACK_CFG_VERSION: 409,
   PSTACK_HOST_UNSUPPORTED: 501, PSTACK_HOST_CAPABILITY_MISSING: 501, PSTACK_MODE_UNAVAILABLE: 409,
@@ -207,7 +209,7 @@ export class PstackApi {
             return okEnv({ sessionId: sid, state: r.value })
           }
           if (mode !== 'on' && mode !== 'off') return failEnv('PSTACK_ARG_INVALID', 'mode 必须是 on|off|compact', '修正 mode', correlationId())
-          const r = await this.deps.workflow.setMode(sid, mode)
+          const r = await this.deps.workflow.setMode(sid, mode, 'ui')
           if (!r.ok) return failFromResult(r)
           return okEnv({ sessionId: sid, mode: r.value.mode, state: r.value.state })
         }
@@ -259,6 +261,8 @@ export class PstackApi {
       },
       workflow: {
         enabled: settings.workflow.enabled, defaultMode: settings.workflow.defaultMode,
+        restrictNativeTools: settings.workflow.restrictNativeTools,
+        toolRestriction: this.deps.host.toolRestriction ?? null,
         maxRemindersPerSession: settings.workflow.maxRemindersPerSession,
         checkpoint: {
           firstTurns: settings.workflow.firstTurns, firstUsagePercent: settings.workflow.firstUsagePercent,

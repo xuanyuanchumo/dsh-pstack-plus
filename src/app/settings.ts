@@ -12,7 +12,7 @@ export function defaultSettings(): Settings {
     rolesEnabled: true,
     delegate: { enabled: true, maxActivePerParent: 6, maxDepth: 2, defaultAgentPreset: 'general' },
     workflow: {
-      enabled: true, defaultMode: 'off', maxRemindersPerSession: 8,
+      enabled: true, defaultMode: 'off', restrictNativeTools: true, maxRemindersPerSession: 8,
       firstTurns: 6, firstUsagePercent: 35, intervalTurns: 4,
     },
     scripts: { enabled: true, timeoutMs: SCRIPT_DEFAULT_TIMEOUT_MS, allow: null },
@@ -108,6 +108,7 @@ export function normalizeSettings(raw: unknown): SettingsNormalization {
     workflow: {
       enabled: bool(workflow, 'enabled', base.workflow.enabled, warnings),
       defaultMode,
+      restrictNativeTools: bool(workflow, 'restrictNativeTools', base.workflow.restrictNativeTools, warnings),
       maxRemindersPerSession: num(workflow, 'maxRemindersPerSession', base.workflow.maxRemindersPerSession, 0, 50, warnings),
       firstTurns: num(workflow, 'firstTurns', base.workflow.firstTurns, 1, 100, warnings),
       firstUsagePercent: num(workflow, 'firstUsagePercent', base.workflow.firstUsagePercent, 1, 95, warnings),
