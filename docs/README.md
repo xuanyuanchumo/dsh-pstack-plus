@@ -2,7 +2,7 @@
 title: 文档中心
 doc_id: docs-index
 status: current
-version: 0.6.0
+version: 0.7.0
 updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
@@ -14,7 +14,7 @@ derived_from: []
 
 本目录是 `dsh-pstack-plus` 的**唯一文档入口**。组织方式沿用「研究 → 需求 → 模型算法 → 架构设计 → 验证交付 → 决策」的单链结构，一条链走完，不设第二套说法。
 
-当前版本：**v0.6.0（仓库入口与 UI 完整本地化版：GitHub 头部快捷入口 + 仓库信息页（Releases/Issues/README/CHANGELOG/docs）、仓库元数据进入 `summary.plugin.repository`、ADR-012 外链安全基线；全客户端标签页 zh/en 完整本地化；可观测性卸载先关写入闸门并排空刷盘竞态修复；同一测试集 25 文件 / 100 项 Vitest 通过；仓库已推送 GitHub 并发布 v0.6.0 Release）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与设计基线的偏差、仍未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.6.0 实现状态」说明为准。
+当前版本：**v0.7.0（GitHub 安装闭环与预构建 Release 包版：DSH Desktop/CLI 可从 GitHub Release 直接安装预构建 tarball（无需构建授权/无需 npm 账号），也可用 `github:owner/repo#tag` 固定版本源码安装（自包含 `prepare` + `allowBuilds`）；新增 `pack:release` / `host:github` 与 tarball 契约门禁；仓库页加入安装命令卡并扩展 zh/en 本地化（各 158 键）；Vitest 26 文件 / 102 项；文档 36 篇；已发布 GitHub Release v0.7.0，npm registry 因无登录凭据仍未上架）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与设计基线的偏差、仍未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.7.0 实现状态」说明为准。
 
 ## 1. 文档地图
 
@@ -54,6 +54,7 @@ derived_from: []
 | 决策 | [ADR-010 委派预设原生能力边界与降级收敛](06-决策/ADR-010-委派预设原生能力边界与降级收敛.md) | `adr-010` | 何时用宿主原生 agentPreset、何时受控回退 prompt 前缀 |
 | 决策 | [ADR-011 L7 性能基线与 L6 真实模型 E2E 门禁](06-决策/ADR-011-L7性能基线与L6真实模型E2E门禁.md) | `adr-011` | 计时/内存/泄漏/CPU/渲染基线怎么测、L6 如何门控 |
 | 决策 | [ADR-012 仓库链接入口与外部链接安全策略](06-决策/ADR-012-仓库链接入口与外部链接安全策略.md) | `adr-012` | GitHub 入口/仓库页怎么展示、外链如何防 opener 与避免网络/凭据访问 |
+| 决策 | [ADR-013 GitHub 源码安装与预构建 Release 资产策略](06-决策/ADR-013-GitHub源码安装与预构建Release资产策略.md) | `adr-013` | DSH Desktop 如何从 GitHub 安装（`prepare` + `allowBuilds` 与预构建 tarball 双路径） |
 
 ## 2. 推荐阅读顺序
 
@@ -68,10 +69,12 @@ derived_from: []
 
 | 对象 | 来源 | 当前值 | 约束 |
 | --- | --- | --- | --- |
-| 插件/文档版本 | 根 `package.json` 与 `doc-manifest.json` | `0.6.0` | 两者版本号与全部文档 frontmatter 强一致 |
+| 插件/文档版本 | 根 `package.json` 与 `doc-manifest.json` | `0.7.0` | 两者版本号与全部文档 frontmatter 强一致 |
 | 开发工具链 | `vite.config.ts` / `package.json` devDependencies | TypeScript 5.x、React 18、Vite 8（Vite+ 内置 Rolldown）、Vitest 5.1.2、Vite+ 1.12 | 仅开发期；Node 需 22.18+/24.11+（Vite+ 要求），发布包运行时不依赖 |
 | 上游 pstack 基线 | `skills/upstream.lock.json` 与本文档站内常量 | `0.15.51` @ `8b6f0a1` | 同步上游必须同步锁与漂移门禁 |
 | 项目仓库 | GitHub `origin` | `https://github.com/xuanyuanchumo/dsh-pstack-plus` | 发布 tag 为 `vX.Y.Z`，与 `package.json` 版本一致 |
+| GitHub 安装入口 | Release 预构建 tarball（推荐） | `https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz` | 免构建授权；`host:github` 真机验证（ADR-013） |
+| GitHub 源码安装 | `github:xuanyuanchumo/dsh-pstack-plus#vX.Y.Z` | 需 profile `pnpm-workspace.yaml` 的 `allowBuilds` | `prepare` 自包含构建，缺依赖时回退 tarball |
 | 宿主验证基线 | 实机 Desktop runtime | `0.3.0-rc.5` | 每次升级宿主前重跑真机冒烟 |
 | 宿主文档快照 | `dsh-plugin-dev-kb` | 2026-12-25 @ `e018ed8`（含 `0.4.0-alpha.1` 指南） | 快照领先宿主时以宿主实装包为准 |
 | 宿主上界 | — | **无** | 只设下界 + 预发布元组分支 + 运行期能力探测 |

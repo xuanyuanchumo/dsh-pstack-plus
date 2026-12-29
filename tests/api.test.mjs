@@ -118,6 +118,10 @@ test('api GET endpoints: summary, roles, catalog, skills, doctor, metrics, workf
     assert.equal(d.plugin.repository.url, 'https://github.com/xuanyuanchumo/dsh-pstack-plus')
     assert.equal(d.plugin.repository.releasesUrl, 'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases')
     assert.equal(d.plugin.repository.issuesUrl, 'https://github.com/xuanyuanchumo/dsh-pstack-plus/issues')
+    assert.equal(
+      d.plugin.repository.releaseTarballUrl,
+      'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz',
+    )
     assert.equal(d.roles.total, 9)
     assert.equal(d.catalog.ok, true)
     assert.equal(d.skills.total, 1)

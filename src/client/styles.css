@@ -998,6 +998,29 @@
     width: 100%;
   }
 }
+.psp-install-step {
+  margin-top: 10px;
+}
+.psp-install-step__label {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.psp-install-cmd {
+  display: block;
+  padding: 7px 9px;
+  border: 1px solid var(--psp-border);
+  border-radius: var(--psp-radius-sm);
+  background: var(--psp-bg-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  user-select: all;
+}
+.psp-install-step .psp-muted {
+  margin: 4px 0 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .psp-mode-chip--busy .psp-mode-chip__dot {
     animation: none;

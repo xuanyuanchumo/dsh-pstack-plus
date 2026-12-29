@@ -5,6 +5,7 @@ import {
   PLUGIN_VERSION,
   PROJECT_GITHUB_URL,
   PROJECT_ISSUES_URL,
+  PROJECT_LATEST_TARBALL_URL,
   PROJECT_LICENSE,
   PROJECT_OWNER,
   PROJECT_OWNER_URL,
@@ -33,6 +34,19 @@ export function RepoTab(props: { locale: Locale; ui: ReturnType<typeof createUiK
     { label: t('repoLinkReadme'), href: readmeUrl, hint: 'README.md' },
     { label: t('repoLinkChangelog'), href: changelogUrl, hint: 'CHANGELOG.md' },
     { label: t('repoLinkRoadmap'), href: docsUrl, hint: 'docs/' },
+  ]
+
+  const installOptions: Array<{ label: string; command: string; hint: string }> = [
+    {
+      label: t('repoInstallCliLabel'),
+      command: `dsh plugin --profile desktop add ${PROJECT_LATEST_TARBALL_URL}`,
+      hint: t('repoInstallTarballHint'),
+    },
+    {
+      label: t('repoInstallSourceLabel'),
+      command: `dsh plugin --profile desktop add github:${repoSlug}#v${PLUGIN_VERSION}`,
+      hint: t('repoInstallSourceHint'),
+    },
   ]
 
   return (
@@ -75,6 +89,18 @@ export function RepoTab(props: { locale: Locale; ui: ReturnType<typeof createUiK
             </ExternalLink>
           </dd>
         </dl>
+      </Card>
+
+      <Card title={t('repoInstallTitle')}>
+        <p className="psp-muted">{t('repoInstallIntro')}</p>
+        {installOptions.map((opt) => (
+          <div className="psp-install-step" key={opt.label}>
+            <div className="psp-install-step__label">{opt.label}</div>
+            <code className="psp-install-cmd">{opt.command}</code>
+            <p className="psp-muted">{opt.hint}</p>
+          </div>
+        ))}
+        <p className="psp-muted">{t('repoInstallDesktopHint')}</p>
       </Card>
 
       <div className="psp-grid psp-grid--2">

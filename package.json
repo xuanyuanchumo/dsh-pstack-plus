@@ -1,6 +1,6 @@
 {
   "name": "dsh-pstack-plus",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "pstack for DeepSeek Harness — native skill library, role-based subagent routing, workflow mode, whitelisted scripts and a modern settings panel.",
   "keywords": [
     "deepseek-harness",
@@ -42,6 +42,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
+    "prepare": "node scripts/prepare-git-install.mjs",
     "build": "npm run build:skills && npm run build:host && npm run build:client",
     "build:skills": "node scripts/build-skills.mjs",
     "build:host": "tsc -p tsconfig.json",
@@ -49,6 +50,7 @@
     "verify:client": "node scripts/build-client.mjs --check && tsc -p tsconfig.client.json",
     "verify:static": "node scripts/check-boundaries.mjs && node scripts/check-install.mjs && node scripts/drift-check.mjs && node docs/check-docs.mjs",
     "verify:i18n": "node scripts/check-i18n.mjs",
+    "verify:pack": "node scripts/pack-release.mjs --out tests/artifacts/verify-pack",
     "verify:lint": "vp check --deny-warnings",
     "test": "vp test run",
     "test:watch": "vp test watch",
@@ -59,8 +61,10 @@
     "verify:perf": "node scripts/perf-baseline.mjs && node --expose-gc scripts/perf-metrics.mjs && node scripts/ui-perf.mjs",
     "host:probe": "node scripts/host-probe.mjs",
     "host:smoke": "node scripts/host-smoke.mjs",
+    "host:github": "node scripts/host-github-smoke.mjs",
     "host:e2e": "node scripts/e2e-live.mjs",
-    "verify": "npm run build && npm run verify:static && npm run verify:client && npm run verify:perf && npm run verify:i18n && npm run verify:lint && npm test"
+    "pack:release": "node scripts/pack-release.mjs",
+    "verify": "npm run build && npm run verify:static && npm run verify:client && npm run verify:pack && npm run verify:perf && npm run verify:i18n && npm run verify:lint && npm test"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

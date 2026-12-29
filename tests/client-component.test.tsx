@@ -159,6 +159,8 @@ describe('SettingsSection / PanelApp (settings.section)', () => {
     expect(links.some((a) => a.href === 'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases')).toBe(true)
     expect(links.some((a) => a.href === 'https://github.com/xuanyuanchumo/dsh-pstack-plus/issues')).toBe(true)
     expect(links.some((a) => a.href === 'https://github.com/backnotprop/pstack')).toBe(true)
+    expect(screen.getByText(/releases\/latest\/download\/dsh-pstack-plus\.tgz/)).toBeTruthy()
+    expect(screen.getByText(/dsh plugin --profile desktop add github:xuanyuanchumo\/dsh-pstack-plus#v/)).toBeTruthy()
     for (const a of links) {
       expect(a.target).toBe('_blank')
       expect(a.rel).toBe('noopener noreferrer')

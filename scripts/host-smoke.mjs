@@ -6,7 +6,7 @@
  * 用法：node scripts/host-smoke.mjs [--keep] [--json] [--bin <dsh-cli>] [--timeout-ms 60000]
  * 退出码：0 全部断言通过；1 冒烟失败（保留临时目录便于诊断，输出已脱敏）。
  */
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -17,16 +17,18 @@ import { WEB_RE, assertHostIntegrity, check, getJson, killTree, redact, runCli, 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 function parseArgs(argv) {
-  const out = { keep: false, json: false, bin: undefined, timeoutMs: 60000 }
+  const out = { keep: false, json: false, bin: undefined, timeoutMs: 60000, install: undefined, allowBuild: undefined }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--keep') out.keep = true
     else if (a === '--json') out.json = true
     else if (a === '--help' || a === '-h') out.help = true
-    else if (a === '--bin' || a === '--timeout-ms') {
+    else if (a === '--bin' || a === '--timeout-ms' || a === '--install' || a === '--allow-build') {
       const v = argv[++i]
       if (!v) throw new Error(`${a} 需要参数`)
       if (a === '--bin') out.bin = v
+      else if (a === '--install') out.install = v
+      else if (a === '--allow-build') out.allowBuild = v
       else out.timeoutMs = Math.max(5000, Number(v) || 60000)
     } else throw new Error(`未知参数：${a}`)
   }
@@ -43,7 +45,10 @@ async function main() {
     return
   }
   if (args.help) {
-    console.log('用法: node scripts/host-smoke.mjs [--keep] [--json] [--bin <dsh-cli>] [--timeout-ms 60000]')
+    console.log(
+      '用法: node scripts/host-smoke.mjs [--keep] [--json] [--bin <dsh-cli>] [--timeout-ms 60000]\n' +
+        '                               [--install <file:path|github:owner/repo#ref|git+file:///...#sha|https://...tgz>] [--allow-build <pnpm-key>]',
+    )
     return
   }
   const started = Date.now()
@@ -54,8 +59,11 @@ async function main() {
   const report = { ok: false, host: {}, checks, elapsedMs: 0 }
 
   try {
-    for (const f of ['dist/host/index.js', 'dist/client.js', 'skills/dist/manifest.json']) {
-      if (!existsSync(join(ROOT, f))) throw new Error(`缺少构建产物 ${f}（先运行 npm run build）`)
+    const isLocalSpec = !args.install || args.install.startsWith('file:')
+    if (isLocalSpec) {
+      for (const f of ['dist/host/index.js', 'dist/client.js', 'skills/dist/manifest.json']) {
+        if (!existsSync(join(ROOT, f))) throw new Error(`缺少构建产物 ${f}（先运行 npm run build）`)
+      }
     }
     const floor = readPluginFloor(join(ROOT, 'package.json'))
     const pluginVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
@@ -75,9 +83,28 @@ async function main() {
     let init = await runCli(located.cli, ['--profile', 'smoke', '--from-default-profile', 'web', '--dump-config'], env)
     if (init.code !== 0) init = await runCli(located.cli, ['--profile', 'smoke', 'web', '--dump-config'], env)
     if (init.code !== 0) throw new Error(`创建隔离 profile 失败: ${redact(init.stderr || init.stdout).slice(-500)}`)
-    const pluginRef = `file:${ROOT.replace(/\\/g, '/')}`
-    const added = await runCli(located.cli, ['plugin', '--profile', 'smoke', 'add', pluginRef], env, 90000)
-    if (added.code !== 0) throw new Error(`安装插件失败: ${redact(added.stderr || added.stdout).slice(-500)}`)
+    let installSpec = `file:${ROOT.replace(/\\/g, '/')}`
+    if (args.install) {
+      const localTgz = resolve(args.install)
+      installSpec = args.install.endsWith('.tgz') && existsSync(localTgz) ? localTgz : args.install
+    }
+    if (args.allowBuild) {
+      const wsPath = join(tmp, 'profiles', 'smoke', 'pnpm-workspace.yaml')
+      let ws = existsSync(wsPath) ? readFileSync(wsPath, 'utf8') : 'packages:\n  - .\n'
+      if (!/^allowBuilds:/m.test(ws)) ws = `${ws.trimEnd()}\n\nallowBuilds:\n`
+      ws = `${ws.trimEnd()}\n  ${JSON.stringify(args.allowBuild)}: true\n`
+      writeFileSync(wsPath, ws, 'utf8')
+    }
+    const added = await runCli(located.cli, ['plugin', '--profile', 'smoke', 'add', installSpec], env, args.install ? 240000 : 90000)
+    if (added.code !== 0) {
+      const text = redact(`${added.stderr || ''}\n${added.stdout || ''}`).trim()
+      const allowKey = /allowBuilds:\s*\r?\n\s*(.+?):\s*true(?:\r?\n|$)/
+        .exec(text)?.[1]
+        ?.trim()
+        .replace(/^["']|["']$/g, '')
+      const hint = allowKey ? `\n检测到 pnpm allowBuilds 键：${allowKey}\n可用 --allow-build "${allowKey}" 写入隔离 profile 后重试` : ''
+      throw new Error(`安装插件失败: ${text.slice(-700)}${hint}`)
+    }
 
     child = spawnCli(located.cli, ['--profile', 'smoke', '--no-open', '--port', '0', '--host', '127.0.0.1'], { env })
     let out = ''
@@ -121,6 +148,8 @@ async function main() {
       'summary.repo_info',
       summary.plugin?.repository?.url === 'https://github.com/xuanyuanchumo/dsh-pstack-plus' &&
         summary.plugin?.repository?.releasesUrl === 'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases' &&
+        summary.plugin?.repository?.releaseTarballUrl ===
+          'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz' &&
         summary.plugin?.license === 'MIT',
       `repo=${summary.plugin?.repository?.url ?? 'missing'} license=${summary.plugin?.license ?? 'missing'}`,
       checks,

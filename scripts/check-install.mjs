@@ -57,6 +57,17 @@ if (pkg && manifest) {
   for (const req of ['cordis.patch.yml', 'README.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE', 'dsh-plugin.json']) {
     ok((pkg.files ?? []).includes(req), `package.files 缺少 ${req}`)
   }
+  // GitHub / git 源码安装与预构建 Release tarball 契约
+  ok((pkg.files ?? []).includes('dist') && (pkg.files ?? []).includes('skills/dist'), 'package.files 缺少 dist 或 skills/dist')
+  ok(typeof pkg.scripts?.prepare === 'string' && pkg.scripts.prepare.includes('prepare-git-install.mjs'), '缺少 GitHub 安装 prepare 脚本')
+  for (const [label, rel] of [
+    ['prepare', 'scripts/prepare-git-install.mjs'],
+    ['pack:release', 'scripts/pack-release.mjs'],
+    ['host:github', 'scripts/host-github-smoke.mjs'],
+  ]) {
+    ok(existsSync(join(ROOT, rel)), `缺少 ${label} 脚本: ${rel}`)
+  }
+  ok(typeof pkg.repository?.url === 'string' && pkg.repository.url.includes('github.com/'), 'package.repository 缺失或非 GitHub')
   ok(Array.isArray(manifest.permissions) && manifest.permissions.length >= 3, 'manifest.permissions 缺失')
   for (const p of manifest.permissions ?? []) {
     ok(

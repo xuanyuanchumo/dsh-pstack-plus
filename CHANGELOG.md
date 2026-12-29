@@ -2,6 +2,35 @@
 
 All notable changes to `dsh-pstack-plus` are documented here. Format follows Keep a Changelog; versioning follows SemVer.
 
+## [0.7.0] — 2026-12-29
+
+### Added
+- **DSH GitHub 安装双路径（ADR-013）**：
+  - **推荐：预构建 Release tarball**：`dsh plugin --profile desktop add https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz`（免构建授权、免 npm 账号；版本化资产 `dsh-pstack-plus-0.7.0.tgz`、稳定别名 `dsh-pstack-plus.tgz`、`SHA256SUMS`）。
+  - **可选：固定版本源码**：`dsh plugin --profile desktop add github:xuanyuanchumo/dsh-pstack-plus#v0.7.0`，需在 profile 的 `pnpm-workspace.yaml` 的 `allowBuilds` 写入 pnpm 提示的精确键（如 `dsh-pstack-plus@git+<url>#<sha>` 或 `dsh-pstack-plus`）。
+- **`prepare` 自包含构建脚本**：`scripts/prepare-git-install.mjs`（`package.json` 新增 `"prepare"`），顺序执行 `build-skills.mjs` → `typescript/bin/tsc -p tsconfig.json` → `vite-plus/bin/vp build`，支持 `--plan` 只读输出 `{root,steps,outputs}`，构建后校验 `dist/host/index.js`、`dist/client.js`、`skills/dist/manifest.json`，缺 devDependencies 时给出改用 tarball 的明确提示。
+- **预构建打包与校验**：`scripts/pack-release.mjs`（`npm run pack:release`），经 Node 直接调用 `npm-cli.js` 执行 `npm pack`（规避 Windows `npm.cmd` `EINVAL`），校验 tar 必备条目并生成版本化 tgz、稳定别名与 `SHA256SUMS`；`verify:pack` 纳入 `npm run verify`。
+- **真机 GitHub 安装冒烟**：`scripts/host-github-smoke.mjs`（`npm run host:github`，按 `package.json` 版本与 `repository.url` 推导 Release tarball URL，可用 `PSTACK_GITHUB_SPEC` 覆盖）；`scripts/host-smoke.mjs` 新增 `--install <spec>`（本地 tgz/目录、远程 URL、`github:`、`git+...`）与 `--allow-build <pnpm-key>`（仅写隔离 profile 的 `pnpm-workspace.yaml`）；未授权失败提示会保留并提取 pnpm 给出的精确 `allowBuilds` 键。
+- **仓库页安装指引与元数据**：`RepoTab` 新增「从 GitHub 安装」卡片（稳定别名 tarball 命令、固定版本源码命令、`allowBuilds` 提示，静态文本零网络请求）；`src/shared/constants.ts` 新增 `PROJECT_LATEST_TARBALL_URL`，`summary.plugin.repository` 新增可选 `releaseTarballUrl`；i18n 扩至 zh/en 各 158 键（used=117）。
+- **门禁与测试**：`tests/git-install.test.mjs`（2 项：prepare `--plan` 与发布文件/脚本契约、README/host-smoke 参数可发现性）；`check-install.mjs` 增补 `files` 含 `dist`/`skills/dist`、`prepare` 脚本、发布脚本文件存在、GitHub `repository.url`；`client-component` 与 `api` 测试断言安装命令与 `releaseTarballUrl`。
+- **文档**：新增 `docs/06-决策/ADR-013-GitHub源码安装与预构建Release资产策略.md`；文档集 36 篇统一 0.7.0，更新 `docs/README.md`、README、11/16/17/19/20/21/22 号文档与 manifest。
+
+### Changed
+- 版本同步 `0.7.0`：`package.json`、`package-lock.json`、`dsh-plugin.json`、`src/shared/constants.ts`、`docs/doc-manifest.json` 与全部文档 frontmatter；`tests/host-adapters.test.mjs`、`tests/ui-perf.test.tsx` fixture 同步。
+- 性能基线刷新（0.7.0）：bundle `78,082` bytes（code `55,041` + CSS `20,888`，gzip `22,156`）；runtime `applyP95Ms=3.948`、`disposeP95Ms=4.958`、`capabilityProbeP95Ms=0.007`、`rolesP95Ms=0.263`、`statusP95Ms=0.571`、`modelsP95Ms=0.785`、`skillCatalogViewMs=0.059`、`skillSearchMsPer60=0.0386`、`memoryDeltaMbAfter50Loops=0.057`、`subagentPrecheckP95Ms=0.059`、`mountUnmountLeakCount=0`、`idleCpuPercent=0`；UI `overviewFirstRenderP95Ms=6.43`（预算 120ms）。
+- 边界门禁：`check-boundaries` 141 文件 0 error / 17 条 >300 行预警（400 硬上限全过）；文档 36 篇 0 error/0 warning；i18n zh=158/en=158（used=117）；Vitest 26 文件 / 102 项。
+
+### Fixed
+- `pack-release.mjs` 在 Windows 下直接 `spawnSync('npm.cmd')` 报 `EINVAL`：改为优先用 `process.execPath` + 解析到的 `npm-cli.js`，仅兜底 `cmd.exe /d /s /c npm.cmd`。
+- `host-smoke` 远程/源码安装失败时错误尾部截断会丢失 pnpm 键：失败消息保留尾部 700 字符并正则提取 `allowBuilds` 键及 `--allow-build` 复现提示。
+- 本地 git 安装预检 bug 修复前置验证：源码 spec 不再要求本地 `dist` 产物（仅本地 `file:` spec 预检查），tarball 安装支持本地路径自动转绝对路径。
+
+### Verification
+- `npm run verify` 全绿：build、静态门禁（边界 141 文件 0 error/17 warnings、安装 manifest 0.7.0、漂移、docs 36 篇 0/0）、客户端确定性校验、`verify:pack`（306 条目 tarball 必备文件齐全）、三项性能门禁（0.7.0 基线）、i18n、`vp check --deny-warnings` 0 warning/0 error、Vitest **26 文件 / 102 项**。
+- 沙箱/真机：`node scripts/host-probe.mjs --strict` 识别 DSH `0.3.0-rc.5`；`host:smoke`（本地 `file:`）PASS；`host:smoke --install tests/artifacts/release/dsh-pstack-plus-0.7.0.tgz` 预构建 tarball 隔离真机 PASS（9.2s）；`host:smoke --install "git+file:///.../psp-local-git.git#<sha>" --allow-build "<pnpm 精确键>"` 本地 git 源码 `prepare` + `allowBuilds` 隔离真机 PASS（38.0s），未带授权时按预期被 pnpm 拒绝并输出精确键。
+- **GitHub 发布**：`main` 已推送 `origin`，annotated tag `v0.7.0` 与 GitHub Release 已创建并上传 `dsh-pstack-plus-0.7.0.tgz`、`dsh-pstack-plus.tgz`、`SHA256SUMS`；`npm run host:github` 从真实 GitHub Release URL 在隔离宿主安装验证见下方补充。
+- **L6 / npm 状态**：L6 真实模型 e2e 仍因无模型凭据安全 SKIP；本机 `npm whoami` 未登录，npm registry 发布未执行，不宣称已上架 npm。
+
 ## [0.6.0] — 2026-12-29
 
 ### Added

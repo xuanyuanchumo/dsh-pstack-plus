@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.6.0",
-  "docVersion": "0.6.0",
+  "pluginVersion": "0.7.0",
+  "docVersion": "0.7.0",
   "updated": "2026-12-29",
   "upstream": {
     "repo": "https://github.com/backnotprop/pstack",
@@ -19,7 +19,7 @@
       "path": "README.md",
       "title": "文档中心",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": []
     },
     {
@@ -27,7 +27,7 @@
       "path": "01-研究/01-上游pstack资产与机制研究.md",
       "title": "上游 pstack 资产与机制研究",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": []
     },
     {
@@ -35,7 +35,7 @@
       "path": "01-研究/02-DSH宿主能力与兼容性研究.md",
       "title": "DSH 宿主能力与兼容性研究",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": []
     },
     {
@@ -43,7 +43,7 @@
       "path": "01-研究/03-社区移植对标与差距分析.md",
       "title": "社区移植对标与差距分析",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": []
     },
     {
@@ -51,7 +51,7 @@
       "path": "02-需求/04-用户场景与业务需求.md",
       "title": "用户场景与业务需求",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "research-upstream",
         "research-host",
@@ -63,7 +63,7 @@
       "path": "02-需求/05-功能与非功能需求规格.md",
       "title": "功能与非功能需求规格",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "req-usecases"
       ]
@@ -73,7 +73,7 @@
       "path": "02-需求/06-边界约束与非目标.md",
       "title": "边界、约束与非目标",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "research-upstream",
         "req-usecases"
@@ -84,7 +84,7 @@
       "path": "02-需求/07-需求追溯矩阵.md",
       "title": "需求追溯矩阵",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "req-usecases",
         "req-spec",
@@ -96,7 +96,7 @@
       "path": "03-模型与算法/08-领域模型与业务闭环.md",
       "title": "领域模型与业务闭环",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "req-spec"
       ]
@@ -106,7 +106,7 @@
       "path": "03-模型与算法/09-数学模型与算法设计.md",
       "title": "数学模型与算法设计",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "model-domain",
         "req-spec"
@@ -117,7 +117,7 @@
       "path": "03-模型与算法/10-数据结构与存储模型.md",
       "title": "数据结构与存储模型",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "model-domain",
         "model-algo"
@@ -128,7 +128,7 @@
       "path": "04-架构与设计/11-总体架构与模块边界.md",
       "title": "总体架构与模块边界",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "req-spec",
         "req-scope",
@@ -140,7 +140,7 @@
       "path": "04-架构与设计/12-详细设计-DSH适配与兼容性层.md",
       "title": "详细设计：DSH 适配与兼容性层",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "research-host"
@@ -151,7 +151,7 @@
       "path": "04-架构与设计/13-详细设计-技能库与适配编译管线.md",
       "title": "详细设计：技能库与适配编译管线",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "research-upstream",
@@ -163,7 +163,7 @@
       "path": "04-架构与设计/14-详细设计-角色路由与委派编排.md",
       "title": "详细设计：角色路由与委派编排",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "model-algo",
@@ -175,7 +175,7 @@
       "path": "04-架构与设计/15-详细设计-脚本运行器与Doctor.md",
       "title": "详细设计：脚本运行器与 Doctor",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "model-algo"
@@ -186,7 +186,7 @@
       "path": "04-架构与设计/16-详细设计-客户端UI与交互.md",
       "title": "详细设计：客户端 UI 与交互",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "req-spec",
@@ -198,7 +198,7 @@
       "path": "04-架构与设计/17-详细设计-安全威胁模型与隐私.md",
       "title": "详细设计：安全威胁模型与隐私",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "design-host-adapter",
@@ -211,7 +211,7 @@
       "path": "04-架构与设计/18-详细设计-性能预算与日志观测.md",
       "title": "详细设计：性能预算与日志观测",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "design-host-adapter",
@@ -223,7 +223,7 @@
       "path": "04-架构与设计/19-详细设计-生命周期热更新与错误恢复.md",
       "title": "详细设计：生命周期、热更新与错误恢复",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "design-host-adapter",
@@ -235,7 +235,7 @@
       "path": "05-验证与交付/20-测试策略与验收门禁.md",
       "title": "测试策略与验收门禁",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "req-spec",
         "req-trace",
@@ -248,7 +248,7 @@
       "path": "05-验证与交付/21-发布兼容与分支规范.md",
       "title": "发布兼容与分支规范",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "req-spec",
         "arch-overview",
@@ -260,7 +260,7 @@
       "path": "05-验证与交付/22-实施路线图与风险登记.md",
       "title": "实施路线图与风险登记",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "req-spec",
         "arch-overview",
@@ -273,7 +273,7 @@
       "path": "06-决策/ADR-001-包名工具名与共装策略.md",
       "title": "ADR-001 包名、工具名与共装策略",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "req-scope"
       ]
@@ -283,7 +283,7 @@
       "path": "06-决策/ADR-002-无宿主上界与能力探测策略.md",
       "title": "ADR-002 无宿主上界与能力探测策略",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "research-host",
         "req-scope"
@@ -294,7 +294,7 @@
       "path": "06-决策/ADR-003-技能构建期适配编译.md",
       "title": "ADR-003 技能构建期适配编译",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "research-upstream",
         "design-skills"
@@ -305,7 +305,7 @@
       "path": "06-决策/ADR-004-角色路由而非Cursor模型slug.md",
       "title": "ADR-004 角色路由而非 Cursor 模型 slug",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "research-upstream",
         "research-host",
@@ -317,7 +317,7 @@
       "path": "06-决策/ADR-005-JSON配置与可选侧车存储.md",
       "title": "ADR-005 JSON 配置与可选侧车存储",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "model-data",
         "design-lifecycle"
@@ -328,7 +328,7 @@
       "path": "06-决策/ADR-006-白名单脚本运行器与无PATH策略.md",
       "title": "ADR-006 白名单脚本运行器与无 PATH 策略",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "design-scripts",
         "design-security"
@@ -339,7 +339,7 @@
       "path": "06-决策/ADR-007-单文件行数边界与分层门禁.md",
       "title": "ADR-007 单文件行数边界与分层门禁",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview"
       ]
@@ -349,7 +349,7 @@
       "path": "06-决策/ADR-008-前端构建与测试工具链-Vite-Vitest-VitePlus.md",
       "title": "ADR-008 前端构建与测试工具链（Vite / Vitest / Vite+ / React）",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview"
       ]
@@ -359,7 +359,7 @@
       "path": "06-决策/ADR-009-Typert-Remote优先与HTTP降级.md",
       "title": "ADR-009 Typert Remote 数据通道优先与本地 HTTP 降级",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "design-host-adapter",
@@ -372,7 +372,7 @@
       "path": "06-决策/ADR-010-委派预设原生能力边界与降级收敛.md",
       "title": "ADR-010 委派预设的宿主原生能力边界与受控降级收敛",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "design-roles",
@@ -384,7 +384,7 @@
       "path": "06-决策/ADR-011-L7性能基线与L6真实模型E2E门禁.md",
       "title": "ADR-011 L7 性能基线与 L6 真实模型 E2E 门禁",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "design-perf-obs",
@@ -396,11 +396,23 @@
       "path": "06-决策/ADR-012-仓库链接入口与外部链接安全策略.md",
       "title": "ADR-012 仓库链接入口与外部链接安全策略",
       "status": "current",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "derivedFrom": [
         "arch-overview",
         "design-ui",
         "design-security"
+      ]
+    },
+    {
+      "id": "adr-013",
+      "path": "06-决策/ADR-013-GitHub源码安装与预构建Release资产策略.md",
+      "title": "ADR-013 GitHub 源码安装 prepare 契约与预构建 Release 资产策略",
+      "status": "current",
+      "version": "0.7.0",
+      "derivedFrom": [
+        "arch-overview",
+        "release-guide",
+        "test-plan"
       ]
     }
   ]

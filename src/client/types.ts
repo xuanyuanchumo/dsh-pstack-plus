@@ -27,7 +27,14 @@ export interface PstackSummary {
     version: string
     license?: string
     upstream?: unknown
-    repository?: { owner: string; url: string; ownerUrl: string; releasesUrl: string; issuesUrl: string }
+    repository?: {
+      owner: string
+      url: string
+      ownerUrl: string
+      releasesUrl: string
+      issuesUrl: string
+      releaseTarballUrl?: string
+    }
   }
   host: HostSummary
   mode: { overall: 'ok' | 'readonly'; reason?: string }

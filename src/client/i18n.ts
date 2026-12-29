@@ -95,6 +95,13 @@ const zh = {
   repoAboutSecurity: '所有外部链接均在新标签页打开并携带 noopener noreferrer，避免反向控制宿主页面。',
   repoAboutStatic: '仓库与上游版本随插件版本同步更新；完整文档位于仓库 docs/ 目录。',
   repoExternalHint: '在新标签页打开外部链接',
+  repoInstallTitle: '从 GitHub 安装（DSH Desktop / CLI）',
+  repoInstallIntro: '以下命令安装到 DSH Desktop 使用的 profile；也可在桌面端插件页选择对应的 GitHub 来源安装。',
+  repoInstallCliLabel: '方式一：预构建 Release 包（推荐，无需构建授权）',
+  repoInstallTarballHint: '从 GitHub Release 下载预构建 tarball（latest 始终指向最新正式版），无需 npm 账号或本地构建。',
+  repoInstallSourceLabel: '方式二：固定版本源码（需 pnpm 构建授权）',
+  repoInstallSourceHint: '源码安装会运行 prepare 构建；请在 profile 的 pnpm-workspace.yaml 的 allowBuilds 中允许 dsh-pstack-plus 后重试。',
+  repoInstallDesktopHint: '安装后重启/重新加载 DSH Desktop 即可在设置分区或侧边栏看到 pstack-plus；完整步骤见 README。',
   sessionRequired: '请填写会话 ID',
   wfToastCompact: '已重置压缩后工作流状态',
   wfModeToast: '工作流模式：{mode}',
@@ -254,6 +261,17 @@ const en: Record<Key, string> = {
   repoAboutStatic:
     'Repository and upstream versions stay in sync with the plugin release; full documentation lives under docs/ in the repository.',
   repoExternalHint: 'opens an external link in a new tab',
+  repoInstallTitle: 'Install from GitHub (DSH Desktop / CLI)',
+  repoInstallIntro:
+    'These commands install into the profile used by DSH Desktop; you can also pick the matching GitHub source in the Desktop plugins page.',
+  repoInstallCliLabel: 'Option 1: prebuilt Release tarball (recommended, no build permission)',
+  repoInstallTarballHint:
+    'Downloads a prebuilt tarball from GitHub Releases (latest always points to the newest stable release); no npm account or local build required.',
+  repoInstallSourceLabel: 'Option 2: pinned source (requires pnpm build permission)',
+  repoInstallSourceHint:
+    'Source installs run the prepare build; allow dsh-pstack-plus under allowBuilds in the profile pnpm-workspace.yaml, then retry.',
+  repoInstallDesktopHint:
+    'Restart or reload DSH Desktop after installation to see pstack-plus in settings or the sidebar; full steps are in the README.',
   sessionRequired: 'Enter a session ID',
   wfToastCompact: 'Workflow state reset after compaction',
   wfModeToast: 'Workflow mode: {mode}',

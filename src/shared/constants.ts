@@ -2,13 +2,14 @@
 
 export const PLUGIN_ID = 'dsh-pstack-plus'
 export const PLUGIN_NAME = 'pstack-plus'
-export const PLUGIN_VERSION = '0.6.0'
+export const PLUGIN_VERSION = '0.7.0'
 /** 项目仓库与作者入口（静态公开元数据，客户端只读展示/外链跳转，不做网络拉取）。 */
 export const PROJECT_OWNER = 'xuanyuanchumo'
 export const PROJECT_OWNER_URL = 'https://github.com/xuanyuanchumo'
 export const PROJECT_GITHUB_URL = 'https://github.com/xuanyuanchumo/dsh-pstack-plus'
 export const PROJECT_RELEASES_URL = 'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases'
 export const PROJECT_ISSUES_URL = 'https://github.com/xuanyuanchumo/dsh-pstack-plus/issues'
+export const PROJECT_LATEST_TARBALL_URL = 'https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz'
 export const PROJECT_LICENSE = 'MIT'
 export const CONFIG_SCHEMA_VERSION = 2
 export const SESSION_SCHEMA_VERSION = 1

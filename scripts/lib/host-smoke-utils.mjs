@@ -185,6 +185,7 @@ export async function assertHostIntegrity(originUrl, base, dshHome, expectedHost
     'client.repo_entry',
     js.includes('https://github.com/xuanyuanchumo/dsh-pstack-plus') &&
       js.includes(`https://github.com/xuanyuanchumo/dsh-pstack-plus/releases`) &&
+      js.includes('https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz') &&
       js.includes('noopener noreferrer'),
     'bundle contains GitHub link entry and repository metadata',
     checks,
