@@ -2,8 +2,8 @@
 title: 详细设计：DSH 适配与兼容性层
 doc_id: design-host-adapter
 status: current
-version: 0.2.0
-updated: 2026-12-28
+version: 0.3.0
+updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
   - docs/01-研究/02-DSH宿主能力与兼容性研究.md
@@ -17,13 +17,13 @@ derived_from:
 
 > 责任：把“宿主可能的差异”全部关进 `src/host/**` 适配模块。业务层（`app`/`domain`）只看到端口接口与稳定结果；宿主 0.3.0-rc.5 实机可用，0.4.0-alpha.1 及以后通过能力探测与对象形式事件兼容，**不设上界**（ADR-002）。
 >
-> **0.2.0 实现状态（与原始基线的主要偏差）**：① 仅保留 `src/host/compat/probe.ts` 这一 compat 文件，宿主调用按服务拆分到 `src/host/adapters/*`、`tools/*`、`commands/*`、`skills/provider.ts`、`workflow/reminder-hook.ts`、`api/{guard,mount}.ts`；② 客户端数据通道实际使用宿主 `webServer.register({kind:'prefix', path:'/api/pstack-plus', auth:'anonymous', handler})` 挂载的本地回环 HTTP API，不使用 Typert Remote（安全守卫见 §6 与 17 文档 T-14）；③ 工作流侧车使用文件存储，未接 `storageDomain`；④ 能力探测实际为 12 项服务布尔 + 宿主版本 + 外部工具，C-02（restrict）/C-09/C-14/C-17/C-18 尚未启用；⑤ `apply` 同步阶段做版本/配置探测与装配（含读取 `app.asar` 探测版本），异步初始化在 `ready` Promise 中。
+> **0.3.0 实现状态（与原始基线的主要偏差）**：① `src/host/compat/probe.ts` 负责版本/能力/外部工具探测，宿主调用按服务拆分到 `src/host/adapters/*`、`tools/*`、`commands/*`、`skills/provider.ts`、`workflow/{reminder-hook,tool-restriction}.ts`、`api/{guard,mount}.ts`；② 客户端数据通道使用宿主 `webServer.register({kind:'prefix', path:'/api/pstack-plus', auth:'anonymous', handler})` 挂载的本地回环 HTTP API，不使用 Typert Remote；③ 工作流侧车使用文件存储（`app/workflow-store.ts`），未接 `storageDomain`；④ 探测输出 13 项服务布尔（新增 `toolsRestrict`）+ 宿主版本 + 外部工具；C-02 已启用，C-09/C-14/C-17/C-18 仍未启用；⑤ `agent/created` 预加载工作流状态并应用 `tools.restrict`，`systemPrompt.context` 同步推进当前步骤检查点；⑥ `apply` 同步阶段做版本/配置探测与装配（含读取 `app.asar` 探测版本），异步初始化在 `ready` Promise 中。
 
 ## 1. 适配层结构
 
 ```
 src/host/compat/
-├── probe.ts                 # 宿主版本（含 Electron asar 回退）、12 项服务能力与外部工具探测；失败安全
+├── probe.ts                 # 宿主版本（含 Electron asar 回退）、13 项服务能力（含 toolsRestrict）与外部工具探测；失败安全
 ├── adapters/types.ts        # 宿主服务宽松结构类型（HostToolService/WebServer/Skills/Subagent/SystemPrompt/Llm 等）
 ├── adapters/{clock,node-files,process,prompt,llm,subagent}.ts  # 端口实现
 ├── index.ts                 # Cordis apply：装配服务、事件/提示/工具/命令/技能/Web API 挂载与 disposer
@@ -48,7 +48,7 @@ src/host/compat/
 | ID | 能力 | 宿主面（探测表达式示意） | 缺失/降级行为 | 关联需求 |
 | --- | --- | --- | --- | --- |
 | **C-01** | 工具注册 | `typeof ctx.tools?.register === 'function'` | **必需**；缺失则根插件 fail-fast（`PSTACK_HOST_UNSUPPORTED`，不下发半残功能） | FR-HOST-01 |
-| **C-02** | 工具收拢 | `typeof ctx.tools?.restrict === 'function'` | 模式开启时不收拢原生 subagent，仅诊断标注 `unrestricted` | FR-MODE-04 |
+| **C-02** | 工具收拢 | 根 `typeof ctx.tools?.restrict === 'function'` → `toolsRestrict`；真正作用域能力需 `agent.ctx.tools.restrict` | 模式开启时对已跟踪 agent 调用 `restrict({deny:['subagent','subagent_fork']})`；作用域缺失记 `unsupported`、调用抛错记 `failed`，均 fail-soft 并在 doctor/summary 如实报告 | FR-MODE-04 |
 | **C-03** | 技能注册面 | `typeof ctx.skills?.registerProvider === 'function'` 或 `register` | 无 provider 时用 register 逐个注册（60 次）；两者皆无 → 技能不可用，rest 功能仍工作 | FR-SKILL-01/02 |
 | **C-04** | 子代理启动 | `typeof ctx.subagents?.startActivation === 'function'` | 无 → `pstack_subagent`/`pstack_interrupt` 返回 `PSTACK_HOST_CAPABILITY_MISSING`，其余功能正常 | FR-DELEGATE-01/02 |
 | **C-05** | 子代理询问/控制 | `capacityOf` / `namesOf` / `resolveName` / `interrupt` 各自探测 | `capacityOf` 缺失 → 不做容量预检（依赖宿主 start 拒绝）；`interrupt` 缺失 → 仅超时无法中断（报可读错误） | FR-DELEGATE-04/05 |
@@ -59,7 +59,7 @@ src/host/compat/
 | **C-10** | 用户命令 | `typeof ctx.commands?.register === 'function'` | 缺失 → `/pstack-*` 不可用；UI 与工具仍可用 | FR-MODE-05、FR-SCRIPT-05 |
 | **C-11** | 模型目录 | `ctx.llm` 列 provider/model 的方法存在（M0 定名），或 `ctx.modelController?.catalog` | 全缺 → 目录不可用：显式路由报 `PSTACK_CATALOG_UNAVAILABLE`；未配置角色仍走继承 | FR-MODEL-01 |
 | **C-12** | Remote 服务 | 宿主 typert 注册基类 + `@Remote` 可用 | 缺失 → 设置页不可用，保留命令/工具/手动编辑 JSON 路径；诊断标注 | FR-UI-01/02 |
-| **C-13** | 客户端插槽 | 客户端能力：`ctx.slots`（`plugins.detail.actions`、`conversation.input.left`） | 逐插槽探测：缺详情动作 → 仅输入区/命令；缺输入区 → 仅详情页；全缺 → 仅 host 面 | FR-UI-01/02/03 |
+| **C-13** | 客户端插槽 | 客户端能力：`ctx.slots`（真实 `settings.section`、`conversation.input.left`、`sidebar.panellist`、`main`） | 逐插槽 `slots.inject` 注册；缺 `settings.section` → 仅侧边栏主面板；缺输入区 → 仅面板/命令；全缺 → 仅 host 面 | FR-UI-01/02/03 |
 | **C-14** | 后台任务 | `ctx.jobs` 具备创建/查询/取消 | 缺失 → 内部 job 表（内存 + 有界日志），长任务仍可后台但不跨宿主重启 | FR-SCRIPT-04 |
 | **C-15** | 会话事件 | `ctx.on('agent/pre-step')` 可用；另探测压缩/会话恢复事件（M0 定名） | 缺压缩事件 → 周期只在会话恢复时重置并告警；缺 pre-step → 检查点只在显式 `pstack_status` 时推进（降级） | FR-MODE-03 |
 | **C-16** | 快捷键与本地化 | 客户端 `ctx.shortcuts`、`ctx.locale` | 缺快捷键 → 仅按钮；缺 locale → 用宿主语言默认文案（内置 zh/en 兜底） | FR-UI-04 |
@@ -68,7 +68,7 @@ src/host/compat/
 
 **必需 vs 可选**：仅 C-01 为硬必需；其余全部有降级路径。任何探测异常都被 `try/catch` 吞掉并记 `{available:false, reason}`，绝不在 `apply` 抛错。
 
-**0.2.0 实测探测范围**：`src/host/compat/probe.ts` 实际输出 `tools / commands / skills / systemPrompt / llm / subagents / forkProvider / spawnProvider / subagentProvider / agentPresets / webServer`（ready 后再加 `personaPrompts`），共 12 项；版本探测支持 `ctx.hostVersion` / 环境变量 / Electron `app.asar`（raw 解析失败时回退虚拟路径 `readFileSync(asar/package.json)`）/ CLI `@deepseek-ai/dsh` 包版本。C-02（`tools.restrict`）、C-09（`storageDomain`）、C-14（`ctx.jobs`）、C-17（Config 表单）、C-18（`sandboxPolicy`）在 0.2.0 中未启用，对应功能按下文的实际降级方式运行。
+**0.3.0 实测探测范围**：`src/host/compat/probe.ts` 实际输出 `tools / toolsRestrict / commands / skills / systemPrompt / llm / subagents / forkProvider / spawnProvider / subagentProvider / agentPresets / webServer`（ready 后再加 `personaPrompts`），共 13 项；版本探测支持 `ctx.hostVersion` / 环境变量 / Electron `app.asar`（raw 解析失败时回退虚拟路径 `readFileSync(asar/package.json)`）/ CLI `@deepseek-ai/dsh` 包版本。C-02 已启用（`toolsRestrict` 根能力 + `ToolRestrictionController` 逐 agent 作用域状态）；C-09（`storageDomain`）、C-14（`ctx.jobs`）、C-17（Config 表单）、C-18（`sandboxPolicy`）仍未启用，对应功能按实际降级方式运行。
 
 **M0 探针输出**：`scripts/host-probe.mjs`（开发期）在真实宿主 profile 启动后调用 `pstack_status(verbose)` 或独立探针插件，导出：宿主版本、C-01..C-18 结果、`subagent.startActivation`/`agentOptions` 类型形状、事件名清单、`slots` 名称可用性、`remote` 注册签名。结论回写本节与 02 研究文档的“待 M0”清单。
 

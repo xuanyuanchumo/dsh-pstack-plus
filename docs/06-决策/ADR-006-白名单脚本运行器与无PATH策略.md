@@ -2,8 +2,8 @@
 title: ADR-006 白名单脚本运行器与无 PATH 策略
 doc_id: adr-006
 status: current
-version: 0.2.0
-updated: 2026-12-28
+version: 0.3.0
+updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
   - docs/04-架构与设计/15-详细设计-脚本运行器与Doctor.md

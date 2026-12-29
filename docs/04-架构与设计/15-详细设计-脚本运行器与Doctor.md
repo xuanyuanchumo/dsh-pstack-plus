@@ -2,8 +2,8 @@
 title: 详细设计：脚本运行器与 Doctor
 doc_id: design-scripts
 status: current
-version: 0.2.0
-updated: 2026-12-28
+version: 0.3.0
+updated: 2026-12-29
 owner: pstack-plus-architecture
 source_of_truth:
   - docs/01-研究/01-上游pstack资产与机制研究.md（脚本依赖实盘）
