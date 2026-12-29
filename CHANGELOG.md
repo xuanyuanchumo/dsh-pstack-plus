@@ -2,6 +2,29 @@
 
 All notable changes to `dsh-pstack-plus` are documented here. Format follows Keep a Changelog; versioning follows SemVer.
 
+## [0.9.0] — 2026-12-30
+
+### Added
+- **仓库页「更新与 GitHub 超时排障」卡片（ADR-015）**：`src/client/tabs/RepoTab.tsx` 新增静态排障卡（零网络请求）：预构建 Release tarball 更新命令、`plugin-manager.config.githubConnectionTimeoutMs: 20000` 配置片段、SSH 443 `url.insteadOf` 重写命令（同时覆盖带/不带 `.git`）、`node scripts/github-update-doctor.mjs --profile desktop` 诊断命令；zh/en 各新增 9 个 i18n 键（合计 167 键，used=126）。
+- **只读更新诊断脚本**：`scripts/github-update-doctor.mjs`（`npm run host:github-doctor -- --profile desktop`，支持 `--offline`/`--json`/`--timeout-ms`/`--spec`/`--dsh-home`）：解析 `cordis.patch.yml` / `cordis.yml` 的 `githubConnectionTimeoutMs` 与来源；读取 profile 依赖 spec、已安装版本及缺失状态；检测 `pnpm-workspace.yaml` `allowBuilds` 非布尔占位符（含行号/键/值）；识别 `url.*.insteadOf` 仓库重写；以宿主等价命令 `git -c credential.helper= ls-remote -- <repo> HEAD` 执行预检并在失败时探测 SSH 443 直连；不写任何文件，退出码 0/1/2 区分健康、待修复与参数错误。
+- **ADR-015**：`docs/06-决策/ADR-015-DSH-GitHub更新预检超时与连接韧性策略.md`（宿主预检实现、本机实测定位、tarball/超时/SSH 443 三层修复、失败恢复、安全边界）。
+- **测试**：`tests/github-update-doctor.test.mjs` 4 项（超时解析、`allowBuilds` 占位符检测、URL 重写识别、离线 CLI 干净/占位符/未安装 profile 报告与退出码）；`tests/client-component.test.tsx` 仓库页新增排障卡片断言；`scripts/lib/host-smoke-utils.mjs` 的 `client.repo_entry` 断言安装 bundle 含 `githubConnectionTimeoutMs`、`ssh.github.com:443`、`github-update-doctor.mjs`。
+
+### Changed
+- **版本同步 0.9.0**：`package.json`、`package-lock.json`、`dsh-plugin.json`（同步插槽/呈现描述含 `conversation.session.header.actions` 与仓库五标签）、`src/shared/constants.ts`、`docs/doc-manifest.json` 与全部 38 篇文档 frontmatter；`tests/host-adapters.test.mjs`、`tests/ui-perf.test.tsx` fixture 同步。
+- **性能基线刷新（0.9.0）**：bundle `83,248` bytes（code `59,504` + CSS `21,562`，gzip `23,713`；较 0.8.0 gzip +5.95%、CSS +0.51%，均远低于 15% 容差与预算）；runtime `applyP95Ms=4.127`、`disposeP95Ms=5.044`、`capabilityProbeP95Ms=0.006`、`rolesP95Ms=0.299`、`statusP95Ms=0.507`、`modelsP95Ms=0.688`、`skillCatalogViewMs=0.050`、`skillSearchMsPer60=0.0242`、`memoryDeltaMbAfter50Loops=0.057`、`subagentPrecheckP95Ms=0.075`、`mountUnmountLeakCount=0`、`idleCpuPercent=0`；UI `overviewFirstRenderP95Ms=7.86`（预算 120ms）。
+- **文档同步**：README 新增「更新与排障（v0.9.0 / ADR-015）」与已知限制更新；docs/README 索引；20 测试门禁、21 发布指南（GitHub 更新故障处置）、22 路线图 §0.2 与 R-18。
+
+### Fixed
+- **DSH Desktop 更新 `github:` 源码插件报 `dsh: connection to github.com timed out after 20000ms`**：确认宿主 `@deepseek-ai/dsh-plugin-manager` 在 pnpm 启动前以清理环境执行 `git ls-remote` 预检（`githubConnectionTimeoutMs` 默认 5000ms，profile 可覆盖），本机根因是 `github.com:443` HTTPS 链路超时/连接重置（20–21s 失败；偶发 2.16s 成功），且后续 `operation-qolMmC/pnpm.log` 显示 pnpm 自身 Git fetch 同样 `ETIMEDOUT`/`ECONNRESET`。采用三层修复：预构建 Release tarball 更新（URL 源免 Git 预检与构建授权）、`githubConnectionTimeoutMs: 20000`、SSH 443 `url.insteadOf` 重写；宿主等价预检重写后 5.19s/5.47s PASS。
+- **本机 profile 修复**：备份后写入全局 git `url."ssh://git@ssh.github.com:443/xuanyuanchumo/dsh-pstack-plus.git".insteadOf` 两条规则（带/不带 `.git`），实测宿主等价预检 5.42s PASS；备份并把 `C:\Users\86156\.dsh\profiles\desktop\pnpm-workspace.yaml` 第 25 行 `allowBuilds` 占位值 `set this to true or false` 修复为布尔 `true`；确认 profile 的 `cordis.patch.yml` 已配置 `githubConnectionTimeoutMs: 20000`。失败更新后 profile 一度缺失 `dsh-pstack-plus` 依赖/`node_modules/dsh-pstack-plus`，发布后恢复安装并验证，见下方 Verification。
+- **诊断脚本识别未安装 profile**：`installed.present=false` 时报告「未安装，需要重新安装」并返回退出码 1，避免失败更新卸载旧版本后静默通过。
+
+### Verification
+- `npm run verify` 全绿：build、静态门禁（`check-boundaries` 143 文件 0 error/17 条 >300 行预警，均 ≤400 硬上限、无单行过长提示；`check-install` manifest 0.9.0 0 warning；`drift:check` clean；`check-docs` 38 篇 0/0）、`verify:client`（`dist/client.js` 83,248 bytes，code 59,504 + CSS 21,562）、`verify:pack`、三项性能门禁（0.9.0 基线，复测在预算与容差内）、i18n zh=167/en=167（used=126）、`vp check --deny-warnings` 0 warning/0 error、Vitest **27 文件 / 109 项**。
+- **诊断实测**：修复前 `node scripts/github-update-doctor.mjs --offline --profile desktop` 报告 `pnpm-workspace.yaml:25` 非布尔占位符；修复后实时诊断：`githubConnectionTimeoutMs=20000`（来源 `cordis.patch.yml`）、insteadOf 已匹配、`allowBuilds` 无非法占位符、宿主等价预检 **PASS 5161ms**。
+- **发布与真机记录（发布后补齐）**：GitHub `main`/`v0.9.0`/Release 资产、`host:smoke`、`host:github` 与桌面 profile 恢复安装结果见后续提交的 Verification 更新与 22 §0.2.1。
+
 ## [0.8.0] — 2026-12-29
 
 ### Changed

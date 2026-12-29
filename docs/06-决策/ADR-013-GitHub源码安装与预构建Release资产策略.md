@@ -2,8 +2,8 @@
 title: ADR-013 GitHub 源码安装 prepare 契约与预构建 Release 资产策略
 doc_id: adr-013
 status: current
-version: 0.8.0
-updated: 2026-12-29
+version: 0.9.0
+updated: 2026-12-30
 owner: pstack-plus-release
 source_of_truth:
   - scripts/prepare-git-install.mjs

@@ -2,8 +2,8 @@
 title: ADR-008 前端构建与测试工具链（Vite / Vitest / Vite+ / React）
 doc_id: adr-008-toolchain
 status: current
-version: 0.8.0
-updated: 2026-12-29
+version: 0.9.0
+updated: 2026-12-30
 owner: pstack-plus-architecture
 source_of_truth:
   - package.json

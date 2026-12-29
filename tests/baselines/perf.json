@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pluginVersion": "0.8.0",
+  "pluginVersion": "0.9.0",
   "measurement": "p95 over repeated in-process fixtures (apply 50x, probe 200x, roles/status/skill-view 50x, models 5x, subagent 20x, dispose 50x); heapUsed delta after 50 summary calls; idle CPU via process.cpuUsage over idle window; --expose-gc",
   "timingTolerance": 1.5,
   "budgets": {
@@ -18,17 +18,17 @@
     "disposeP95Ms": 500
   },
   "baseline": {
-    "applyP95Ms": 8.251,
-    "disposeP95Ms": 8.03,
+    "applyP95Ms": 4.127,
+    "disposeP95Ms": 5.044,
     "mountUnmountLeakCount": 0,
-    "capabilityProbeP95Ms": 0.012,
-    "rolesP95Ms": 0.453,
-    "statusP95Ms": 0.889,
-    "modelsP95Ms": 0.898,
-    "skillCatalogViewMs": 0.073,
-    "skillSearchMsPer60": 0.0391,
-    "memoryDeltaMbAfter50Loops": 0.063,
-    "subagentPrecheckP95Ms": 0.061,
+    "capabilityProbeP95Ms": 0.006,
+    "rolesP95Ms": 0.299,
+    "statusP95Ms": 0.507,
+    "modelsP95Ms": 0.688,
+    "skillCatalogViewMs": 0.05,
+    "skillSearchMsPer60": 0.0242,
+    "memoryDeltaMbAfter50Loops": 0.057,
+    "subagentPrecheckP95Ms": 0.075,
     "idleCpuPercent": 0
   }
 }

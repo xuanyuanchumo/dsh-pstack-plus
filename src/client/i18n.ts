@@ -102,6 +102,18 @@ const zh = {
   repoInstallSourceLabel: '方式二：固定版本源码（需 pnpm 构建授权）',
   repoInstallSourceHint: '源码安装会运行 prepare 构建；请在 profile 的 pnpm-workspace.yaml 的 allowBuilds 中允许 dsh-pstack-plus 后重试。',
   repoInstallDesktopHint: '安装后重启/重新加载 DSH Desktop 即可在设置分区或侧边栏看到 pstack-plus；完整步骤见 README。',
+  repoUpdateTitle: '更新与 GitHub 超时排障',
+  repoUpdateIntro:
+    '在 DSH Desktop 插件页更新 github: 源码安装时，宿主会在 pnpm 启动前执行 git ls-remote 预检；若连接 github.com 超时（默认 5000ms），安装会停在预检且不改动 profile。',
+  repoUpdateCommandLabel: '可靠更新方式：重新安装预构建 Release 包',
+  repoUpdateCommandHint: 'tarball 属于 URL 源而非 Git 源，不触发 GitHub 预检，也不需要 pnpm 构建授权；安装后重启或重载 DSH Desktop。',
+  repoUpdateConfigLabel: '若必须使用 github: 源码更新：调大预检超时并修复 Git 传输',
+  repoUpdateConfigHint:
+    '在 profile 的 cordis.patch.yml 中给 plugin-manager 设置 githubConnectionTimeoutMs（默认 5000，建议 20000–30000）。',
+  repoUpdateGitHint:
+    'HTTPS 访问 github.com 不稳定但 SSH 443 可用时，把本仓库 URL 重写到 ssh.github.com:443（宿主预检与 pnpm 拉取都会生效）：',
+  repoUpdateDiagnoseHint: '在仓库根目录可先运行诊断命令检查本机预检耗时、超时配置与 allowBuilds 占位符：',
+  repoUpdateDocHint: '完整原因与验证步骤见 README「更新与排障」与 ADR-015。',
   sessionRequired: '请填写会话 ID',
   wfToastCompact: '已重置压缩后工作流状态',
   wfModeToast: '工作流模式：{mode}',
@@ -272,6 +284,21 @@ const en: Record<Key, string> = {
     'Source installs run the prepare build; allow dsh-pstack-plus under allowBuilds in the profile pnpm-workspace.yaml, then retry.',
   repoInstallDesktopHint:
     'Restart or reload DSH Desktop after installation to see pstack-plus in settings or the sidebar; full steps are in the README.',
+  repoUpdateTitle: 'Updates & GitHub timeout troubleshooting',
+  repoUpdateIntro:
+    'When DSH Desktop updates a github: source install, the host runs a git ls-remote preflight before pnpm starts. ' +
+    'If github.com times out (default 5000ms), installation stops before changing the profile.',
+  repoUpdateCommandLabel: 'Reliable update: reinstall the prebuilt Release tarball',
+  repoUpdateCommandHint:
+    'A tarball is a URL source rather than a Git source, so it skips the GitHub preflight and needs no pnpm build permission. Restart or reload DSH Desktop after installation.',
+  repoUpdateConfigLabel: 'If a github: source update is required: raise the preflight timeout and fix Git transport',
+  repoUpdateConfigHint:
+    'Set githubConnectionTimeoutMs on plugin-manager in the profile cordis.patch.yml (default 5000; 20000–30000 recommended).',
+  repoUpdateGitHint:
+    'When HTTPS to github.com is unstable but SSH over port 443 works, rewrite this repository URL to ssh.github.com:443 (applies to both the host preflight and pnpm fetch):',
+  repoUpdateDiagnoseHint:
+    'From the repository root, run the diagnostic command first to inspect preflight timing, timeout config, and allowBuilds placeholders:',
+  repoUpdateDocHint: 'See "Updates & troubleshooting" in the README and ADR-015 for the full cause and verification steps.',
   sessionRequired: 'Enter a session ID',
   wfToastCompact: 'Workflow state reset after compaction',
   wfModeToast: 'Workflow mode: {mode}',

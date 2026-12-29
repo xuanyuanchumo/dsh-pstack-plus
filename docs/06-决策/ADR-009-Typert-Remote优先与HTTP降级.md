@@ -2,8 +2,8 @@
 title: ADR-009 Typert Remote 数据通道优先与本地 HTTP 降级
 doc_id: adr-009
 status: current
-version: 0.8.0
-updated: 2026-12-29
+version: 0.9.0
+updated: 2026-12-30
 owner: pstack-plus-architecture
 source_of_truth:
   - src/host/remote-service.ts

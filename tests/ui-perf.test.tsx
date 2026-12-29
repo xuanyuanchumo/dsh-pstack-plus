@@ -21,7 +21,7 @@ const BUDGET_MS = 120
 const BASELINE_FILE = join(process.cwd(), 'tests', 'baselines', 'ui-perf.json')
 
 const summaryFixture = {
-  plugin: { id: 'dsh-pstack-plus', version: '0.8.0', upstream: { version: '0.15.51', commit: '8b6f0a1' } },
+  plugin: { id: 'dsh-pstack-plus', version: '0.9.0', upstream: { version: '0.15.51', commit: '8b6f0a1' } },
   host: {
     version: '0.3.0-rc.5',
     nodeVersion: 'v24.22.3',

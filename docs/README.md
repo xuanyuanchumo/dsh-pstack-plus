@@ -2,8 +2,8 @@
 title: 文档中心
 doc_id: docs-index
 status: current
-version: 0.8.0
-updated: 2026-12-29
+version: 0.9.0
+updated: 2026-12-30
 owner: pstack-plus-architecture
 source_of_truth:
   - docs/doc-manifest.json
@@ -14,7 +14,7 @@ derived_from: []
 
 本目录是 `dsh-pstack-plus` 的**唯一文档入口**。组织方式沿用「研究 → 需求 → 模型算法 → 架构设计 → 验证交付 → 决策」的单链结构，一条链走完，不设第二套说法。
 
-当前版本：**v0.8.0（会话视图模式开关与生命周期加固版：工作流模式开关从聊天输入区 `conversation.input.left` 迁移至项目会话视图标题栏 `conversation.session.header.actions`（`id: pstack-mode`, order 30，ADR-014），重设计为与宿主标题栏齐平的 28px 紧凑开关；闭环 GET/POST `AbortController`、`busyRef` 防重入、会话切换 busy 复位与 `A→B→A` 迟到响应隔离；Vitest 26 文件 / 105 项；文档 37 篇；bundle 79,145 bytes / gzip 22,381；i18n zh/en 各 158 键；GitHub Release v0.8.0 与隔离真实宿主安装证据见 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0.1；npm registry 因无登录凭据仍未上架）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与设计基线的偏差、仍未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.8.0 实现状态」说明为准。
+当前版本：**v0.9.0（DSH GitHub 更新预检超时与连接韧性版：闭环 DSH Desktop 更新 `github:` 源码插件时报 `dsh: connection to github.com timed out after 20000ms` 的问题——实证宿主 `@deepseek-ai/dsh-plugin-manager` 在 pnpm 前执行 `git ls-remote` 预检且默认上限 5000ms，定位本机为 `github.com:443` HTTPS 链路抖动而非单纯超时不足；在仓库信息页新增「更新与 GitHub 超时排障」卡片与预构建 tarball 更新命令、`githubConnectionTimeoutMs` 配置片段、SSH 443 `url.insteadOf` 重写与诊断命令；新增只读诊断脚本 `scripts/github-update-doctor.mjs`（`npm run host:github-doctor`）检测超时配置/`allowBuilds` 非布尔占位符/URL 重写并执行宿主等价预检；ADR-015；Vitest 27 文件 / 109 项；文档 38 篇；bundle 83,248 bytes / gzip 23,713（code 59,504 + CSS 21,562）；i18n zh/en 各 167 键；GitHub Release v0.9.0 与隔离真实宿主安装证据见 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0.2；npm registry 因无登录凭据仍未上架）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与设计基线的偏差、仍未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.9.0 实现状态」说明为准。
 
 ## 1. 文档地图
 
@@ -56,6 +56,7 @@ derived_from: []
 | 决策 | [ADR-012 仓库链接入口与外部链接安全策略](06-决策/ADR-012-仓库链接入口与外部链接安全策略.md) | `adr-012` | GitHub 入口/仓库页怎么展示、外链如何防 opener 与避免网络/凭据访问 |
 | 决策 | [ADR-013 GitHub 源码安装与预构建 Release 资产策略](06-决策/ADR-013-GitHub源码安装与预构建Release资产策略.md) | `adr-013` | DSH Desktop 如何从 GitHub 安装（`prepare` + `allowBuilds` 与预构建 tarball 双路径） |
 | 决策 | [ADR-014 工作流模式开关迁移至会话视图标题栏](06-决策/ADR-014-工作流模式开关迁移至会话视图标题栏.md) | `adr-014` | 为什么模式开关从输入区迁到 `conversation.session.header.actions`、标题栏 UX 与 GET/POST 竞态闭环 |
+| 决策 | [ADR-015 DSH GitHub 更新预检超时与连接韧性策略](06-决策/ADR-015-DSH-GitHub更新预检超时与连接韧性策略.md) | `adr-015` | 为什么更新 `github:` 源码插件会卡在 GitHub 预检、tarball/超时/SSH 443 三层修复与诊断脚本 |
 
 ## 2. 推荐阅读顺序
 
@@ -70,12 +71,13 @@ derived_from: []
 
 | 对象 | 来源 | 当前值 | 约束 |
 | --- | --- | --- | --- |
-| 插件/文档版本 | 根 `package.json` 与 `doc-manifest.json` | `0.8.0` | 两者版本号与全部文档 frontmatter 强一致 |
+| 插件/文档版本 | 根 `package.json` 与 `doc-manifest.json` | `0.9.0` | 两者版本号与全部文档 frontmatter 强一致 |
 | 开发工具链 | `vite.config.ts` / `package.json` devDependencies | TypeScript 5.x、React 18、Vite 8（Vite+ 内置 Rolldown）、Vitest 5.1.2、Vite+ 1.12 | 仅开发期；Node 需 22.18+/24.11+（Vite+ 要求），发布包运行时不依赖 |
 | 上游 pstack 基线 | `skills/upstream.lock.json` 与本文档站内常量 | `0.15.51` @ `8b6f0a1` | 同步上游必须同步锁与漂移门禁 |
 | 项目仓库 | GitHub `origin` | `https://github.com/xuanyuanchumo/dsh-pstack-plus` | 发布 tag 为 `vX.Y.Z`，与 `package.json` 版本一致 |
 | GitHub 安装入口 | Release 预构建 tarball（推荐） | `https://github.com/xuanyuanchumo/dsh-pstack-plus/releases/latest/download/dsh-pstack-plus.tgz` | 免构建授权；`host:github` 真机验证（ADR-013） |
-| GitHub 源码安装 | `github:xuanyuanchumo/dsh-pstack-plus#vX.Y.Z` | 需 profile `pnpm-workspace.yaml` 的 `allowBuilds` | `prepare` 自包含构建，缺依赖时回退 tarball |
+| GitHub 源码安装 | `github:xuanyuanchumo/dsh-pstack-plus#vX.Y.Z` | 需 profile `pnpm-workspace.yaml` 的 `allowBuilds` | `prepare` 自包含构建，缺依赖时回退 tarball；更新前宿主执行 `git ls-remote` 预检（默认 5000ms，可配 `githubConnectionTimeoutMs`，ADR-015） |
+| GitHub 更新排障 | `scripts/github-update-doctor.mjs` | `npm run host:github-doctor -- --profile desktop` | 只读诊断：超时配置、`allowBuilds` 占位符、URL 重写与宿主等价预检 |
 | 宿主验证基线 | 实机 Desktop runtime | `0.3.0-rc.5` | 每次升级宿主前重跑真机冒烟 |
 | 宿主文档快照 | `dsh-plugin-dev-kb` | 2026-12-25 @ `e018ed8`（含 `0.4.0-alpha.1` 指南） | 快照领先宿主时以宿主实装包为准 |
 | 宿主上界 | — | **无** | 只设下界 + 预发布元组分支 + 运行期能力探测 |

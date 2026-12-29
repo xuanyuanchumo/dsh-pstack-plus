@@ -2,7 +2,7 @@
   "manifestVersion": "0.15",
   "id": "dsh-pstack-plus",
   "name": "dsh-pstack-plus",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "license": "MIT",
   "facets": {
     "host": {
@@ -69,8 +69,8 @@
         "entry": "dsh-pstack-plus",
         "defaultEnabled": true,
         "platforms": ["win32", "linux", "darwin"],
-        "slots": ["main", "sidebar.panellist"],
-        "presentation": "左侧边栏入口「pstack+」→ 主面板四标签（概览/角色/技能/诊断）；失败仅降级 UI，不影响工具与技能。",
+        "slots": ["main", "sidebar.panellist", "settings.section", "conversation.session.header.actions"],
+        "presentation": "左侧边栏入口「pstack+」→ 主面板五标签（概览/角色/技能/诊断/仓库）与设置分区；会话视图标题栏提供紧凑工作流开关；失败仅降级 UI，不影响工具与技能。",
         "tools": ["pstack_setup", "pstack_roles", "pstack_models", "pstack_subagent", "pstack_interrupt", "pstack_script", "pstack_status"],
         "notes": "单包单组件；工具、命令、技能 provider、本地 API、Typert Remote 与可选 storageDomain 独立挂载，缺失即降级；客户端 bundle 经 ModuleLoader 加载，Remote 优先、HTTP 自动降级。"
       }

@@ -2,8 +2,8 @@
 title: DSH 宿主能力与兼容性研究
 doc_id: research-host
 status: current
-version: 0.8.0
-updated: 2026-12-29
+version: 0.9.0
+updated: 2026-12-30
 owner: pstack-plus-architecture
 source_of_truth:
   - D:\DSH\DeepSeek Harness\resources\app.asar（实机包清单，2026-12-28）

@@ -2,8 +2,8 @@
 title: 详细设计：DSH 适配与兼容性层
 doc_id: design-host-adapter
 status: current
-version: 0.8.0
-updated: 2026-12-29
+version: 0.9.0
+updated: 2026-12-30
 owner: pstack-plus-architecture
 source_of_truth:
   - docs/01-研究/02-DSH宿主能力与兼容性研究.md

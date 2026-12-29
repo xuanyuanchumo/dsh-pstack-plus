@@ -48,6 +48,15 @@ export function RepoTab(props: { locale: Locale; ui: ReturnType<typeof createUiK
       hint: t('repoInstallSourceHint'),
     },
   ]
+  const updateCommands = {
+    tarball: `dsh plugin --profile desktop add ${PROJECT_LATEST_TARBALL_URL}`,
+    config: `- id: plugin-manager\n  name: "@deepseek-ai/dsh-plugin-manager"\n  config:\n    githubConnectionTimeoutMs: 20000`,
+    gitRewrite: [
+      `git config --global url."ssh://git@ssh.github.com:443/${repoSlug}.git".insteadOf "https://github.com/${repoSlug}.git"`,
+      `git config --global --add url."ssh://git@ssh.github.com:443/${repoSlug}.git".insteadOf "https://github.com/${repoSlug}"`,
+    ].join('\n'),
+    diagnose: 'node scripts/github-update-doctor.mjs --profile desktop',
+  }
 
   return (
     <div className="psp-tab psp-repo">
@@ -101,6 +110,25 @@ export function RepoTab(props: { locale: Locale; ui: ReturnType<typeof createUiK
           </div>
         ))}
         <p className="psp-muted">{t('repoInstallDesktopHint')}</p>
+      </Card>
+
+      <Card title={t('repoUpdateTitle')}>
+        <p className="psp-muted">{t('repoUpdateIntro')}</p>
+        <div className="psp-install-step">
+          <div className="psp-install-step__label">{t('repoUpdateCommandLabel')}</div>
+          <code className="psp-install-cmd">{updateCommands.tarball}</code>
+          <p className="psp-muted">{t('repoUpdateCommandHint')}</p>
+        </div>
+        <div className="psp-install-step">
+          <div className="psp-install-step__label">{t('repoUpdateConfigLabel')}</div>
+          <p className="psp-muted">{t('repoUpdateConfigHint')}</p>
+          <code className="psp-install-cmd psp-install-cmd--block">{updateCommands.config}</code>
+          <p className="psp-muted">{t('repoUpdateGitHint')}</p>
+          <code className="psp-install-cmd psp-install-cmd--block">{updateCommands.gitRewrite}</code>
+          <p className="psp-muted">{t('repoUpdateDiagnoseHint')}</p>
+          <code className="psp-install-cmd">{updateCommands.diagnose}</code>
+          <p className="psp-muted">{t('repoUpdateDocHint')}</p>
+        </div>
       </Card>
 
       <div className="psp-grid psp-grid--2">
