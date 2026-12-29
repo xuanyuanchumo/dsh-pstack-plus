@@ -58,7 +58,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   let res: Response
   try {
     res = await fetch(`${API_BASE}${path}`, init)
-  } catch (e) {
+  } catch {
     cleanup()
     if (signal.aborted) throw new ApiCallError('PSTACK_CATALOG_UNAVAILABLE', '请求超时或已取消', '稍后重试', undefined, undefined)
     throw new ApiCallError('PSTACK_CATALOG_UNAVAILABLE', '无法连接本地数据接口', '确认插件已启用 ui.enabled 且宿主已提供 webServer', undefined, undefined)

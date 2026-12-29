@@ -15,6 +15,7 @@ const MAX_FIELD_CHARS = 1000
 
 function sanitizeCell(input: string): string {
   let s = String(input ?? '')
+    // eslint-disable-next-line no-control-regex -- 清洗 TSV 字段中的控制字符（防日志注入）是明确安全需求
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ')
     .replace(/[\t\r\n]+/g, ' ')
     .replace(/\s+/g, ' ')

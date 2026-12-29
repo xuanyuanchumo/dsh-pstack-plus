@@ -142,7 +142,8 @@ export class RingBuffer<T> {
 
 /** 并发上限的简单异步 map（保持顺序）。 */
 export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
-  const results: PromiseSettledResult<R>[] = new Array(items.length)
+  const results: PromiseSettledResult<R>[] = []
+  results.length = items.length
   let next = 0
   const worker = async (): Promise<void> => {
     while (next < items.length) {

@@ -40,7 +40,8 @@ export async function verifyScriptInputPaths(files: FilePort, scriptId: ScriptId
   for (const field of fileFields) {
     const v = rawArgs[field]
     if (v === undefined || v === null || v === '') continue
-    const lex = resolveInside(realCwd, String(v), field)
+    if (typeof v !== 'string') return fail('PSTACK_SCRIPT_ARG_INVALID', undefined, `${field} 必须是字符串路径`)
+    const lex = resolveInside(realCwd, v, field)
     if (!lex.ok) return lex
     let real: string
     try { real = await files.realpath(lex.value) } catch { return fail('PSTACK_SCRIPT_ARG_INVALID', undefined, `${field} 文件不存在`) }

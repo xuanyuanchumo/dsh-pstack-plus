@@ -108,7 +108,7 @@ export class SkillCatalog {
   }
 
   candidates(): SkillCandidateData[] {
-    const { settings, distDir } = this.deps
+    const { settings } = this.deps
     if (!settings().skillsEnabled || !this.manifest) return []
     const rank = settings().skillsRank
     const out: SkillCandidateData[] = []
@@ -121,8 +121,6 @@ export class SkillCatalog {
         path: join(dir, 'SKILL.md'), resourceBase: { kind: 'directory', path: dir },
         metadata: { category: s.category ?? 'general', playbookCount: s.playbookCount ?? 0, hasScripts: !!s.hasScripts },
       })
-      // distDir 仅用于上面 join；保留引用避免未使用告警
-      void distDir
     }
     return out
   }

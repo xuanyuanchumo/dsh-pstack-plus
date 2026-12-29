@@ -39,7 +39,7 @@ function scanSourceFiles() {
     }
   }
   for (const r of roots) walk(join(ROOT, r))
-  for (const f of ['package.json', 'tsconfig.json', 'cordis.patch.yml', 'dsh-plugin.json']) {
+  for (const f of ['package.json', 'tsconfig.json', 'vite.config.ts', 'cordis.patch.yml', 'dsh-plugin.json']) {
     const abs = join(ROOT, f)
     if (existsSync(abs)) files.push({ rel: f, abs, text: readFileSync(abs, 'utf8') })
   }
@@ -77,7 +77,7 @@ function resolveRelative(fromRel, spec) {
   return norm(relative(ROOT, base)).replace(/\.js$/, '.ts')
 }
 
-function layerViolation(rel, spec, typeOnly) {
+function layerViolation(rel, spec) {
   const from = rel.startsWith('src/') ? rel.split('/')[1] : null // domain/shared/app/host/client
   if (!from) return null
   if (spec.startsWith('@deepseek-ai/')) {
@@ -177,7 +177,7 @@ export function analyze(files, opts = {}) {
     }
     const imports = extractImports(text)
     for (const imp of imports) {
-      const v = layerViolation(rel, imp.spec, imp.typeOnly)
+      const v = layerViolation(rel, imp.spec)
       if (v) errors.push(v)
     }
     scanDangerous(rel, text, warnings, errors)

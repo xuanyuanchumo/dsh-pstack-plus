@@ -67,7 +67,7 @@ export function createDelegateTools(deps: {
         return toolFailCode('PSTACK_ARG_INVALID', 'panel_index 必须是非负整数', '从 0 开始选择面板条目')
       }
       if (args.preset !== undefined && (typeof args.preset !== 'string' || !(DELEGATE_PRESET_NAMES as readonly string[]).includes(args.preset))) {
-        return toolFailCode('PSTACK_DELEGATE_PRESET_UNAVAILABLE', `未知 preset "${String(args.preset)}"`, `可选：${DELEGATE_PRESET_NAMES.join(' / ')}`)
+        return toolFailCode('PSTACK_DELEGATE_PRESET_UNAVAILABLE', `未知 preset "${typeof args.preset === 'string' ? args.preset : typeof args.preset}"`, `可选：${DELEGATE_PRESET_NAMES.join(' / ')}`)
       }
       if (args.timeout_ms !== undefined && (typeof args.timeout_ms !== 'number' || !Number.isFinite(args.timeout_ms) || args.timeout_ms < 1000)) {
         return toolFailCode('PSTACK_ARG_INVALID', 'timeout_ms 必须是 ≥1000 的毫秒数', '省略使用配置默认超时')

@@ -2,7 +2,7 @@
 import { BUDGETS, ROLE_DEFS, ROLE_KEYS, type Budget } from '../../shared/constants.js'
 import { isRecord } from '../../shared/util.js'
 import { summarizeEffective } from '../../domain/roles/resolve.js'
-import type { ModelsDocument, SetupIntent } from '../../domain/config/schema.js'
+import type { SetupIntent } from '../../domain/config/schema.js'
 import type { RoleService } from '../../app/role-service.js'
 import type { ModelCatalogService } from '../../app/model-catalog.js'
 import { parentRouteOf } from '../exec-utils.js'
@@ -51,7 +51,7 @@ export function createRoleTools(deps: { roles: RoleService; catalog: ModelCatalo
       additionalProperties: false,
     },
     async execute(args) {
-      const action = String(args.action ?? '')
+      const action = typeof args.action === 'string' ? args.action : ''
       let intent: SetupIntent | { action: 'repair' }
       if (action === 'repair') {
         intent = { action: 'repair' }
@@ -60,7 +60,8 @@ export function createRoleTools(deps: { roles: RoleService; catalog: ModelCatalo
         if (!budget) return bad(`budget 必须是 ${BUDGET_ENUM.join(' | ')}`)
         intent = { action: 'set_budget', budget }
       } else if (action === 'reset') {
-        const role = args.role === undefined || args.role === null || args.role === '' ? undefined : String(args.role)
+        if (args.role !== undefined && args.role !== null && typeof args.role !== 'string') return bad('role 必须是字符串')
+        const role = typeof args.role === 'string' && args.role !== '' ? args.role : undefined
         if (role && !ROLE_KEYS.includes(role) && !ROLE_DEFS.some((d) => d.id === role)) return bad(`未知角色 "${role}"；可选：${ROLE_KEYS.join(' | ')}`)
         intent = { action: 'reset', ...(role ? { role } : {}) }
       } else if (action === 'set_roles') {
@@ -116,7 +117,7 @@ export function createRoleTools(deps: { roles: RoleService; catalog: ModelCatalo
       additionalProperties: false,
     },
     async execute(args, exec) {
-      const action = String(args.action ?? '')
+      const action = typeof args.action === 'string' ? args.action : ''
       if (action === 'list') {
         const budget = args.budget === undefined ? undefined : parseBudget(args.budget)
         if (args.budget !== undefined && !budget) return bad(`budget 必须是 ${BUDGET_ENUM.join(' | ')}`)

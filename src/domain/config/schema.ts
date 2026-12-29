@@ -9,6 +9,8 @@ import {
 import { fail, ok, type Result } from '../../shared/errors.js'
 import { findRole, isPanelRole, type RoleEntry, type RoleValue } from '../roles/resolve.js'
 
+const UPDATED_BY = ['ui', 'tool', 'command', 'migration', 'setup-skill']
+
 export interface ModelsDocument {
   schemaVersion: 2
   budget: Budget
@@ -72,7 +74,9 @@ export function validateModelsDocument(doc: unknown): { ok: boolean; problems: D
   if (d.schemaVersion !== CONFIG_SCHEMA_VERSION) problems.push({ path: 'schemaVersion', message: `仅支持 schemaVersion ${CONFIG_SCHEMA_VERSION}` })
   if (!BUDGETS.includes(d.budget as Budget)) problems.push({ path: 'budget', message: `budget 必须是 ${BUDGETS.join('|')}` })
   if (d.updatedAt !== undefined && (typeof d.updatedAt !== 'string' || Number.isNaN(Date.parse(d.updatedAt)))) problems.push({ path: 'updatedAt', message: 'updatedAt 必须是 ISO 时间字符串' })
-  if (d.updatedBy !== undefined && !['ui', 'tool', 'command', 'migration', 'setup-skill'].includes(String(d.updatedBy))) problems.push({ path: 'updatedBy', message: 'updatedBy 枚举不合法' })
+  if (d.updatedBy !== undefined && (typeof d.updatedBy !== 'string' || !UPDATED_BY.includes(d.updatedBy))) {
+    problems.push({ path: 'updatedBy', message: 'updatedBy 枚举不合法' })
+  }
   if (!d.roles || typeof d.roles !== 'object' || Array.isArray(d.roles)) {
     problems.push({ path: 'roles', message: 'roles 必须是对象' })
   } else {
@@ -97,8 +101,8 @@ export function validateModelsDocument(doc: unknown): { ok: boolean; problems: D
 /** 规范化文档：未知角色移入 extensions.unknownRoles（防止升级回退丢配置），角色键归一为规范 key。 */
 export function normalizeDocument(doc: ModelsDocument): ModelsDocument {
   const roles: Record<string, RoleValue> = {}
-  const unknown: Record<string, unknown> = { ...(doc.extensions ?? {}) }
-  const unknownRoles: Record<string, unknown> = { ...((unknown.unknownRoles as Record<string, unknown>) ?? {}) }
+  const unknown: Record<string, unknown> = { ...doc.extensions }
+  const unknownRoles: Record<string, unknown> = { ...(unknown.unknownRoles as Record<string, unknown> | undefined) }
   for (const [key, val] of Object.entries(doc.roles ?? {})) {
     const def = findRole(key)
     if (!def || !val || !Array.isArray(val.entries)) { unknownRoles[key] = val; continue }

@@ -230,7 +230,11 @@ export function buildChildEnv(base: NodeJS.ProcessEnv, extra?: Record<string, st
     const v = base[k] ?? (allow.includes('PATH') ? base.Path : undefined)
     if (typeof v === 'string' && v.length) out[k.toUpperCase()] = v
   }
-  if (out.PATH) { out.Path = out.PATH; out.PATH = out.PATH }
+  if (out.PATH) {
+    const pathValue = out.PATH
+    out.Path = pathValue
+    out.PATH = pathValue
+  }
   if (extra) for (const [k, v] of Object.entries(extra)) out[k] = v
   return out
 }

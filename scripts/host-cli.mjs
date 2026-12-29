@@ -2,7 +2,7 @@
  * DSH 桌面/CLI 宿主本地探测工具（零依赖，供 host-probe / host-smoke 复用）。
  * 仅做只读文件系统探测与 semver 比较，不启动宿主、不访问网络。
  */
-import { accessSync, closeSync, constants, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs'
+import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { homedir } from 'node:os'
 
@@ -66,13 +66,6 @@ export function inspectInstallPath(inputPath) {
 
 function isFile(p) {
   try { return statSync(p).isFile() } catch { return false }
-}
-
-function isExecutable(p) {
-  try {
-    accessSync(p, process.platform === 'win32' ? constants.F_OK : constants.X_OK)
-    return statSync(p).isFile()
-  } catch { return false }
 }
 
 function findOnPath() {

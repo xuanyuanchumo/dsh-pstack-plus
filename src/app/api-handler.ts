@@ -181,7 +181,8 @@ export class PstackApi {
         }
         if (path === '/roles/reset' && method === 'POST') {
           if (!isRecord(body)) return failEnv('PSTACK_ARG_INVALID', '请求体必须是 JSON 对象', '提交 {role?}', correlationId())
-          const role = body.role === undefined || body.role === null ? undefined : String(body.role)
+          if (body.role !== undefined && body.role !== null && typeof body.role !== 'string') return failEnv('PSTACK_ARG_INVALID', 'role 必须是字符串', '省略或传入规范角色名', correlationId())
+          const role = typeof body.role === 'string' && body.role !== '' ? body.role : undefined
           const expected = parseExpectedRevision(body.expectedRevision)
           if (!expected.ok) return failEnv('PSTACK_ARG_INVALID', 'expectedRevision 格式非法', '使用服务端返回的 8–64 位十六进制 revision，或省略', correlationId())
           const res = await this.deps.roles.mutate({ action: 'reset', ...(role ? { role } : {}) }, { actor: 'ui', ...(expected.value ? { expectedRevision: expected.value } : {}) })
@@ -202,7 +203,7 @@ export class PstackApi {
           if (!isRecord(body)) return failEnv('PSTACK_ARG_INVALID', '请求体必须是 JSON 对象', '提交 {sessionId, mode=on|off|compact}', correlationId())
           const sid = typeof body.sessionId === 'string' ? body.sessionId : ''
           if (!SESSION_ID_RE.test(sid)) return failEnv('PSTACK_ARG_INVALID', 'sessionId 非法', '1–64 位字母数字/_/-', correlationId())
-          const mode = String(body.mode ?? '')
+          const mode = typeof body.mode === 'string' ? body.mode : ''
           if (mode === 'compact') {
             const r = await this.deps.workflow.resetForCompact(sid)
             if (!r.ok) return failFromResult(r)
@@ -292,7 +293,6 @@ export class PstackApi {
     }
   }
 }
-
 export function formatApiError(env: RelayEnvelope): string {
   if (env.ok || !env.error) return ''
   return formatFailure(env.error)

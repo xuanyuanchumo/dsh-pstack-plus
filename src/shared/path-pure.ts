@@ -1,7 +1,7 @@
 /** 纯路径工具（零 Node 内建，供 domain/app 使用；真实文件系统访问仍由 host FilePort 完成）。 */
 
 export function isAbsolutePath(p: string): boolean {
-  return typeof p === 'string' && (/^\//.test(p) || /^[A-Za-z]:[\\/]/.test(p) || /^\\\\/.test(p))
+  return typeof p === 'string' && (p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p) || p.startsWith('\\\\'))
 }
 
 function styleOf(base: string): '\\' | '/' {

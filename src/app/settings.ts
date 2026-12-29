@@ -50,6 +50,11 @@ function objOf(raw: Record<string, unknown>, key: string, warn: string[]): Recor
 
 export interface SettingsNormalization { settings: Settings; warnings: string[] }
 
+function describeInvalid(v: unknown): string {
+  if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || v === null) return String(v)
+  return Array.isArray(v) ? 'array' : typeof v
+}
+
 /** 将宿主传入的原始配置规范化为 Settings（永不抛出）。 */
 export function normalizeSettings(raw: unknown): SettingsNormalization {
   const warnings: string[] = []
@@ -70,18 +75,18 @@ export function normalizeSettings(raw: unknown): SettingsNormalization {
   let defaultAgentPreset = base.delegate.defaultAgentPreset
   if (presetRaw !== undefined) {
     if (typeof presetRaw === 'string' && (DELEGATE_PRESET_NAMES as readonly string[]).includes(presetRaw)) defaultAgentPreset = presetRaw
-    else warnings.push(`delegate.defaultAgentPreset=${String(presetRaw)} 不在允许列表，已回退 general`)
+    else warnings.push(`delegate.defaultAgentPreset=${describeInvalid(presetRaw)} 不在允许列表，已回退 general`)
   }
   const defMode = workflow.defaultMode
   let defaultMode: 'off' | 'on' = base.workflow.defaultMode
   if (defMode !== undefined) {
     if (defMode === 'on' || defMode === 'off') defaultMode = defMode
-    else warnings.push(`workflow.defaultMode=${String(defMode)} 非法，已回退 off`)
+    else warnings.push(`workflow.defaultMode=${describeInvalid(defMode)} 非法，已回退 off`)
   }
   let logLevel = base.logLevel
   if (r.logLevel !== undefined) {
     if (r.logLevel === 'debug' || r.logLevel === 'info' || r.logLevel === 'warn' || r.logLevel === 'error') logLevel = r.logLevel
-    else warnings.push(`logLevel=${String(r.logLevel)} 非法，已回退 info`)
+    else warnings.push(`logLevel=${describeInvalid(r.logLevel)} 非法，已回退 info`)
   }
   let allow: string[] | null = null
   if (scripts.allow !== undefined && scripts.allow !== null) {

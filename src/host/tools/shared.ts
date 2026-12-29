@@ -28,7 +28,7 @@ export interface ToolSpec {
 }
 
 export function toolOk(text: string, data?: Record<string, unknown>): Record<string, unknown> {
-  return { ok: true, text, ...(data ?? {}) }
+  return { ok: true, text, ...data }
 }
 
 export function toolFail(r: Extract<Result<unknown>, { ok: false }>): Record<string, unknown> {

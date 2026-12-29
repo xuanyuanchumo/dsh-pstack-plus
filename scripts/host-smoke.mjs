@@ -238,7 +238,7 @@ async function main() {
     check('doctor.capabilities', ['tools', 'commands', 'skills', 'systemPrompt', 'llm', 'subagents', 'webServer'].every((k) => (byId['host.capabilities']?.detail ?? '').includes(k)),
       byId['host.capabilities']?.detail, checks)
     check('doctor.web_api', byId['web.api']?.status === 'ok', byId['web.api']?.detail, checks)
-  check('doctor.tool_restriction', ['ok', 'warn', 'skipped'].includes(byId['workflow.toolRestriction']?.status), byId['workflow.toolRestriction']?.detail, checks)
+    check('doctor.tool_restriction', ['ok', 'warn', 'skipped'].includes(byId['workflow.toolRestriction']?.status), byId['workflow.toolRestriction']?.detail, checks)
     check('doctor.skills_60', byId.skills?.status === 'ok' && (byId.skills?.detail ?? '').includes('60 个技能'), byId.skills?.detail, checks)
 
     const skills = await getJson(base, '/api/pstack-plus/skills')
@@ -276,4 +276,4 @@ async function main() {
   }
 }
 
-main()
+void main()

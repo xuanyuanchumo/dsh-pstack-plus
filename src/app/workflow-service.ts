@@ -3,7 +3,6 @@
  * 存储：sessions/<stem>.json（原子写、损坏隔离回退；0.3.0-rc.5 以文件存储为准）。
  * 并发：同一会话内的状态变更串行；提醒采用 prepare→(host inject)→commit 两阶段，避免重复注入。
  */
-import { SESSION_ID_RE } from '../shared/constants.js'
 import { fail, ok, type Result } from '../shared/errors.js'
 import {
   applyReminder, briefState, composeReminder, createWorkflowState, evaluateCheckpoint, pushRecentError, usagePercent,
@@ -63,7 +62,7 @@ export class WorkflowService {
   }
 
   private emitModeChange(sessionId: string, mode: 'on' | 'off', source: ModeChangeSource): void {
-    for (const listener of [...this.modeListeners]) {
+    for (const listener of Array.from(this.modeListeners)) {
       try { listener(sessionId, mode, source) } catch (e) {
         this.deps.logger.warn('workflow.mode_listener_failed', { sessionId, error: e instanceof Error ? e.message : String(e) })
       }

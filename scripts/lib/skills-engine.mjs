@@ -3,7 +3,7 @@
  * 纯 Node 标准库，无第三方依赖；所有输出不含时间戳（保证两次构建哈希一致）。
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 export const FORBIDDEN_TOKENS = [
@@ -76,7 +76,7 @@ function applyRules(body, rules, report) {
   return text
 }
 
-export function classifySkill(name, files) {
+export function classifySkill(name) {
   if (name.startsWith('principle-')) return 'principles'
   if (['poteto-mode', 'poteto-help', 'automate-me', 'ketchup', 'ketchup-video', 'bro'].includes(name)) return 'mode'
   if (['setup-pstack', 'make-bot-ui'].includes(name)) return 'config'
@@ -188,7 +188,7 @@ export function compileAll(root) {
       description: String(compiled.meta.description ?? '').slice(0, 1024),
       invocation,
       source: 'upstream',
-      category: classifySkill(name, relFiles),
+      category: classifySkill(name),
       playbookCount: playbooks.length,
       hasScripts,
       files: outFiles.map((f) => f.path),

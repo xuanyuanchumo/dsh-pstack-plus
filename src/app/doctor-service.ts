@@ -70,7 +70,7 @@ export class DoctorService {
 
     await runCheck('host.version', '宿主版本', async () => {
       const v = this.deps.probe.hostVersion || 'unknown'
-      if (/^0\.0\.0/.test(v) || v === 'unknown') return { status: 'warn', detail: `宿主版本未知（${v}）；最低要求 ${HOST_FLOOR}，无上界`, hint: '在 DSH 中确认版本；API 探测仍会逐项检查' }
+      if (v.startsWith('0.0.0') || v === 'unknown') return { status: 'warn', detail: `宿主版本未知（${v}）；最低要求 ${HOST_FLOOR}，无上界`, hint: '在 DSH 中确认版本；API 探测仍会逐项检查' }
       const atLeast = isAtLeast(v, HOST_FLOOR)
       if (atLeast === null) return { status: 'warn', detail: `无法解析宿主版本 "${v}"（要求 ≥${HOST_FLOOR}，无上界）`, hint: '确认 DSH 版本格式' }
       if (!atLeast) return { status: 'fail', detail: `宿主 ${v} 低于最低要求 ${HOST_FLOOR}`, hint: '升级 DSH；本插件不限制宿主版本上界' }

@@ -3,7 +3,7 @@
  * 所有宿主调用经 SubagentPort；角色路由/预算只由 RoleService 计算。
  */
 import { randomBytes } from 'node:crypto'
-import { clamp, nowIso } from '../shared/util.js'
+import { clamp } from '../shared/util.js'
 import { correlationId, fail, ok, type PstackCode, type Result } from '../shared/errors.js'
 import { ERROR_CATALOG } from '../shared/errors.js'
 import { DELEGATE_PRESET_NAMES, MAX_PROMPT_LEN } from '../shared/constants.js'
