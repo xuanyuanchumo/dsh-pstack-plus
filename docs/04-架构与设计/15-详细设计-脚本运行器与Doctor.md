@@ -2,7 +2,7 @@
 title: 详细设计：脚本运行器与 Doctor
 doc_id: design-scripts
 status: current
-version: 0.9.0
+version: 0.10.0
 updated: 2026-12-30
 owner: pstack-plus-architecture
 source_of_truth:
@@ -186,3 +186,9 @@ run(id, rawArgs, exec, opts):
 | TC-SCRIPT-04 | 运行 >10 s 脚本得到 jobId；状态查询/取消/终态 LRU；宿主 jobs 缺失时内部表行为一致；卸载后无活跃进程/timer |
 | TC-SCRIPT-05 | `pstack_status(verbose)` 返回字段齐全、≤50 ms（缓存命中）；最近错误 ≤20 条；无 secrets/绝对主目录路径 |
 | TC-SCRIPT-06 | 退出码映射表全覆盖（0/2/124/127/其它/取消）；statechart 产物只在 scratch；decision-log workspace 模式文件名/上限/符号链接拒绝正确 |
+## 0.10.0 实现状态（审计加固）
+
+- **`watch-pr` 轮询模式**：描述符支持 `status_only:false` 进入轮询（不再自动附加 `--status-only`），`interval_sec` 仅在轮询模式允许且范围 5–3600；`ScriptService` 要求轮询必须 `background:true`，前台轮询直接返回 `PSTACK_SCRIPT_ARG_INVALID` 且不占并发/不派生进程；描述符与 `pstack_script` 工具描述同步。
+- **脚本超时与清理**：`ScriptExecution` 去掉 `child.pid` 守卫，无 pid 句柄同样按 `timeoutMs` 收敛并保留 `truncated`；`pruneScratch` 校验 `Date.UTC` 往返一致（跳过进位非法日期）并仅在 `remove` 成功时计数。
+- **Doctor 资源清理**：`storageDirCheck` 用 `finally` 删除临时探测文件，失败路径不泄漏。
+- 用例见 `tests/hardening-resilience.test.mjs`。

@@ -11,6 +11,7 @@ interface ButtonProps {
   type?: 'button'
   title?: string
   ariaLabel?: string
+  innerRef?: (el: HTMLButtonElement | null) => void
 }
 // 组件通过闭包注入 React 实例（宿主提供 require('react')），避免打包重复 React
 export interface UiKit {
@@ -20,7 +21,7 @@ export interface UiKit {
   ErrorBanner(props: { message: string | null; onRetry?: () => void; retryLabel?: string }): JSX.Element | null
   Loading(props: { label: string }): JSX.Element
   Empty(props: { text: string }): JSX.Element
-  Toast(props: { text: string | null; tone?: 'ok' | 'fail' | 'info'; onClose?: () => void }): JSX.Element | null
+  Toast(props: { text: string | null; tone?: 'ok' | 'fail' | 'info'; onClose?: () => void; closeLabel?: string }): JSX.Element | null
 }
 
 export function createUiKit(React: ReactLike): UiKit {
@@ -65,9 +66,10 @@ export function createUiKit(React: ReactLike): UiKit {
     )
   }
 
-  function Button({ onClick, children, variant = 'ghost', disabled, busy, title, ariaLabel }: ButtonProps): JSX.Element {
+  function Button({ onClick, children, variant = 'ghost', disabled, busy, title, ariaLabel, innerRef }: ButtonProps): JSX.Element {
     return (
       <button
+        ref={innerRef}
         type="button"
         className={`psp-btn psp-btn--${variant}`}
         onClick={onClick}
@@ -125,17 +127,19 @@ export function createUiKit(React: ReactLike): UiKit {
     text,
     tone = 'info',
     onClose,
+    closeLabel,
   }: {
     text: string | null
     tone?: 'ok' | 'fail' | 'info'
     onClose?: () => void
+    closeLabel?: string
   }): JSX.Element | null {
     if (!text) return null
     return (
       <div className={`psp-toast psp-toast--${tone}`} role="status" aria-live="polite">
         <span>{text}</span>
         {onClose && (
-          <button type="button" className="psp-toast__close" onClick={onClose} aria-label="close">
+          <button type="button" className="psp-toast__close" onClick={onClose} aria-label={closeLabel ?? 'close'}>
             ×
           </button>
         )}

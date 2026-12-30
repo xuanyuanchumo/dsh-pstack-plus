@@ -85,11 +85,13 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
 
   const changeBudget = async (budget: string): Promise<void> => {
     if (!data) return
+    const keepDraft = dirty
     setBusy(true)
     try {
       const saved = await apiPost<RolesPayload>('/roles/budget', { budget, expectedRevision: data.revision })
       setData(saved)
-      setDraft(cloneEntries(saved.doc.roles))
+      // 预算切换只改 budget；若存在未保存的角色草稿则保留，避免静默丢失编辑。
+      if (!keepDraft) setDraft(cloneEntries(saved.doc.roles))
       setToast({ text: t('toastBudget', { budget }), tone: 'ok' })
     } catch (e) {
       if (!(await handleConflict(e))) setToast({ text: describeError(e), tone: 'fail' })
@@ -136,7 +138,7 @@ export function RolesTab(props: { locale: Locale; ui: ReturnType<typeof createUi
         }}
         retryLabel={t('retry')}
       />
-      {toast && <Toast text={toast.text} tone={toast.tone} onClose={() => setToast(null)} />}
+      {toast && <Toast text={toast.text} tone={toast.tone} onClose={() => setToast(null)} closeLabel={t('close')} />}
       <Card
         title={`${t('budget')}: ${data.doc.budget}`}
         extra={

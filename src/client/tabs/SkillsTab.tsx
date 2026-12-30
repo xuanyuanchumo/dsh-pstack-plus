@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { apiGet, describeError } from '../api'
 import { filterSkills } from '../../shared/skill-filter'
 import type { SkillDetail, SkillsPayload } from '../types'
@@ -16,8 +16,13 @@ export function SkillsTab(props: { locale: Locale; ui: ReturnType<typeof createU
   const [query, setQuery] = useState('')
   const [modelOnly, setModelOnly] = useState(false)
   const [selected, setSelected] = useState<SkillDetail | null>(null)
+  const [activeName, setActiveName] = useState<string | null>(null)
   const [detailBusy, setDetailBusy] = useState(false)
   const [detailErr, setDetailErr] = useState<string | null>(null)
+  const detailSeq = useRef(0)
+  const detailCtrl = useRef<AbortController | null>(null)
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true)
@@ -35,18 +40,51 @@ export function SkillsTab(props: { locale: Locale; ui: ReturnType<typeof createU
     void load()
   }, [load])
 
+  // 卸载时取消在途详情请求；每次打开/关闭递增序号，避免慢响应覆盖后选技能。
+  useEffect(
+    () => () => {
+      detailSeq.current++
+      detailCtrl.current?.abort()
+    },
+    [],
+  )
+
+  const detailOpen = detailBusy || selected !== null || detailErr !== null
+  useEffect(() => {
+    if (detailOpen) closeBtnRef.current?.focus()
+  }, [detailOpen])
+
   const filtered = useMemo(() => filterSkills(data?.skills ?? [], query, modelOnly), [data, query, modelOnly])
 
-  const openDetail = async (name: string): Promise<void> => {
+  const closeDetail = (): void => {
+    detailSeq.current++
+    detailCtrl.current?.abort()
+    setSelected(null)
+    setDetailErr(null)
+    setDetailBusy(false)
+    setActiveName(null)
+    triggerRef.current?.focus()
+  }
+
+  const openDetail = async (name: string, trigger: HTMLButtonElement | null): Promise<void> => {
+    detailCtrl.current?.abort()
+    const ctrl = new AbortController()
+    detailCtrl.current = ctrl
+    triggerRef.current = trigger
+    const seq = ++detailSeq.current
+    setActiveName(name)
     setDetailBusy(true)
     setDetailErr(null)
     setSelected(null)
     try {
-      setSelected(await apiGet<SkillDetail>(`/skills/${encodeURIComponent(name)}`))
+      const detail = await apiGet<SkillDetail>(`/skills/${encodeURIComponent(name)}`, ctrl.signal)
+      if (seq !== detailSeq.current || ctrl.signal.aborted) return
+      setSelected(detail)
     } catch (e) {
+      if (seq !== detailSeq.current || ctrl.signal.aborted) return
       setDetailErr(describeError(e))
     } finally {
-      setDetailBusy(false)
+      if (seq === detailSeq.current) setDetailBusy(false)
     }
   }
 
@@ -101,6 +139,9 @@ export function SkillsTab(props: { locale: Locale; ui: ReturnType<typeof createU
             <span>{t('skillsModelOnly')}</span>
           </label>
         </div>
+        <div className="psp-sr-only" role="status" aria-live="polite">
+          {t('skillsCount', { shown: filtered.length, total: data?.skills.length ?? 0 })}
+        </div>
         {filtered.length === 0 ? (
           <Empty text={t('empty')} />
         ) : (
@@ -109,9 +150,9 @@ export function SkillsTab(props: { locale: Locale; ui: ReturnType<typeof createU
               <li key={s.name}>
                 <button
                   type="button"
-                  className={`psp-skill${selected?.name === s.name ? ' psp-skill--active' : ''}`}
-                  onClick={() => {
-                    void openDetail(s.name)
+                  className={`psp-skill${activeName === s.name ? ' psp-skill--active' : ''}`}
+                  onClick={(e) => {
+                    void openDetail(s.name, e.currentTarget)
                   }}
                 >
                   <div className="psp-skill__top">
@@ -134,13 +175,13 @@ export function SkillsTab(props: { locale: Locale; ui: ReturnType<typeof createU
 
       {(detailBusy || selected || detailErr) && (
         <Card
-          title={selected ? t('skillTitle', { name: selected.name }) : t('loading')}
+          title={selected ? t('skillTitle', { name: selected.name }) : activeName ? t('skillTitle', { name: activeName }) : t('loading')}
           extra={
             <Button
               variant="subtle"
-              onClick={() => {
-                setSelected(null)
-                setDetailErr(null)
+              onClick={closeDetail}
+              innerRef={(el) => {
+                closeBtnRef.current = el
               }}
             >
               {t('close')}

@@ -102,10 +102,12 @@ export function buildScriptInvocation(id: ScriptId, rawInput: unknown, ctx: Scri
     case 'watch-pr': {
       const pr = intParam(input, 'pr', 1, 99_999_999)
       if (!pr.ok) return pr
-      const interval = intParam(input, 'interval_sec', 5, 3600)
-      if (!interval.ok) return interval
       const statusOnly = boolParam(input, 'status_only')
       if (!statusOnly.ok) return statusOnly
+      const polling = statusOnly.value === false
+      const interval = intParam(input, 'interval_sec', 5, 3600)
+      if (!interval.ok) return interval
+      if (interval.value !== undefined && !polling) return bad('interval_sec 仅在 status_only=false 时生效')
       const pretty = boolParam(input, 'pretty')
       if (!pretty.ok) return pretty
       const allowDraft = boolParam(input, 'allow_draft')
@@ -131,7 +133,7 @@ export function buildScriptInvocation(id: ScriptId, rawInput: unknown, ctx: Scri
       if (interval.value) argv.push('--interval', String(interval.value))
       if (allowDraft.value) argv.push('--allow-draft')
       if (pretty.value) argv.push('--pretty')
-      argv.push('--status-only')
+      if (!polling) argv.push('--status-only')
       return ok({ cmd: ctx.nodeBin, argv })
     }
     case 'worktree-audit': {

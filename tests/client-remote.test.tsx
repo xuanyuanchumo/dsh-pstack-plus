@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test'
-import { apiGet, apiPost, ApiCallError, setRemoteInvoker } from '../src/client/api'
+import { apiGet, apiPost, ApiCallError, REMOTE_TIMEOUT_MS, setRemoteInvoker } from '../src/client/api'
 import {
   createRemoteContribution,
   installRemoteTransport,
@@ -146,5 +146,28 @@ describe('Remote transport', () => {
     await expect(apiGet('/summary', ctrl.signal)).rejects.toBeInstanceOf(ApiCallError)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     dispose2()
+  })
+
+  test('Remote 挂起超过独立预算后自动回退 HTTP，不拖到整请求超时', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetchMock = vi.fn(() => httpEnvelope({ from: 'http-fallback' }))
+      vi.stubGlobal('fetch', fetchMock)
+      const hanging = new Promise(() => {})
+      const namespace = { read: () => hanging, write: () => hanging }
+      const dispose = installRemoteTransport({
+        get: (k: string) =>
+          k === 'remote' ? { $mount: () => Promise.resolve(() => {}) } : k === REMOTE_SERVICE_PROPERTY ? namespace : undefined,
+      })
+      await Promise.resolve()
+      await Promise.resolve()
+      const pending = apiGet<{ from: string }>('/summary')
+      await vi.advanceTimersByTimeAsync(REMOTE_TIMEOUT_MS + 1)
+      await expect(pending).resolves.toEqual({ from: 'http-fallback' })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      dispose()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

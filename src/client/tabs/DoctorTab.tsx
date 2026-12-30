@@ -80,7 +80,7 @@ export function DoctorTab(props: { locale: Locale; ui: ReturnType<typeof createU
         }}
         retryLabel={t('retry')}
       />
-      {toast && <Toast text={toast.text} tone={toast.tone} onClose={() => setToast(null)} />}
+      {toast && <Toast text={toast.text} tone={toast.tone} onClose={() => setToast(null)} closeLabel={t('close')} />}
       <Card
         title={`${t('doctorTitle')}${report ? ` · ${report.overall}` : ''}`}
         extra={

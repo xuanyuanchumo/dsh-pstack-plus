@@ -2,6 +2,8 @@
 import type { Envelope } from './types'
 
 const API_BASE = '/api/pstack-plus'
+/** 原生 Remote 调用的独立超时：挂起视为传输失败并回退本地回环 HTTP（不占用整请求超时预算）。 */
+export const REMOTE_TIMEOUT_MS = 3000
 
 export class ApiCallError extends Error {
   constructor(
@@ -52,25 +54,26 @@ function abortError(): ApiCallError {
   return new ApiCallError('PSTACK_CATALOG_UNAVAILABLE', '请求超时或已取消', '稍后重试', undefined, undefined)
 }
 
-function raceSignal<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    if (signal.aborted) {
-      reject(abortError())
-      return
+function raceRemote(promise: Promise<unknown>, signal: AbortSignal): Promise<unknown> {
+  return new Promise<unknown>((resolve, reject) => {
+    let settled = false
+    const finish = (fn: () => void): void => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      signal.removeEventListener('abort', onAbort)
+      fn()
     }
-    const onAbort = (): void => {
-      reject(abortError())
+    const onAbort = (): void => finish(() => reject(abortError()))
+    const timer = window.setTimeout(() => finish(() => resolve(undefined)), REMOTE_TIMEOUT_MS)
+    if (signal.aborted) {
+      onAbort()
+      return
     }
     signal.addEventListener('abort', onAbort, { once: true })
     promise.then(
-      (value) => {
-        signal.removeEventListener('abort', onAbort)
-        resolve(value)
-      },
-      (error) => {
-        signal.removeEventListener('abort', onAbort)
-        reject(error)
-      },
+      (value) => finish(() => resolve(value)),
+      (error) => finish(() => reject(error)),
     )
   })
 }
@@ -90,12 +93,13 @@ async function tryRemote<T>(
       : { method, path: split.pathname, body: opts.body ?? {} }
   let raw: unknown
   try {
-    raw = await raceSignal(
+    raw = await raceRemote(
       Promise.resolve().then(() => invoker(invocation)),
       signal,
     )
   } catch (e) {
-    if (e instanceof ApiCallError) throw e
+    // 仅外部取消/整体超时向上抛出；Remote 自身抛错/挂起超时降级为 HTTP 回退。
+    if (signal.aborted) throw e instanceof ApiCallError ? e : abortError()
     return { handled: false }
   }
   if (!raw || typeof raw !== 'object') return { handled: false }

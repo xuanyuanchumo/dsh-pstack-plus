@@ -9,14 +9,27 @@ import type { CatalogPort, ClockPort, LoggerPort, RawModelDetail } from './ports
 
 const MODEL_CAP_PER_PROVIDER = 80
 const DETAIL_CACHE_TTL_MS = 60_000
+const DETAIL_UNAVAILABLE_MISS_MS = 10_000
+const DETAIL_NOT_FOUND_MISS_MS = 30_000
 
 export type RouteDetail = { ok: true; detail: RawModelDetail } | { ok: false; reason: 'NOT_FOUND' | 'UNAVAILABLE'; message: string }
+
+function shapeDetail(raw: RawModelDetail): RawModelDetail {
+  return {
+    efforts: Array.isArray(raw.efforts) ? [...new Set(raw.efforts.filter((e) => typeof e === 'string'))] : [],
+    ...(raw.defaultEffort ? { defaultEffort: raw.defaultEffort } : {}),
+    ...(raw.vendor ? { vendor: raw.vendor } : {}),
+    ...(raw.contextWindow ? { contextWindow: raw.contextWindow } : {}),
+  }
+}
 
 export class ModelCatalogService {
   private snapshotCache: { snap: CatalogSnapshot; expiresAt: number } | null = null
   private policyCache: { snap: PolicySnapshot; expiresAt: number } | null = null
   private readonly detailCache = new Map<string, { detail: RawModelDetail; expiresAt: number }>()
   private readonly detailMiss = new Map<string, { reason: 'NOT_FOUND' | 'UNAVAILABLE'; message: string; expiresAt: number }>()
+  private readonly detailInflight = new Map<string, Promise<RouteDetail>>()
+  private detailEpoch = 0
   private inflight: Promise<CatalogSnapshot> | null = null
 
   constructor(
@@ -31,6 +44,8 @@ export class ModelCatalogService {
     this.policyCache = null
     this.detailCache.clear()
     this.detailMiss.clear()
+    this.detailInflight.clear()
+    this.detailEpoch += 1
   }
 
   async resolvePolicy(force = false): Promise<PolicySnapshot> {
@@ -134,53 +149,71 @@ export class ModelCatalogService {
     return { providers, fetchedAt, errors, ok }
   }
 
-  private async fetchDetail(provider: string, model: string): Promise<RawModelDetail | null> {
-    const key = `${provider}\u0000${model}`
-    const now = this.clock.now()
-    const cached = this.detailCache.get(key)
-    if (cached && cached.expiresAt > now) return cached.detail
-    try {
-      const detail = await withTimeout(this.port.detail(provider, model), 900, this.clock)
-      const shaped: RawModelDetail = {
-        efforts: Array.isArray(detail.efforts) ? [...new Set(detail.efforts.filter((e) => typeof e === 'string'))] : [],
-        ...(detail.defaultEffort ? { defaultEffort: detail.defaultEffort } : {}),
-        ...(detail.vendor ? { vendor: detail.vendor } : {}),
-        ...(detail.contextWindow ? { contextWindow: detail.contextWindow } : {}),
-      }
-      this.detailCache.set(key, { detail: shaped, expiresAt: now + DETAIL_CACHE_TTL_MS })
-      this.detailMiss.delete(key)
-      return shaped
-    } catch {
-      this.detailMiss.set(key, { reason: 'UNAVAILABLE', message: 'resolveModelInfo 超时或失败', expiresAt: now + 10_000 })
-      return null
-    }
+  private readMiss(key: string, now: number): RouteDetail | null {
+    const miss = this.detailMiss.get(key)
+    if (!miss) return null
+    if (miss.expiresAt > now) return { ok: false, reason: miss.reason, message: miss.message }
+    this.detailMiss.delete(key)
+    return null
   }
 
-  /** 解析单个路由的 efforts/vendor（供 resolveRole 的 preflight 使用）。 */
-  async resolveDetail(provider: string, model: string): Promise<RouteDetail> {
+  private rememberMiss(key: string, reason: 'NOT_FOUND' | 'UNAVAILABLE', message: string, ttlMs: number, epoch: number): void {
+    if (epoch !== this.detailEpoch) return
+    this.detailMiss.set(key, { reason, message, expiresAt: this.clock.now() + ttlMs })
+  }
+
+  /**
+   * 统一的 detail 加载：正向缓存 → 负缓存（NOT_FOUND 30s / UNAVAILABLE 10s）→ 在途去重。
+   * 负缓存避免同一个不可用/不存在的模型在快照与多次角色解析中重复等待超时。
+   */
+  private loadDetail(provider: string, model: string, timeoutMs: number): Promise<RouteDetail> {
     const key = `${provider}\u0000${model}`
     const now = this.clock.now()
     const cached = this.detailCache.get(key)
-    if (cached && cached.expiresAt > now) return { ok: true, detail: cached.detail }
-    if (this.port.available()) {
+    if (cached && cached.expiresAt > now) return Promise.resolve({ ok: true, detail: cached.detail })
+    const missed = this.readMiss(key, now)
+    if (missed) return Promise.resolve(missed)
+    const running = this.detailInflight.get(key)
+    if (running) return running
+    const epoch = this.detailEpoch
+    const p = (async (): Promise<RouteDetail> => {
+      if (!this.port.available()) {
+        const r: RouteDetail = { ok: false, reason: 'UNAVAILABLE', message: 'llm 服务不可用' }
+        this.rememberMiss(key, r.reason, r.message, DETAIL_UNAVAILABLE_MISS_MS, epoch)
+        return r
+      }
       try {
-        const raw = await withTimeout(this.port.detail(provider, model), 1500, this.clock)
-        const detail: RawModelDetail = {
-          efforts: Array.isArray(raw.efforts) ? [...new Set(raw.efforts.filter((e) => typeof e === 'string'))] : [],
-          ...(raw.defaultEffort ? { defaultEffort: raw.defaultEffort } : {}),
-          ...(raw.vendor ? { vendor: raw.vendor } : {}),
-          ...(raw.contextWindow ? { contextWindow: raw.contextWindow } : {}),
+        const raw = await withTimeout(this.port.detail(provider, model), timeoutMs, this.clock)
+        const detail = shapeDetail(raw)
+        if (epoch === this.detailEpoch) {
+          this.detailCache.set(key, { detail, expiresAt: this.clock.now() + DETAIL_CACHE_TTL_MS })
+          this.detailMiss.delete(key)
         }
-        this.detailCache.set(key, { detail, expiresAt: now + DETAIL_CACHE_TTL_MS })
         return { ok: true, detail }
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e)
         const notFound = /not\s*found|unknown|不存在/i.test(message)
-        if (notFound) return { ok: false, reason: 'NOT_FOUND', message }
-        return { ok: false, reason: 'UNAVAILABLE', message }
+        const r: RouteDetail = notFound ? { ok: false, reason: 'NOT_FOUND', message } : { ok: false, reason: 'UNAVAILABLE', message }
+        this.rememberMiss(key, r.reason, r.message, notFound ? DETAIL_NOT_FOUND_MISS_MS : DETAIL_UNAVAILABLE_MISS_MS, epoch)
+        return r
       }
+    })()
+    this.detailInflight.set(key, p)
+    const cleanup = (): void => {
+      if (this.detailInflight.get(key) === p) this.detailInflight.delete(key)
     }
-    return { ok: false, reason: 'UNAVAILABLE', message: 'llm 服务不可用' }
+    void p.then(cleanup, cleanup)
+    return p
+  }
+
+  private async fetchDetail(provider: string, model: string): Promise<RawModelDetail | null> {
+    const r = await this.loadDetail(provider, model, 900)
+    return r.ok ? r.detail : null
+  }
+
+  /** 解析单个路由的 efforts/vendor（供 resolveRole 的 preflight 使用）。 */
+  async resolveDetail(provider: string, model: string): Promise<RouteDetail> {
+    return this.loadDetail(provider, model, 1500)
   }
 
   /** UI / pstack_models：全部路由扁平列表（含是否被宿主策略允许）。 */

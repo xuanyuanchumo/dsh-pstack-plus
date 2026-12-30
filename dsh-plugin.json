@@ -2,7 +2,7 @@
   "manifestVersion": "0.15",
   "id": "dsh-pstack-plus",
   "name": "dsh-pstack-plus",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "license": "MIT",
   "facets": {
     "host": {
@@ -15,7 +15,12 @@
     }
   },
   "requires": {
-    "contracts": [{ "apiVersion": "tools.dsh/v1alpha1", "kind": "Tool" }]
+    "contracts": [
+      {
+        "apiVersion": "tools.dsh/v1alpha1",
+        "kind": "Tool"
+      }
+    ]
   },
   "permissions": [
     {
@@ -79,21 +84,81 @@
       {
         "prefix": "/api/pstack-plus",
         "routes": [
-          { "path": "/api/pstack-plus/summary", "method": "GET", "name": "pstack-plus.summary" },
-          { "path": "/api/pstack-plus/roles", "method": "GET", "name": "pstack-plus.roles.get" },
-          { "path": "/api/pstack-plus/roles", "method": "PUT", "name": "pstack-plus.roles.put" },
-          { "path": "/api/pstack-plus/roles/reset", "method": "POST", "name": "pstack-plus.roles.reset" },
-          { "path": "/api/pstack-plus/roles/budget", "method": "POST", "name": "pstack-plus.roles.budget" },
-          { "path": "/api/pstack-plus/catalog", "method": "GET", "name": "pstack-plus.catalog" },
-          { "path": "/api/pstack-plus/skills", "method": "GET", "name": "pstack-plus.skills.list" },
-          { "path": "/api/pstack-plus/skills/:name", "method": "GET", "name": "pstack-plus.skills.detail" },
-          { "path": "/api/pstack-plus/doctor", "method": "GET", "name": "pstack-plus.doctor" },
-          { "path": "/api/pstack-plus/doctor/repair", "method": "POST", "name": "pstack-plus.doctor.repair" },
-          { "path": "/api/pstack-plus/metrics", "method": "GET", "name": "pstack-plus.metrics" },
-          { "path": "/api/pstack-plus/workflow", "method": "GET", "name": "pstack-plus.workflow" },
-          { "path": "/api/pstack-plus/mode", "method": "POST", "name": "pstack-plus.mode" },
-          { "path": "/api/pstack-plus/settings", "method": "GET", "name": "pstack-plus.settings" },
-          { "path": "/api/pstack-plus/maintenance/cleanup", "method": "POST", "name": "pstack-plus.maintenance.cleanup" }
+          {
+            "path": "/api/pstack-plus/summary",
+            "method": "GET",
+            "name": "pstack-plus.summary"
+          },
+          {
+            "path": "/api/pstack-plus/roles",
+            "method": "GET",
+            "name": "pstack-plus.roles.get"
+          },
+          {
+            "path": "/api/pstack-plus/roles",
+            "method": "PUT",
+            "name": "pstack-plus.roles.put"
+          },
+          {
+            "path": "/api/pstack-plus/roles/reset",
+            "method": "POST",
+            "name": "pstack-plus.roles.reset"
+          },
+          {
+            "path": "/api/pstack-plus/roles/budget",
+            "method": "POST",
+            "name": "pstack-plus.roles.budget"
+          },
+          {
+            "path": "/api/pstack-plus/catalog",
+            "method": "GET",
+            "name": "pstack-plus.catalog"
+          },
+          {
+            "path": "/api/pstack-plus/skills",
+            "method": "GET",
+            "name": "pstack-plus.skills.list"
+          },
+          {
+            "path": "/api/pstack-plus/skills/:name",
+            "method": "GET",
+            "name": "pstack-plus.skills.detail"
+          },
+          {
+            "path": "/api/pstack-plus/doctor",
+            "method": "GET",
+            "name": "pstack-plus.doctor"
+          },
+          {
+            "path": "/api/pstack-plus/doctor/repair",
+            "method": "POST",
+            "name": "pstack-plus.doctor.repair"
+          },
+          {
+            "path": "/api/pstack-plus/metrics",
+            "method": "GET",
+            "name": "pstack-plus.metrics"
+          },
+          {
+            "path": "/api/pstack-plus/workflow",
+            "method": "GET",
+            "name": "pstack-plus.workflow"
+          },
+          {
+            "path": "/api/pstack-plus/mode",
+            "method": "POST",
+            "name": "pstack-plus.mode"
+          },
+          {
+            "path": "/api/pstack-plus/settings",
+            "method": "GET",
+            "name": "pstack-plus.settings"
+          },
+          {
+            "path": "/api/pstack-plus/maintenance/cleanup",
+            "method": "POST",
+            "name": "pstack-plus.maintenance.cleanup"
+          }
         ]
       }
     ]

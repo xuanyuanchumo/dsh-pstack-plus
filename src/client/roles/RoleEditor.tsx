@@ -35,8 +35,10 @@ export function RoleEntryRow(props: {
   const mode = entryMode(entry)
   const allowed = routes.filter((r) => r.policyAllowed)
   const routeKey = mode === 'custom' ? `${(entry as RouteRef).provider}/${(entry as RouteRef).model}` : ''
-  const current = allowed.find((r) => `${r.provider}/${r.model}` === routeKey)
+  // 当前路由始终纳入候选：不受 200 条展示上限/临时策略不可用影响，保证 effort 可编辑且不显示“不可用”误导。
+  const current = routes.find((r) => `${r.provider}/${r.model}` === routeKey)
   const options = allowed.slice(0, 200)
+  if (current && !options.includes(current)) options.unshift(current)
 
   const changeMode = (next: 'inherit' | 'auto' | 'custom'): void => {
     if (next === 'inherit') onChange('inherit-parent')

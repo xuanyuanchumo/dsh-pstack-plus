@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { createUiKit } from './ui'
 import { detectLocale, makeT } from './i18n'
 import { OverviewTab } from './tabs/OverviewTab'
@@ -34,6 +34,7 @@ export function SidebarIcon(): JSX.Element {
 
 export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Element {
   const [tab, setTab] = useState<TabKey>('overview')
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const locale = useMemo(() => detectLocale(), [])
   const t = makeT(locale)
   const ui = useMemo(() => createUiKit(React as unknown as typeof import('react')), [])
@@ -44,6 +45,19 @@ export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Elemen
     { key: 'doctor', label: t('tabDoctor') },
     { key: 'repo', label: t('tabRepo') },
   ]
+  // WAI-ARIA APG Tabs：左右循环、Home/End 跳转，选中与焦点同步移动（roving tabindex）。
+  const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number): void => {
+    let target: number | null = null
+    if (e.key === 'ArrowRight') target = index + 1
+    else if (e.key === 'ArrowLeft') target = index - 1
+    else if (e.key === 'Home') target = 0
+    else if (e.key === 'End') target = tabs.length - 1
+    if (target === null) return
+    e.preventDefault()
+    const next = (target + tabs.length) % tabs.length
+    setTab(tabs[next]!.key)
+    tabRefs.current[next]?.focus()
+  }
   return (
     <div className="psp-root" lang={locale === 'en' ? 'en' : 'zh-CN'}>
       <header className="psp-header">
@@ -80,16 +94,21 @@ export function PanelApp({ onClose }: { onClose?: () => void } = {}): JSX.Elemen
           </div>
         </div>
         <nav className="psp-tabs" role="tablist" aria-label="pstack-plus">
-          {tabs.map((x) => (
+          {tabs.map((x, idx) => (
             <button
               key={x.key}
+              ref={(el) => {
+                tabRefs.current[idx] = el
+              }}
               type="button"
               role="tab"
               id={`psp-tab-${x.key}`}
+              tabIndex={tab === x.key ? 0 : -1}
               aria-selected={tab === x.key}
               aria-controls={`psp-panel-${x.key}`}
               className={`psp-tab-btn${tab === x.key ? ' psp-tab-btn--active' : ''}`}
               onClick={() => setTab(x.key)}
+              onKeyDown={(e) => onTabKeyDown(e, idx)}
             >
               {x.label}
             </button>

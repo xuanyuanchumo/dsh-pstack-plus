@@ -94,7 +94,7 @@ export function OverviewTab(props: { locale: Locale; ui: ReturnType<typeof creat
         }}
         retryLabel={t('retry')}
       />
-      {toast && <Toast text={toast} tone="info" onClose={() => setToast(null)} />}
+      {toast && <Toast text={toast} tone="info" onClose={() => setToast(null)} closeLabel={t('close')} />}
       {data && (
         <>
           <div className="psp-kpis">

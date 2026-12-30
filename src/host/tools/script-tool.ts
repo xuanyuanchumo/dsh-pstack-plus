@@ -35,7 +35,7 @@ export function createScriptTool(deps: { scripts: ScriptService }): ToolSpec[] {
         args: {
           type: 'object',
           description:
-            '脚本参数对象（见各脚本 schema；如 watch-pr: owner/repo/pr/status_only；decision-log: phase/decision/why/evidence/result/file）',
+            '脚本参数对象（见各脚本 schema；如 watch-pr: owner/repo/pr/status_only，轮询需 status_only=false 且 background=true；decision-log: phase/decision/why/evidence/result/file）',
           additionalProperties: true,
         },
         cwd: { type: 'string', description: '可选：覆盖工作目录（绝对路径，受 scripts.cwdRoots 限制）；默认会话 cwd' },

@@ -2,6 +2,36 @@
 
 All notable changes to `dsh-pstack-plus` are documented here. Format follows Keep a Changelog; versioning follows SemVer.
 
+## [0.10.0] — 2026-12-30
+
+### Added
+- **ADR-016 全方面审计与生命周期/韧性加固策略**：`docs/06-决策/ADR-016-全方面审计与生命周期韧性加固策略.md`（关闭顺序、迁移原子性、负缓存语义、轮询约束、Remote 超时回退、a11y/焦点/草稿保留，含权衡与后续边界）。
+- **生命周期关闭编排**：新增 `src/host/lifecycle.ts` 的 `shutdownRuntime()`，`dispose` 时按「执行 disposer（异常隔离）→ 等待 components dispose → 写 `plugin.disposed` 日志 → `await logger.dispose()`」收敛，避免丢最终日志或卸载后写盘。
+- **客户端可访问性基础样式**：`src/client/styles.css` 新增 `.psp-sr-only` 视觉隐藏类（供 SkillsTab 常驻 live region 与标签栏错误提示使用）。
+- **测试（+4 文件 / +15 项）**：
+  - `tests/hardening-core.test.mjs` 5 项：RoleStore v1 读路径同步迁移与 revision 一致、raw v1 `mutate` 原子合并与 `backupAvailable`、ModelCatalog 负缓存/去重/TTL/`invalidate`、Workflow `recordError` 落盘、`shutdownRuntime` 顺序与异常隔离。
+  - `tests/hardening-resilience.test.mjs` 5 项：Delegation 解析期取消、无 `childId` 超时、`watch-pr` 轮询参数、ScriptService 轮询必须后台、无 `pid` 超时与 `pruneScratch` 非法日期。
+  - `tests/client-a11y.test.tsx` 4 项：标签栏 APG 键盘导航、`RoleEntryRow` 当前路由候选、SkillsTab 慢响应/焦点/live region、RolesTab 预算切换保留草稿与 Toast 本地化。
+  - `tests/client-remote.test.tsx` 追加 1 项：Remote 挂起超过 `REMOTE_TIMEOUT_MS` 自动回退 HTTP。
+
+### Changed
+- **版本同步 0.10.0**：`package.json`、`package-lock.json`、`dsh-plugin.json`、`src/shared/constants.ts`、`docs/doc-manifest.json` 与全部 38 篇既有文档 frontmatter（新增 ADR-016 后文档集 39 篇）；`tests/host-adapters.test.mjs`、`tests/ui-perf.test.tsx` fixture 同步。
+- **性能基线刷新（0.10.0）**：bundle `84,729` bytes（code `60,791` + CSS `21,743`，gzip `24,212`）；runtime `applyP95Ms=3.85`、`disposeP95Ms=5.107`、`capabilityProbeP95Ms=0.003`、`rolesP95Ms=0.321`、`statusP95Ms=0.79`、`modelsP95Ms=0.245`、`skillCatalogViewMs=0.045`、`skillSearchMsPer60=0.0209`、`memoryDeltaMbAfter50Loops=0.057`、`subagentPrecheckP95Ms=0.039`、`mountUnmountLeakCount=0`、`idleCpuPercent=0`；UI `overviewFirstRenderP95Ms=9.83`（预算 120ms）。
+- **文档同步**：README、docs/README、20 测试门禁、21 发布兼容与分支规范、22 路线图 §0.3 与 10/14/15/16/19 实现状态补充。
+
+### Fixed
+- **卸载日志竞态与卸载后写入**：原先关闭流程只 `flush()`，随后才写 `plugin.disposed` 且不 `dispose` logger；现由 `shutdownRuntime()` 统一编排，异常隔离且最后关闭日志器。
+- **RoleStore v1 迁移竞态 / 假冲突 / 虚假备份标记**：迁移不再后台 `void persistMigration` 排队，读路径在锁内同步落盘并返回磁盘一致 revision；`mutate` 在同锁内先写迁移再应用变更，避免旧快照覆盖新变更；`backupAvailable` 真实检测 `models.json.bak`；新增 `auditMigrated` 与 `buildDraftIntent` 辅助。
+- **ModelCatalog 失败重试超时与并发重复请求**：`loadDetail` 统一正向缓存、负缓存（`UNAVAILABLE` 10s / `NOT_FOUND` 30s）、在途 `detailInflight` 去重，`detailEpoch` 防 `invalidate` 后旧请求回填；`fetchDetail`/`resolveDetail` 共用。
+- **委派可永久挂起与取消漏接**：宿主句柄无 `childId` 时仍调度 timeout（仅不调用 `cancelChild`）；角色异步解析完成后补 `req.signal?.aborted` 闸门返回 `PSTACK_DELEGATE_CANCELLED`。
+- **脚本轮询契约不一致与边界**：`watch-pr` 的 `status_only:false` 进入轮询模式且 `interval_sec` 仅轮询允许（5–3600）；轮询要求 `background:true`，前台直接 `PSTACK_SCRIPT_ARG_INVALID`；`ScriptExecution` 去掉 `child.pid` 守卫始终调度超时并保留 `truncated`；`pruneScratch` 校验 `Date.UTC` 往返一致并仅在 `remove` 成功时计数；描述符/工具描述同步。
+- **状态与资源细节**：`WorkflowService.recordError` 后补 `schedulePersist(sessionId)`；`doctor-checks-system.storageDirCheck` 用 `finally` 清理临时探测文件；`mapLimit` 钳制 `limit >= 1`。
+- **客户端 Remote 挂起与 a11y/焦点/草稿**：`api.ts` 增加 3s `REMOTE_TIMEOUT_MS` 与 `raceRemote`（挂起/抛错回退 HTTP，外部 abort 仍抛 `ApiCallError`）；标签栏 APG roving tabindex + 左右循环 + Home/End；`RoleEntryRow` 当前路由始终入选项；切换预算保留未保存草稿并提示；`Button` 支持 `innerRef`、`Toast` 支持 `closeLabel`；SkillsTab 用 `AbortController` + 递增 `seq` 防慢响应覆盖、关闭恢复焦点、打开聚焦关闭按钮、常驻 live region 播报结果数。
+
+### Verification
+- `npm run verify` 全绿（待发布后补充真机/Release 证据）：`check-boundaries` 147 文件 0 error / 17 条 >300 行预警（均 ≤400 硬上限）；`check-install` manifest 0.10.0 0 warning；`drift:check` clean；`check-docs` 39 篇 0 error/0 warning；`verify:client` bundle 84,729 bytes（code 60,791 + CSS 21,743）；`verify:pack` 通过；`verify:perf` 三项门禁通过（bundle gzip 24,212 预算 122,880；runtime 复测 `applyP95Ms=3.994`/`disposeP95Ms=5.1`/`mountUnmountLeakCount=0`/`idleCpuPercent=0`；UI `overviewFirstRenderP95Ms=9.83` 预算 120ms）；`verify:i18n` zh=167/en=167（used=126）；`vp check --deny-warnings` 0 warning/0 error（152 文件 fmt 全过）；Vitest **30 文件 / 124 项**。
+- **隔离真机与发布**：待执行 `host:smoke`、发布提交/tag/Release 后补充实测证据。
+
 ## [0.9.0] — 2026-12-30
 
 ### Added

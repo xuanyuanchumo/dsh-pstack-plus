@@ -94,6 +94,8 @@ export class DelegationService {
       ...(req.budgetOverride ? { budgetOverride: req.budgetOverride } : {}),
     })
     if (!resolved.ok) return resolved
+    // 取消可能发生在角色解析的异步等待期间（监听器在解析后才挂载），此处补一次闸门。
+    if (req.signal?.aborted) return fail('PSTACK_DELEGATE_CANCELLED', undefined, '调用已取消')
     const pick = resolved.value
     const routeFields = routeOutcomeFields(pick)
 
@@ -206,11 +208,11 @@ export class DelegationService {
     const startedAt = now
     let cancelTimeout: (() => void) | undefined
     const timeoutPromise = new Promise<'timeout'>((resolve) => {
-      if (!handle.childId) return // 无 childId 无法中断 → 不施加超时（由宿主信号/自然完成决定）
+      // 即使宿主未返回 childId（较新/异构宿主形状）也强制超时收敛，避免调用方永久悬挂；能否 interrupt 由 childId 决定。
       cancelTimeout = this.deps.clock.setTimeout(() => {
         meta.timedOut = true
         controller.abort()
-        this.cancelChild(rid, req.parentAgent)
+        if (handle.childId) this.cancelChild(rid, req.parentAgent)
         resolve('timeout')
       }, timeoutMs)
       meta.cancelTimer = cancelTimeout

@@ -82,10 +82,20 @@ export class ScriptService {
       const cutoff = now - SCRATCH_TTL_DAYS * 24 * 60 * 60 * 1000
       for (const e of entries) {
         if (!e.isDirectory || !/^\d{8}$/.test(e.name)) continue
-        const t = Date.UTC(Number(e.name.slice(0, 4)), Number(e.name.slice(4, 6)) - 1, Number(e.name.slice(6, 8)))
-        if (Number.isFinite(t) && t < cutoff) {
-          await this.deps.files.remove(join(this.deps.paths.scratchDir, e.name)).catch(() => {})
-          removed++
+        const y = Number(e.name.slice(0, 4))
+        const m = Number(e.name.slice(4, 6))
+        const d = Number(e.name.slice(6, 8))
+        const t = Date.UTC(y, m - 1, d)
+        const parsed = new Date(t)
+        // 拒绝 Date.UTC 自动进位的非法日期（如 20261399），避免误删新鲜目录
+        if (parsed.getUTCFullYear() !== y || parsed.getUTCMonth() !== m - 1 || parsed.getUTCDate() !== d) continue
+        if (t < cutoff) {
+          try {
+            await this.deps.files.remove(join(this.deps.paths.scratchDir, e.name))
+            removed++
+          } catch {
+            /* 单个目录删除失败不影响其余清理 */
+          }
         }
       }
     } catch {
@@ -136,6 +146,21 @@ export class ScriptService {
     const allow = cfg.scripts.allow
     if (Array.isArray(allow) && allow.length && !allow.includes(script))
       return fail('PSTACK_SCRIPT_DISABLED', { allow }, `"${script}" 未在 scripts.allow 中`)
+    const rawArgs = input.args
+    if (
+      script === 'watch-pr' &&
+      rawArgs &&
+      typeof rawArgs === 'object' &&
+      !Array.isArray(rawArgs) &&
+      (rawArgs as Record<string, unknown>).status_only === false &&
+      input.background !== true
+    ) {
+      return fail(
+        'PSTACK_SCRIPT_ARG_INVALID',
+        { param: 'background' },
+        'watch-pr 轮询模式（status_only=false）必须设置 background=true；单次查询请使用 status_only=true',
+      )
+    }
     if (this.active >= SCRIPT_MAX_CONCURRENCY) {
       return fail(
         'PSTACK_SCRIPT_BUSY',

@@ -120,28 +120,26 @@ export class ScriptJobRunner {
         this.cleanupAbort = () => this.params.signal?.removeEventListener('abort', onAbort)
       }
     }
-    if (child.pid) {
-      this.cancelTimeout = clock.setTimeout(() => {
-        this.job = { ...this.job, timedOut: true }
-        this.kill()
-        this.cancelFallback = clock.setTimeout(() => {
-          void this.finish(
-            {
-              status: 'timed_out',
-              exitCode: null,
-              stdoutSummary: '',
-              stderrSummary: 'timeout: process did not exit after kill',
-              stdoutBytes: this.stdoutBytes,
-              stderrBytes: this.stderrBytes,
-              timedOut: true,
-              truncated: false,
-              cancelled: false,
-            },
-            'PSTACK_SCRIPT_TIMEOUT',
-          )
-        }, SCRIPT_KILL_GRACE_MS + 3000)
-      }, this.params.baseJob.timeoutMs)
-    }
+    this.cancelTimeout = clock.setTimeout(() => {
+      this.job = { ...this.job, timedOut: true }
+      this.kill()
+      this.cancelFallback = clock.setTimeout(() => {
+        void this.finish(
+          {
+            status: 'timed_out',
+            exitCode: null,
+            stdoutSummary: '',
+            stderrSummary: 'timeout: process did not exit after kill',
+            stdoutBytes: this.stdoutBytes,
+            stderrBytes: this.stderrBytes,
+            timedOut: true,
+            truncated: this.limitExceeded,
+            cancelled: false,
+          },
+          'PSTACK_SCRIPT_TIMEOUT',
+        )
+      }, SCRIPT_KILL_GRACE_MS + 3000)
+    }, this.params.baseJob.timeoutMs)
   }
 
   /** 用户取消：标记 cancelled 并终止进程树。 */

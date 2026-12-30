@@ -19,6 +19,7 @@ import { createStorageDomainPort, WORKFLOW_DOMAIN_NAME } from './storage/session
 import type { SessionDomainHandle } from '../app/ports.js'
 import type { HostToolService } from './adapters/types.js'
 import { assembleHostRuntime, errText, withService } from './assembly.js'
+import { shutdownRuntime } from './lifecycle.js'
 
 export const name = PLUGIN_ID
 export { PLUGIN_ID, PLUGIN_VERSION }
@@ -180,24 +181,11 @@ export function apply(ctx: unknown, rawConfig?: unknown): void {
     const doShutdown = (): Promise<void> => {
       if (shutdown) return shutdown
       disposed = true
-      for (const d of disposers.splice(0)) {
-        try {
-          d()
-        } catch {
-          /* ignore */
-        }
-      }
-      shutdown = (async () => {
-        await Promise.allSettled([obs.flush(), workflow.dispose(), scripts.dispose(), delegation.dispose()])
-      })()
-        .catch(() => undefined)
-        .then(() => {
-          try {
-            logger?.info('plugin.disposed', {})
-          } catch {
-            /* ignore */
-          }
-        })
+      shutdown = shutdownRuntime({
+        logger: obs,
+        disposers,
+        components: [workflow, scripts, delegation],
+      }).catch(() => undefined)
       return shutdown
     }
     registerEffect(

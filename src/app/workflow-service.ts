@@ -248,6 +248,7 @@ export class WorkflowService {
     const cur = this.store.get(sessionId)
     if (!cur) return
     this.store.set(sessionId, pushRecentError(cur, { at: this.deps.clock.now(), code, correlationId: corr }))
+    this.store.schedulePersist(sessionId)
   }
 
   /**

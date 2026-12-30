@@ -2,9 +2,8 @@
  * RoleStore：models.json 的读取/恢复/迁移写回与串行变更（锁/备份/CAS/隔离/审计）。
  * 仅 RoleService 使用；解析逻辑不在此处。
  */
-import { randomBytes } from 'node:crypto'
-import { BUDGETS, CONFIG_SCHEMA_VERSION, LOCK_STALE_MS, LOCK_WAIT_MS, MAX_DOC_BYTES, type Budget } from '../shared/constants.js'
-import { correlationId, fail, ok, PstackError, type Result } from '../shared/errors.js'
+import { CONFIG_SCHEMA_VERSION, MAX_DOC_BYTES, type Budget } from '../shared/constants.js'
+import { correlationId, fail, ok, type Result } from '../shared/errors.js'
 import { nowIso, revisionOf } from '../shared/util.js'
 import {
   applyIntent,
@@ -16,9 +15,9 @@ import {
 } from '../domain/config/schema.js'
 import type { RoleEntry } from '../domain/roles/resolve.js'
 import type { AppPaths } from './paths.js'
-import type { ClockPort, FileLockHandle, FilePort, LoggerPort, Settings } from './ports.js'
+import type { ClockPort, FilePort, LoggerPort, Settings } from './ports.js'
 import type { ObservabilityService } from './observability.js'
-import { backupNameFor, computeRoleDrift, pruneRoleBackups } from './role-store-helpers.js'
+import { acquireRoleStoreLock, buildDraftIntent, computeRoleDrift, writeRoleDocumentWithBackup } from './role-store-helpers.js'
 
 export interface LoadedDoc {
   doc: ModelsDocument
@@ -78,7 +77,7 @@ export class RoleStore {
     return !!s && s.isFile
   }
 
-  private async loadFresh(): Promise<LoadedDoc> {
+  private async loadFresh(persistMigrationInline = true): Promise<LoadedDoc> {
     const { files, paths, clock } = this.deps
     const backupAvailable = await this.backupStat()
     const text = await files.readText(paths.models).catch((e) => {
@@ -121,7 +120,21 @@ export class RoleStore {
             ...(parsed.migratedFrom !== undefined ? { migratedFrom: parsed.migratedFrom } : {}),
           }
           this.cache = out
-          if (parsed.migratedFrom !== undefined) void this.persistMigration(doc).catch(() => {})
+          // 读路径同步落盘 v1→v2 迁移：返回与磁盘一致的 revision，避免后台迁移改 updatedAt 导致首次保存假冲突。
+          if (parsed.migratedFrom !== undefined && persistMigrationInline) {
+            const saved = await this.persistMigration(doc)
+            if (saved) {
+              const persisted: LoadedDoc = {
+                ...out,
+                doc: saved.doc,
+                revision: saved.revision,
+                fileStat: this.cache?.fileStat ?? out.fileStat,
+                backupAvailable: this.cache?.backupAvailable ?? out.backupAvailable,
+              }
+              this.cache = persisted
+              return persisted
+            }
+          }
           return out
         }
         corrupt = parsed.problems.map((p) => `${p.path}: ${p.message}`).join('；')
@@ -197,22 +210,18 @@ export class RoleStore {
     return out
   }
 
-  private async persistMigration(doc: ModelsDocument): Promise<void> {
-    await this.enqueueMutation(async () => {
-      const handle = await this.acquireLock()
-      if (!handle) return
+  private async persistMigration(doc: ModelsDocument): Promise<{ doc: ModelsDocument; revision: string } | null> {
+    return this.enqueueMutation(async () => {
+      const handle = await acquireRoleStoreLock(this.deps.files, this.deps.paths)
+      if (!handle) return null
       try {
         const next: ModelsDocument = { ...doc, updatedAt: nowIso(this.deps.clock.now()), updatedBy: 'migration' }
-        await this.writeWithBackup(next)
-        this.deps.observability.audit({
-          action: 'config.migrated',
-          actor: 'migration',
-          target: 'models.json',
-          summary: `v1→v${CONFIG_SCHEMA_VERSION}`,
-          ok: true,
-        })
+        const revision = await this.writeWithBackup(next)
+        this.auditMigrated()
+        return { doc: next, revision }
       } catch (e) {
         this.deps.logger.warn('config.migration_persist_failed', { error: (e as Error).message })
+        return null
       } finally {
         await handle.release().catch(() => {})
       }
@@ -228,54 +237,53 @@ export class RoleStore {
     return run
   }
 
-  private async acquireLock(): Promise<FileLockHandle | null> {
-    try {
-      await this.deps.files.mkdirp(this.deps.paths.locksDir)
-      return await this.deps.files.acquireLock(this.deps.paths.modelsLock, { timeoutMs: LOCK_WAIT_MS, staleMs: LOCK_STALE_MS })
-    } catch {
-      return null
-    }
+  private auditMigrated(corr?: string): void {
+    this.deps.observability.audit({
+      action: 'config.migrated',
+      actor: 'migration',
+      target: 'models.json',
+      summary: `v1→v${CONFIG_SCHEMA_VERSION}`,
+      ok: true,
+      ...(corr ? { correlationId: corr } : {}),
+    })
   }
 
   private async writeWithBackup(next: ModelsDocument): Promise<string> {
-    const { files, paths, clock } = this.deps
-    await files.mkdirp(paths.base)
-    await files.mkdirp(paths.backupsDir)
-    const currentText = await files.readText(paths.models).catch(() => null)
-    if (currentText !== null) {
-      const bname = backupNameFor(clock.now())
-      let target = bname
-      if (await files.stat(`${paths.backupsDir}/${target}`).catch(() => null))
-        target = bname.replace(/\.json$/, `-${randomBytes(2).toString('hex')}.json`)
-      await files.copyFile(paths.models, `${paths.backupsDir}/${target}`).catch((e) => {
-        this.deps.logger.warn('config.backup_copy_failed', { error: (e as Error).message })
-      })
-      await files.copyFile(paths.models, paths.modelsBak).catch(() => {})
-      await pruneRoleBackups(files, paths.backupsDir)
-    }
-    const text = JSON.stringify(next, null, 2) + '\n'
-    if (Buffer.byteLength(text, 'utf8') > MAX_DOC_BYTES) throw new PstackError('PSTACK_CFG_INVALID', '写入后超过大小上限')
-    await files.writeTextAtomic(paths.models, text)
-    const stat = await files.stat(paths.models).catch(() => null)
+    const res = await writeRoleDocumentWithBackup(this.deps, next)
     this.cache = {
       doc: next,
-      revision: revisionOf(next),
+      revision: res.revision,
       source: 'file',
       readOnly: false,
       exists: true,
-      fileStat: stat ? { mtimeMs: stat.mtimeMs, size: stat.size } : null,
-      backupAvailable: true,
+      fileStat: res.fileStat,
+      backupAvailable: res.backupAvailable,
     }
-    return this.cache.revision
+    return res.revision
   }
 
   async mutate(intent: SetupIntent | { action: 'repair' }, meta: MutationMeta): Promise<Result<MutationOutcome>> {
     return this.enqueueMutation(async () => {
       const corr = correlationId()
-      const handle = await this.acquireLock()
+      const handle = await acquireRoleStoreLock(this.deps.files, this.deps.paths)
       if (!handle) return fail('PSTACK_CFG_LOCKED')
       try {
-        const loaded = await this.loadFresh()
+        // 变更事务内不排队后台迁移：在同一把锁内先落盘迁移，避免旧快照迁移写回覆盖本次变更。
+        let loaded = await this.loadFresh(false)
+        let migratedNow = false
+        if (loaded.migratedFrom !== undefined) {
+          const migrated: ModelsDocument = { ...loaded.doc, updatedAt: nowIso(this.deps.clock.now()), updatedBy: 'migration' }
+          const revision = await this.writeWithBackup(migrated)
+          loaded = {
+            ...loaded,
+            doc: migrated,
+            revision,
+            migratedFrom: undefined,
+            backupAvailable: this.cache?.backupAvailable ?? loaded.backupAvailable,
+          }
+          migratedNow = true
+          this.auditMigrated(corr)
+        }
         if (loaded.readOnly) return fail('PSTACK_CFG_VERSION', { source: loaded.source }, 'models.json 由更高版本写入，当前为只读')
         if (intent.action === 'repair') {
           if (loaded.source === 'file') {
@@ -318,7 +326,14 @@ export class RoleStore {
         }
         const applied = applyIntent(loaded.doc, intent)
         if (!applied.ok) return applied
-        if (!applied.value.changed.length) return ok({ doc: loaded.doc, revision: loaded.revision, changed: [], note: '没有变化' })
+        if (!applied.value.changed.length) {
+          return ok({
+            doc: loaded.doc,
+            revision: loaded.revision,
+            changed: migratedNow ? ['schemaVersion'] : [],
+            note: migratedNow ? `已迁移到 v${CONFIG_SCHEMA_VERSION}` : '没有变化',
+          })
+        }
         const next = normalizeDocument({
           ...applied.value.doc,
           updatedAt: nowIso(this.deps.clock.now()),
@@ -373,18 +388,10 @@ export class RoleStore {
     actor: MutationMeta['actor'],
   ): Promise<Result<MutationOutcome>> {
     const loaded = await this.load()
-    const intent: SetupIntent = { action: 'set_roles', roles: { ...draft.roles }, budget: draft.budget }
-    for (const existing of Object.keys(loaded.doc.roles)) {
-      if (!(existing in intent.roles)) intent.roles[existing] = []
-    }
-    return this.mutate(intent, { actor, ...(expectedRevision ? { expectedRevision } : {}) })
+    return this.mutate(buildDraftIntent(loaded.doc, draft), { actor, ...(expectedRevision ? { expectedRevision } : {}) })
   }
 
   invalidateCacheForTest(): void {
     this.cache = null
   }
-}
-
-export function isBudget(v: unknown): v is Budget {
-  return typeof v === 'string' && (BUDGETS as readonly string[]).includes(v)
 }

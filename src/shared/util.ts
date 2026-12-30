@@ -169,7 +169,9 @@ export async function mapLimit<T, R>(
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()))
+  if (!items.length) return results
+  const workers = Math.max(1, Math.min(Math.floor(limit) || 1, items.length))
+  await Promise.all(Array.from({ length: workers }, () => worker()))
   return results
 }
 
