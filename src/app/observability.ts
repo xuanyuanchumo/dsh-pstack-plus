@@ -203,7 +203,12 @@ export class ObservabilityService implements LoggerPort {
       const text = JSON.stringify(doc)
       if (Buffer.byteLength(text, 'utf8') > MAX_METRICS_BYTES) return
       this.dirty = false
-      await this.deps.files.writeTextAtomic(this.deps.paths.metricsFile, text)
+      try {
+        await this.deps.files.writeTextAtomic(this.deps.paths.metricsFile, text)
+      } catch {
+        // 写盘失败恢复 dirty，下一次 flush/递增时重试，避免指标更新永久丢失。
+        this.dirty = true
+      }
     } catch {
       /* ignore */
     }

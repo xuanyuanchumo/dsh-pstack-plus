@@ -30,6 +30,8 @@ export class ModelCatalogService {
   private readonly detailMiss = new Map<string, { reason: 'NOT_FOUND' | 'UNAVAILABLE'; message: string; expiresAt: number }>()
   private readonly detailInflight = new Map<string, Promise<RouteDetail>>()
   private detailEpoch = 0
+  private snapshotSeq = 0
+  private policySeq = 0
   private inflight: Promise<CatalogSnapshot> | null = null
 
   constructor(
@@ -42,15 +44,19 @@ export class ModelCatalogService {
   invalidate(): void {
     this.snapshotCache = null
     this.policyCache = null
+    this.inflight = null
     this.detailCache.clear()
     this.detailMiss.clear()
     this.detailInflight.clear()
     this.detailEpoch += 1
+    this.snapshotSeq += 1
+    this.policySeq += 1
   }
 
   async resolvePolicy(force = false): Promise<PolicySnapshot> {
     const now = this.clock.now()
     if (!force && this.policyCache && this.policyCache.expiresAt > now) return this.policyCache.snap
+    const seq = ++this.policySeq
     let snap: PolicySnapshot
     if (!this.port.available()) {
       snap = { available: false, mode: 'unavailable', error: '宿主服务不可用' }
@@ -71,9 +77,10 @@ export class ModelCatalogService {
         snap = { available: false, mode: 'unavailable', error: e instanceof Error ? e.message : String(e) }
       }
     }
-    // defaultRoute 变更很少；策略缓存 30s。unavailable 不长时间缓存（10s）便于恢复
+    // defaultRoute 变更很少；策略缓存 30s。unavailable 不长时间缓存（10s）便于恢复。
+    // 仅最新请求可回填：force/invalidate 之后迟到的旧响应不得覆盖新策略。
     const ttl = snap.mode === 'unavailable' ? 10_000 : this.ttlMs
-    this.policyCache = { snap, expiresAt: now + ttl }
+    if (seq === this.policySeq) this.policyCache = { snap, expiresAt: this.clock.now() + ttl }
     return snap
   }
 
@@ -82,6 +89,7 @@ export class ModelCatalogService {
     const now = this.clock.now()
     if (!force && this.snapshotCache && this.snapshotCache.expiresAt > now) return this.snapshotCache.snap
     if (!force && this.inflight) return this.inflight
+    const seq = ++this.snapshotSeq
     const p = this.buildSnapshot().catch((e): CatalogSnapshot => ({
       providers: [],
       fetchedAt: this.clock.now(),
@@ -91,7 +99,8 @@ export class ModelCatalogService {
     this.inflight = p
     try {
       const snap = await p
-      this.snapshotCache = { snap, expiresAt: this.clock.now() + this.ttlMs }
+      // 仅最新请求可回填：invalidate 或后续 force 刷新之后，旧快照不得污染缓存。
+      if (seq === this.snapshotSeq) this.snapshotCache = { snap, expiresAt: this.clock.now() + this.ttlMs }
       return snap
     } finally {
       if (this.inflight === p) this.inflight = null

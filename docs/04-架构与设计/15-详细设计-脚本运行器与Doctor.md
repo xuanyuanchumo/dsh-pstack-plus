@@ -2,7 +2,7 @@
 title: 详细设计：脚本运行器与 Doctor
 doc_id: design-scripts
 status: current
-version: 0.10.0
+version: 0.11.0
 updated: 2026-12-30
 owner: pstack-plus-architecture
 source_of_truth:
@@ -192,3 +192,9 @@ run(id, rawArgs, exec, opts):
 - **脚本超时与清理**：`ScriptExecution` 去掉 `child.pid` 守卫，无 pid 句柄同样按 `timeoutMs` 收敛并保留 `truncated`；`pruneScratch` 校验 `Date.UTC` 往返一致（跳过进位非法日期）并仅在 `remove` 成功时计数。
 - **Doctor 资源清理**：`storageDirCheck` 用 `finally` 删除临时探测文件，失败路径不泄漏。
 - 用例见 `tests/hardening-resilience.test.mjs`。
+
+## 0.11.0 实现状态（第二轮审计：取消收敛与清理）
+
+- **脚本取消兜底**：`ScriptJobRunner.start()` 先布超时计时再挂 abort 监听；`cancel()` 清除超时并调度 `scheduleKillFallback('cancelled')`（宽限 `SCRIPT_KILL_GRACE_MS + 3000ms`），保留已脱敏摘要与 `truncated`，`timedOut`/`cancelled` 互斥；无 `close` 句柄或预中止信号均按 `cancelled` 收敛，不再被误判 `timed_out`。
+- **Doctor 临时文件清理**：`storageDirCheck` 在 `finally` 无条件 `remove(p).catch(()=>{})`，覆盖写入部分成功后抛错路径。
+- 用例见 `tests/hardening-ops.test.mjs` 第 1、5 项。

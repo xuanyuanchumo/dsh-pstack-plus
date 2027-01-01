@@ -2,7 +2,7 @@
 
 export const PLUGIN_ID = 'dsh-pstack-plus'
 export const PLUGIN_NAME = 'pstack-plus'
-export const PLUGIN_VERSION = '0.10.0'
+export const PLUGIN_VERSION = '0.11.0'
 /** 项目仓库与作者入口（静态公开元数据，客户端只读展示/外链跳转，不做网络拉取）。 */
 export const PROJECT_OWNER = 'xuanyuanchumo'
 export const PROJECT_OWNER_URL = 'https://github.com/xuanyuanchumo'

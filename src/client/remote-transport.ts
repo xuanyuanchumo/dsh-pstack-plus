@@ -3,7 +3,7 @@
  * 为 api.ts 注册原生调用器；Gateway 不可用、方法撤销或传输失败时 api.ts 自动回退本地 HTTP。
  * 不依赖宿主内部生成包，线协议字段与 dsh-typert-protocol / dsh-api-gateway 公开契约一致。
  */
-import { setRemoteInvoker, type RemoteInvocation } from './api'
+import { clearRemoteInvoker, setRemoteInvoker, type RemoteInvocation, type RemoteInvoker } from './api'
 
 export const REMOTE_SERVICE_KEY = 'pstackPlus'
 export const REMOTE_NAMESPACE = 'pstackPlus'
@@ -76,6 +76,7 @@ function mountRemote(source: unknown, remote: RemoteServiceLike): () => void {
   let disposed = false
   let teardown: unknown
   let active = false
+  let registered: RemoteInvoker | undefined
   const contribution = createRemoteContribution()
   let mounted: unknown
   try {
@@ -97,7 +98,7 @@ function mountRemote(source: unknown, remote: RemoteServiceLike): () => void {
         | undefined
       if (!ns || typeof ns.read !== 'function') return
       active = true
-      setRemoteInvoker(async (inv: RemoteInvocation) => {
+      const invoker: RemoteInvoker = async (inv: RemoteInvocation) => {
         if (disposed || !active || !ns) return undefined
         try {
           const input =
@@ -112,13 +113,18 @@ function mountRemote(source: unknown, remote: RemoteServiceLike): () => void {
         } catch {
           return undefined
         }
-      })
+      }
+      registered = invoker
+      setRemoteInvoker(invoker)
     })
     .catch(() => undefined)
   return () => {
     disposed = true
     active = false
-    setRemoteInvoker(undefined)
+    if (registered) {
+      clearRemoteInvoker(registered)
+      registered = undefined
+    }
     disposeMaybe(teardown)
     teardown = undefined
   }
@@ -163,6 +169,5 @@ export function installRemoteTransport(ctx: unknown): () => void {
     }
     cleanupActive?.()
     cleanupActive = undefined
-    setRemoteInvoker(undefined)
   }
 }

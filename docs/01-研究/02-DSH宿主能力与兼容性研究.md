@@ -2,19 +2,22 @@
 title: DSH 宿主能力与兼容性研究
 doc_id: research-host
 status: current
-version: 0.10.0
-updated: 2026-12-30
+version: 0.11.0
+updated: 2027-01-01
 owner: pstack-plus-architecture
 source_of_truth:
-  - D:\DSH\DeepSeek Harness\resources\app.asar（实机包清单，2026-12-28）
-  - dsh-plugin-dev-kb 快照 2026-12-25 @ e018ed8
-  - dsh CLI 0.3.0-rc.5 --version
+  - D:\DSH\DeepSeek Harness\resources\app.asar（实机包清单，2026-12-28；历史 0.3.0-rc.5）
+  - dsh-plugin-dev-kb 快照 2026-12-25 @ e018ed8（version 1.9.2）
+  - dsh CLI 0.4.0-rc.2 --version 与 host:smoke 隔离真机证据（2027-01-01）
+  - dsh CLI 0.3.0-rc.5 --version（历史基线）
 derived_from: []
 ---
 
 # DSH 宿主能力与兼容性研究
 
 > 事实采集：2026-12-28，Windows 桌面端。已实读 `D:\DSH\DeepSeek Harness\resources\app.asar` 的包清单与版本、`dsh` CLI 版本、`dsh-plugin-dev-kb`（安装在桌面 profile 的 `node_modules`）知识库文档。**KB 快照领先于实机宿主**，凡是 `0.4.0-alpha.1` 才有的行为都明确标注，不能当成当前宿主可用的前提。
+>
+> **2027-01-01 当前宿主复验**：本机 DSH 已升级至 **0.4.0-rc.2**（PATH 下 `dsh --version`；桌面运行时自带 Node `v24.22.3`，开发 CLI 运行于 Node `v22.23.2`），`host:probe --strict` 兼容、`host:smoke` 隔离真机通过（v0.11.0）。能力快照 16 项：`tools, toolsRestrict, commands, skills, systemPrompt, llm, subagents, forkProvider, spawnProvider, subagentProvider, agentPresets, storageDomain, typertGateway, webServer, typertRemote, personaPrompts`。**关键差异**：0.4.0-rc.2 同时提供 `forkProvider` 与 `spawnProvider`，适配器按 `['spawn','fork','local','in-process']` 优先选到 `spawn`（`providerSupportsPreset=true`、`inheritsParentContext=false`），但宿主 `agentPresets` 注册表为空（`hostPresets=[]`），因此三个 persona 仍走 `prompt-fallback`（`reason=host-preset-registry-empty`）；`storageDomain` 仍健康连接（`domainAttached=true/domainErrors=0`）；`conversation.session.header.actions` 插槽仍存在；`tools.restrict` 仍可 deny `subagent, subagent_fork`。下文 §1–§4 为 0.3.0-rc.5 历史采集，保留作演化对照；当前兼容结论以本段与 §5 回写为准。
 
 ## 1. 实机宿主基线（已验证）
 
@@ -28,7 +31,7 @@ derived_from: []
 | KB 快照 | 2026-12-25 @ `e018ed8`；站点页面 204 篇、`extra/` 模块 920 篇；含 `v0.4.0-alpha.1` 升级指南 | `kb/meta/source.json` |
 | 已安装/可参考的 DSH profile | `~/.dsh/profiles/desktop`（桌面），共享依赖 junction 指向全局 `@deepseek-ai/dsh*` | 目录检查 |
 
-**兼容口径**：plus 的验证基线是 `0.3.0-rc.5`；KB 描述的 `0.4.0-alpha.1` 是**前向兼容目标**，不是当前运行前提。任何依赖 0.4 API 的能力必须经过能力探测并降级。
+**兼容口径**：plus 的当前验证基线是 `0.4.0-rc.2`（2027-01-01 真机 `host:smoke` 通过），`0.3.0-rc.5` 是历史已验证基线，KB 描述的 `0.4.0-alpha.1` 及后续版本是**前向兼容目标**。任何新宿主能力必须经过能力探测并支持降级；`engines.dsh` 只设下界且不设上界。
 
 ## 2. 插件宿主模型（Cordis + Loader）
 
@@ -130,5 +133,7 @@ derived_from: []
 > **0.5.0 实证回写（来自宿主 0.3.0-rc.5 实装源码与隔离冒烟）**：① `storageDomain` 可用：`open(domain, version, schema)` 返回带 `KvTable`（`get/put/delete/update/entries/keys/size`）的域句柄，`Domain.close()` 幂等；插件接入域 `pstack_plus_sessions`。② Gateway/Typert Remote：宿主 `dsh-api-gateway` 识别 `type:'service'` 服务，读取实例 `typertRemote={service,serviceKey,namespace}` 并按原型标记 `@deepseek-ai/dsh-typert-protocol/remote-methods`（`{version:1, methods:[{method:'read', invocation:{kind:'direct'}},{method:'write', ...}]}`）解析单参数普通方法；客户端贡献 descriptor 含 `id/service/namespace/method/implementation/invocation:{kind:'direct'}/parameters:[{name:'input',wire:'input',source:'json',codec}]/result`，严格 codec 为 `{mode:'strict',typeSymbol,create:()=>({parse})}`；客户端经 `ctx.get('remote.pstackPlus')` 获取命名空间方法。③ 子代理 provider 仅 `fork`（`capabilities: {agentOptions:true, agentPreset:false, outputSchema:true, depthLimit:true}, inheritsParentContext:true`），`agentPresets.list()` 返回数组（含 `id/broken`）；因此委派预设实机走 `prompt-fallback`（ADR-010），不复制标准预设 YAML。④ 实机 `ctx.reflect.provide`/`ctx.provide` 注册 `pstackPlus` 服务成功，冒烟断言 `capabilities.typertRemote=true` 与 `remote.service_registered`。
 >
 > **0.8.0 插槽实证回写（本机 0.3.0-rc.5 实装源码）**：`conversation.session.header.actions` 与 `.utilities` 均为 `list` + `session` scope，owner props 仅占位字段（`children?: never`），条目从标准 Session props 获取确定存在的 `sessionId`；标题栏 `.titleRow` 最小高度 30px、面包屑按钮高 28px。`conversation.session.panel.section` 存在于较新 KB 快照但 0.3.0-rc.5 bundle 中 0 次出现，不能作为当前验证基线的唯一落点。`ModeToggle` 按 ADR-014 注册到 `conversation.session.header.actions`（id `pstack-mode`, order 30），移除 `conversation.input.left`；`slots.inject` 随 owner 声明/折叠自动挂载与清理。
+
+> **0.11.0 宿主 0.4.0-rc.2 实证回写（2027-01-01 隔离真机冒烟）**：① 能力快照新增实装 `spawnProvider`（同时保留 `forkProvider`/`subagentProvider`），子代理适配器选中 `spawn`；provider 声明 `agentPreset` 支持、`inheritsParentContext=false`，但 `agentPresets.list()` 为空，故 `preset_strategy.strategy=prompt-fallback`、`reason=host-preset-registry-empty`，默认仍走受控 persona 前缀（ADR-010 不变）。② `storageDomain` 域 `pstack_plus_sessions` 仍连接健康：`backend=storageDomain/domainAttached=true/domainHealthy=true/domainErrors=0`。③ `tools.restrict` 可用，工作流模式仍能 deny `subagent, subagent_fork`。④ 客户端插槽 `conversation.session.header.actions` 仍存在，`pstack-mode` 注册成功且 `pluginInputLeft=false`。⑤ 60 技能编译哈希 `91b931da52d5528014ee004a2be47b6ba630463c1b34ce62c5fb7062fc16e5d6`、7 工具、API origin guard 403、无 `bootstrap_failed`。⑥ 探针覆盖的 C-14 `ctx.jobs`、C-17 Config 表单、C-18 `sandboxPolicy` 仍未启用，继续按既有降级方式运行。
 
 > 以上每条都给 [22 路线图](../05-验证与交付/22-实施路线图与风险登记.md) 的 M0 探针脚本提供目标；探针结论回写本表与 [12 适配层设计](../04-架构与设计/12-详细设计-DSH适配与兼容性层.md) 的 C-* 能力矩阵。

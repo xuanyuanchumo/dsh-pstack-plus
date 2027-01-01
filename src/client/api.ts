@@ -32,12 +32,17 @@ export interface RemoteInvocation {
   query?: Record<string, string>
   body?: unknown
 }
-type RemoteInvoker = (invocation: RemoteInvocation) => Promise<unknown>
+export type RemoteInvoker = (invocation: RemoteInvocation) => Promise<unknown>
 let remoteInvoker: RemoteInvoker | undefined
 
 /** 供 remote-transport 注册/注销原生调用器；传 undefined 恢复纯 HTTP。 */
 export function setRemoteInvoker(invoker: RemoteInvoker | undefined): void {
   remoteInvoker = invoker
+}
+
+/** 仅当当前调用器仍是该实例时注销，防止旧插件/HMR 代际清理误清掉新代际注册的调用器。 */
+export function clearRemoteInvoker(invoker: RemoteInvoker): void {
+  if (remoteInvoker === invoker) remoteInvoker = undefined
 }
 
 function splitApiPath(path: string): { pathname: string; query?: Record<string, string> } {

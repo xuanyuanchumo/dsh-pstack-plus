@@ -95,19 +95,17 @@ async function configRolesCheck(deps: DoctorDeps): Promise<DoctorCheckOutcome> {
 
 async function storageDirCheck(deps: DoctorDeps): Promise<DoctorCheckOutcome> {
   const p = `${deps.paths.base}/.doctor-${randomBytes(4).toString('hex')}.tmp`
-  let created = false
   try {
     await deps.files.mkdirp(deps.paths.base)
     await deps.files.writeTextAtomic(p, 'ok')
-    created = true
     const back = await deps.files.readText(p)
     if (back !== 'ok') return { status: 'fail', detail: '写入后读回不一致', hint: '检查磁盘/杀毒软件干扰' }
     return { status: 'ok', detail: `${deps.paths.base} 可读写（models/logs/sessions/scratch/backups 就地创建）` }
   } catch (e) {
     return { status: 'fail', detail: `不可写：${e instanceof Error ? e.message : String(e)}`, hint: '检查目录权限与磁盘空间' }
   } finally {
-    // 无论读回/校验是否失败都清理探测临时文件，避免极端错误路径留下残留。
-    if (created) await deps.files.remove(p).catch(() => {})
+    // 无论写入/读回/校验是否失败都尝试清理探测临时文件（写入可能部分成功后抛错），避免残留。
+    await deps.files.remove(p).catch(() => {})
   }
 }
 
