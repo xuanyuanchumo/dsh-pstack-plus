@@ -12,7 +12,6 @@ import {
   SCRIPT_JOBS_TERMINAL_KEEP,
   SCRIPT_MAX_CONCURRENCY,
   SCRIPT_MAX_TIMEOUT_MS,
-  SCRIPT_OUTPUT_LIMIT_BYTES,
   SCRATCH_TTL_DAYS,
   type ScriptId,
 } from '../shared/constants.js'
@@ -30,6 +29,7 @@ import type { AppPaths } from './paths.js'
 import type { ClockPort, FilePort, LoggerPort, ProcessPort, Settings } from './ports.js'
 import type { ObservabilityService } from './observability.js'
 import { ScriptJobRunner } from './script-execution.js'
+import { summarizeJobFailure } from './script-job-summary.js'
 import { preflightScript, verifyScriptCwd, verifyScriptInputPaths } from './script-guards.js'
 import type { RunScriptInput, ScriptJob } from './script-types.js'
 
@@ -47,6 +47,7 @@ export class ScriptService {
   private readonly nodeBin: string
   private readonly pluginRoot: string
   private initialized = false
+  private disposed = false
 
   constructor(
     private readonly deps: {
@@ -139,6 +140,8 @@ export class ScriptService {
   }
 
   async run(input: RunScriptInput): Promise<Result<{ job: ScriptJob; pending?: boolean }>> {
+    // 卸载/关闭后拒绝新任务：dispose 先置位再取消在途任务，避免关闭窗口内又拉起孤儿进程。
+    if (this.disposed) return fail('PSTACK_SCRIPT_DISABLED', undefined, '插件正在卸载或已关闭，不能启动新脚本任务')
     const cfg = this.deps.settings()
     if (!cfg.scripts.enabled) return fail('PSTACK_SCRIPT_DISABLED')
     const script = String(input.script ?? '')
@@ -350,6 +353,8 @@ export class ScriptService {
   }
 
   async dispose(): Promise<void> {
+    if (this.disposed) return
+    this.disposed = true
     const pending: Promise<ScriptJob>[] = []
     for (const entry of this.jobs.values()) {
       if (!entry.final) {
@@ -378,20 +383,5 @@ export class ScriptService {
         }
       })
     })
-  }
-}
-
-function summarizeJobFailure(job: ScriptJob): string {
-  const tail = job.stderrSummary || job.stdoutSummary
-  const first = tail.replace(/\s+/g, ' ').trim().slice(0, 240)
-  switch (job.status) {
-    case 'timed_out':
-      return `超过 ${job.timeoutMs}ms 已终止`
-    case 'limit_exceeded':
-      return `输出超过 ${Math.floor(SCRIPT_OUTPUT_LIMIT_BYTES / 1024)}KiB 已终止`
-    case 'cancelled':
-      return '已取消'
-    default:
-      return `退出码 ${job.exitCode ?? 'null'}${first ? `：${first}` : ''}`
   }
 }

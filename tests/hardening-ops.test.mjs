@@ -11,6 +11,7 @@ import { ObservabilityService } from '../dist/app/observability.js'
 import { ModelCatalogService } from '../dist/app/model-catalog.js'
 import { WorkflowService } from '../dist/app/workflow-service.js'
 import { ScriptJobRunner } from '../dist/app/script-execution.js'
+import { ScriptService } from '../dist/app/script-service.js'
 import { systemChecks } from '../dist/app/doctor-checks-system.js'
 import { SCRIPT_KILL_GRACE_MS } from '../dist/shared/constants.js'
 
@@ -235,6 +236,42 @@ test('doctor storage 检查: 写入部分成功抛错时也清理探测临时文
     assert.equal(outcome.status, 'fail')
     const entries = await files.listDir(paths.base)
     assert.equal(entries.filter((e) => e.name.startsWith('.doctor-')).length, 0)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('script service: dispose 幂等且关闭后拒绝启动新脚本任务', async () => {
+  const root = await tmp()
+  try {
+    const clock = new FakeClock()
+    const files = new NodeFilePort()
+    const paths = createPaths(root)
+    const settings = () => normalizeSettings({}).settings
+    const spawnCalls = []
+    const service = new ScriptService({
+      files,
+      clock,
+      paths,
+      observability: { increment() {}, recordError() {} },
+      logger,
+      settings,
+      proc: {
+        spawn: (...args) => {
+          spawnCalls.push(args)
+          throw new Error('dispose 后不应再拉起子进程')
+        },
+        killTree: () => {},
+      },
+      baseEnv: () => ({}),
+      pluginRoot: root,
+    })
+    await service.dispose()
+    await service.dispose()
+    const r = await service.run({ script: 'decision-log', cwd: root, args: { action: 'list' } })
+    assert.equal(r.ok, false)
+    assert.equal(r.code, 'PSTACK_SCRIPT_DISABLED')
+    assert.equal(spawnCalls.length, 0, '关闭后 run 必须在前置检查直接拒绝，不得触达 ProcessPort.spawn')
   } finally {
     await rm(root, { recursive: true, force: true })
   }

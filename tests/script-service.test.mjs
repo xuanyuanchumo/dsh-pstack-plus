@@ -142,9 +142,11 @@ test('ScriptService: concurrency limit 2, busy rejection, cancel releases, disab
       args: { phase: 'a', decision: 'b', why: 'c', evidence: 'd', result: 'e' },
     })
     assert.equal(j4.ok, true)
-    await svc.dispose()
-    const fin = svc.getJob(j1.value.job.jobId)
-    assert.equal(fin.status, 'cancelled')
+    // 释放剩余并发名额（j1 已取消，j2/j4 仍在运行）
+    assert.equal((await svc.cancel(j2.value.job.jobId)).ok, true)
+    assert.equal((await svc.cancel(j4.value.job.jobId)).ok, true)
+    await waitTick()
+    await waitTick()
 
     // 禁用的脚本 & allow 白名单
     raw = { scripts: { enabled: false } }
@@ -159,6 +161,12 @@ test('ScriptService: concurrency limit 2, busy rejection, cancel releases, disab
     })
     assert.equal(denied.code, 'PSTACK_SCRIPT_CWD_DENIED')
     raw = {}
+
+    // dispose 收口在途任务（幂等），之后不再接受新任务
+    await svc.dispose()
+    await svc.dispose()
+    const fin = svc.getJob(j1.value.job.jobId)
+    assert.equal(fin.status, 'cancelled')
 
     // scratch 7 天清理
     const oldDir = join(paths.scratchDir, '20200101')
