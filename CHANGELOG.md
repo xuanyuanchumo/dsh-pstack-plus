@@ -25,7 +25,7 @@ All notable changes to `dsh-pstack-plus` are documented here. Format follows Kee
 
 ### Verification
 - `npm run verify` 全绿：`check-boundaries` 149 文件 0 error / 17 条 >300 行预警（均 ≤400 硬上限）；`check-install` manifest 0.11.0 0 warning；`drift:check` clean；`check-docs` 40 篇 0/0；bundle 84,841 bytes（code 60,903 + CSS 21,743，gzip 24,259，预算 122,880）；`verify:pack` 通过；`verify:perf` 通过（runtime 复测 `applyP95Ms=3.795`/`disposeP95Ms=5.084`/`mountUnmountLeakCount=0`/`idleCpuPercent=0`；UI 7.97ms 预算 120ms）；`verify:i18n` zh=167/en=167（used=126）；`vp check --deny-warnings` 0 warning/0 error；Vitest **31 文件 / 131 项**。
-- **真机冒烟与发布**：本机 DSH `0.4.0-rc.2` 隔离真机 `host:smoke` **PASS（13,818ms）**（`spawn` provider + `prompt-fallback`、storageDomain 健康、无 bootstrap_failed）；PR 合并至 `main`、annotated tag `v0.11.0` 与 GitHub Release 已执行，证据见 `docs/05-验证与交付/22-实施路线图与风险登记.md` §0.4.1。
+- **真机冒烟与发布**：本机 DSH `0.4.0-rc.2` 隔离真机 `host:smoke` **PASS（13,818ms）**（`spawn` provider + `prompt-fallback`、storageDomain 健康、无 bootstrap_failed）；tarball 隔离安装 PASS（10,431ms），Release URL 隔离安装 PASS（45,049ms）。PR [#1](https://github.com/xuanyuanchumo/dsh-pstack-plus/pull/1) squash 合并至 `main`（`038867f`），annotated tag `v0.11.0` 与 GitHub Release（`dsh-pstack-plus-0.11.0.tgz` 472,775 bytes / SHA256 `1893a90ff9a5db698e32d768517adb822f51ddf8892e5dcbd5dc16ce4a2431bd`、别名 `dsh-pstack-plus.tgz`、`SHA256SUMS`）已发布；证据见 `docs/05-验证与交付/22-实施路线图与风险登记.md` §0.4.1 与 21 §10。
 
 ## [0.10.0] — 2026-12-30
 
