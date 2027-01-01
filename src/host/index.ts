@@ -67,33 +67,32 @@ export function apply(ctx: unknown, rawConfig?: unknown): void {
     })
 
     // 1.5) 会话状态域存储（可选；缺失或失败自动保持文件侧车）
-    let domainHandle: SessionDomainHandle | null = null
-    let domainGeneration = 0
     withService(ctx, ['storageDomain'], 'storageDomain', obs, (sub) => {
       probe.refreshCapabilities()
       const port = createStorageDomainPort(sub)
       if (!port) return
-      const gen = ++domainGeneration
+      // 每个服务代际独立持有句柄与取消标记；旧代际清理只卸载自己的句柄，不误伤已就绪的新代际。
+      let ownHandle: SessionDomainHandle | null = null
+      let cancelled = false
       registerEffect(
         sub,
         () => () => {
-          domainGeneration += 1
-          domainHandle = null
-          void workflow.detachSessionDomain().catch(() => undefined)
+          cancelled = true
+          const handle = ownHandle
+          ownHandle = null
+          if (handle) void workflow.detachSessionDomain(handle).catch(() => undefined)
         },
         'pstack: storage domain',
       )
       void port
         .open()
         .then((handle) => {
-          if (disposed || gen !== domainGeneration) {
+          if (disposed || cancelled) {
             void handle.close().catch(() => undefined)
             return
           }
-          const previous = domainHandle
-          domainHandle = handle
+          ownHandle = handle
           workflow.attachSessionDomain(handle)
-          if (previous) void previous.close().catch(() => undefined)
           obs.info('storage.domain_opened', { domain: WORKFLOW_DOMAIN_NAME })
         })
         .catch((e: unknown) => {

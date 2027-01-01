@@ -123,15 +123,17 @@ export class WorkflowStore {
     }
   }
 
-  async detachDomain(): Promise<void> {
+  async detachDomain(expected?: SessionDomainHandle): Promise<void> {
     // 先排空在途落盘/迁移任务再关闭域句柄，避免关域后仍写入或与宿主卸载竞态。
     await this.drain()
-    const handle = this.domain
+    const current = this.domain
+    if (!current) return
+    // 传入 expected 时仅卸载“仍属于该代际”的句柄：若新句柄已替换旧句柄，旧代际清理不得误关新域。
+    if (expected && current !== expected) return
     this.domain = null
     this.domainHealthy = true
-    if (!handle) return
     try {
-      await handle.close()
+      await current.close()
     } catch (e) {
       this.deps.logger.warn('workflow.domain_close_failed', { error: e instanceof Error ? e.message : String(e) })
     }

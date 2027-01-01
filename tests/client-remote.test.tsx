@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test'
 import { apiGet, apiPost, ApiCallError, REMOTE_TIMEOUT_MS, setRemoteInvoker } from '../src/client/api'
+import { createClient } from '../src/client/index'
 import {
   createRemoteContribution,
   installRemoteTransport,
@@ -146,6 +147,53 @@ describe('Remote transport', () => {
     await expect(apiGet('/summary', ctrl.signal)).rejects.toBeInstanceOf(ApiCallError)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     dispose2()
+  })
+
+  test('旧代际清理不误清新 Remote invoker；无 slots 时客户端 apply 清理仍释放 Remote', async () => {
+    const makeCtx = (tag: string, unmount = vi.fn()) => {
+      const namespace = {
+        read: vi.fn(async () => ({ ok: true, value: { status: 200, envelope: { ok: true, data: { from: tag } } } })),
+        write: vi.fn(async () => ({ ok: true, value: { status: 200, envelope: { ok: true, data: { from: tag } } } })),
+      }
+      return {
+        ctx: {
+          remote: { $mount: vi.fn(async () => unmount) },
+          'remote.pstackPlus': namespace,
+        },
+        namespace,
+        unmount,
+      }
+    }
+
+    // 1) 两次安装重叠：释放旧安装不得清掉新安装的 invoker
+    const fetchMock = vi.fn(() => httpEnvelope({ from: 'http' }))
+    vi.stubGlobal('fetch', fetchMock)
+    const a = makeCtx('r1')
+    const b = makeCtx('r2')
+    const disposeA = installRemoteTransport(a.ctx)
+    await Promise.resolve()
+    await Promise.resolve()
+    const disposeB = installRemoteTransport(b.ctx)
+    await Promise.resolve()
+    await Promise.resolve()
+    disposeA()
+    expect(await apiGet('/summary')).toEqual({ from: 'r2' })
+    expect(fetchMock).not.toHaveBeenCalled()
+    disposeB()
+    expect(await apiGet('/summary')).toEqual({ from: 'http' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    // 2) 宿主未提供 slots 时 createClient().apply 的清理必须释放已挂载 Remote
+    fetchMock.mockClear()
+    const c = makeCtx('no-slots')
+    const app = createClient()
+    const disposeApp = app.apply(c.ctx)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(await apiGet('/summary')).toEqual({ from: 'no-slots' })
+    disposeApp()
+    expect(await apiGet('/summary')).toEqual({ from: 'http' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   test('Remote 挂起超过独立预算后自动回退 HTTP，不拖到整请求超时', async () => {

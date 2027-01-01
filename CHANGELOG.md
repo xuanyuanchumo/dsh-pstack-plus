@@ -2,6 +2,28 @@
 
 All notable changes to `dsh-pstack-plus` are documented here. Format follows Keep a Changelog; versioning follows SemVer.
 
+## [0.11.0] — 2027-01-01（未发布，待真机冒烟后由维护者发布）
+
+### Added
+- **ADR-017 第二轮审计：异步收敛与代际隔离加固**：`docs/06-决策/ADR-017-第二轮审计异步收敛与代际隔离加固.md`。
+- **回归测试**：新增 `tests/hardening-ops.test.mjs` 5 项（脚本取消无 `close` 兜底与预中止顺序、metrics 写盘失败重试、ModelCatalog 失效后迟到响应不污染缓存、storageDomain 旧代际 detach 不误关新句柄、Doctor 部分写失败清理临时文件）；`tests/client-remote.test.tsx` 追加 1 项（重叠安装释放旧安装不误清新 invoker、无 `slots` 的 `createClient().apply` 清理释放 Remote）。
+
+### Changed
+- **版本同步 0.11.0**：`package.json`、`package-lock.json`、`dsh-plugin.json`、`src/shared/constants.ts`、`docs/doc-manifest.json` 与全部文档 frontmatter；测试基线 `tests/host-adapters.test.mjs`、`tests/ui-perf.test.tsx` fixture 同步。
+- **性能基线刷新（0.11.0）**：bundle **84,841 bytes**（code 60,903 + CSS 21,743，gzip 24,259）；runtime `applyP95Ms=4.01`、`disposeP95Ms=5.085`、`capabilityProbeP95Ms=0.007`、`rolesP95Ms=0.319`、`statusP95Ms=0.463`、`modelsP95Ms=0.23`、`skillCatalogViewMs=0.046`、`skillSearchMsPer60=0.0266`、`memoryDeltaMbAfter50Loops=0.057`、`subagentPrecheckP95Ms=0.079`、`mountUnmountLeakCount=0`、`idleCpuPercent=0`；UI `overviewFirstRenderP95Ms=7.97`（预算 120ms）。
+
+### Fixed
+- **脚本取消可能被误判/永久挂起**：`ScriptJobRunner.start()` 先布超时再挂 abort 监听；`cancel()` 清除超时并调度取消宽限兜底（`SCRIPT_KILL_GRACE_MS + 3000`），无 `close` 事件的句柄按 `cancelled` 收敛且保留已脱敏摘要/`truncated`，不再被后续超时覆盖为 `timed_out`；`timedOut`/`cancelled` 互斥且幂等。
+- **storageDomain 代际误关**：`WorkflowStore.detachDomain(expected?)` 仅当 `expected` 缺省或等于当前句柄时关闭并置空，host 每个注入代际独立持有 `ownHandle`/`cancelled`，移除 host 侧额外的 `previous.close()`；旧代际清理不再误关新 attach 的域句柄，关闭恰好一次。
+- **ModelCatalog 迟到响应污染缓存**：`invalidate()` 同时清 `inflight` 并递增 `snapshotSeq`/`policySeq`；`snapshot()`/`resolvePolicy()` 仅最新序号可回填缓存，旧响应只返回原调用方；`policyCache` 过期时间按完成时刻计算。
+- **metrics 写盘失败不重试**：`ObservabilityService.persistMetrics()` 在 `writeTextAtomic` 抛错时恢复 `dirty=true`，下一次 `flush`/事件可重试。
+- **Doctor 临时文件残留**：`storageDirCheck` 在 `finally` 无条件移除 `.doctor-*.tmp`，覆盖写入部分成功后抛错路径。
+- **客户端 Remote 注销与清理泄漏**：`api.ts` 新增 `clearRemoteInvoker(invoker)` 仅按引用匹配清空；`remote-transport` 清理按实例引用注销；`createClient().apply` 先构建幂等 `cleanup`（无 `slots` 时同样释放已安装 Remote），`registerWith` 对 `disposed` 后的迟到注册/注入 disposer 立即释放。
+
+### Verification
+- `npm run verify` 全绿：`check-boundaries` 148 文件 0 error / 17 条 >300 行预警（均 ≤400 硬上限）；`check-install` manifest 0.11.0 0 warning；`drift:check` clean；`check-docs` 40 篇 0/0；bundle 84,841 bytes（code 60,903 + CSS 21,743，gzip 24,259，预算 122,880）；`verify:pack` 通过；`verify:perf` 通过（runtime 复测 `applyP95Ms=3.795`/`disposeP95Ms=5.084`/`mountUnmountLeakCount=0`/`idleCpuPercent=0`；UI 7.97ms 预算 120ms）；`verify:i18n` zh=167/en=167（used=126）；`vp check --deny-warnings` 0 warning/0 error；Vitest **31 文件 / 130 项**。
+- **真机冒烟与发布状态**：未执行 GitHub Release（本轮只要求沙箱与真机测试），真机冒烟证据见 `docs/05-验证与交付/22-实施路线图与风险登记.md` §0.4.1。
+
 ## [0.10.0] — 2026-12-30
 
 ### Added

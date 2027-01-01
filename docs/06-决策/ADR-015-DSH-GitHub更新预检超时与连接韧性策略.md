@@ -2,7 +2,7 @@
 title: ADR-015 DSH GitHub 更新预检超时与连接韧性策略
 doc_id: adr-015
 status: current
-version: 0.10.0
+version: 0.11.0
 updated: 2026-12-30
 owner: pstack-plus-release
 source_of_truth:

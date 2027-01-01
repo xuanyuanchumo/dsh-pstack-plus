@@ -2,7 +2,7 @@
 title: 文档中心
 doc_id: docs-index
 status: current
-version: 0.10.0
+version: 0.11.0
 updated: 2026-12-30
 owner: pstack-plus-architecture
 source_of_truth:
@@ -14,7 +14,7 @@ derived_from: []
 
 本目录是 `dsh-pstack-plus` 的**唯一文档入口**。组织方式沿用「研究 → 需求 → 模型算法 → 架构设计 → 验证交付 → 决策」的单链结构，一条链走完，不设第二套说法。
 
-当前版本：**v0.10.0（全方面审计与生命周期/韧性加固版：基于文档集对需求业务、模型/数据结构、算法与闭环度做全方面检查并实施加固——新增 `shutdownRuntime` 统一卸载关闭顺序；RoleStore v1 迁移改为锁内同步落盘与真实备份检测；ModelCatalog 负缓存/在途去重/失效 epoch；Delegation 解析期取消闸门与无 `childId` 超时；`watch-pr` 轮询参数契约与后台约束、无 `pid` 脚本超时/`pruneScratch` 校验；Workflow `recordError` 持久化、Doctor 临时文件清理；客户端 Remote 3s 回退、标签栏 APG 键盘导航、RoleEditor 当前路由候选、切换预算保留草稿、Toast/SkillsTab 可访问性与竞态修复；ADR-016；Vitest 30 文件 / 124 项；文档 39 篇；bundle 84,729 bytes / gzip 24,212（code 60,791 + CSS 21,743）；i18n zh/en 各 167 键；隔离真机与发布证据见 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0.3；npm registry 因无登录凭据仍未上架）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与设计基线的偏差、仍未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.10.0 实现状态」说明为准。
+当前版本：**v0.11.0（第二轮审计加固版：branch `feat/audit-hardening-v0.11.0`，已通过本地沙箱与隔离真机验证，尚未发布 GitHub Release，最新已发布版本为 v0.10.0；本轮修复 ScriptJobRunner 取消宽限兜底与预中止顺序、storageDomain 句柄代际归属、ModelCatalog 失效后迟到响应不污染缓存、Observability metrics 写盘失败重试、Doctor 临时探测文件无条件清理、客户端 Remote invoker 按引用注销及 `createClient().apply` 无 slots 清理泄漏；ADR-017；Vitest 31 文件 / 130 项；文档 40 篇；bundle 84,841 bytes / gzip 24,259（code 60,903 + CSS 21,743）；i18n zh/en 各 167 键；真机冒烟证据见 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0.4.1；npm registry 因无登录凭据仍未上架）**。研究期标注的“待 M0 探针”已由实装探测与 `scripts/host-smoke.mjs` 复核；实现与设计基线的偏差、仍未闭环项统一登记在 [22 路线图](05-验证与交付/22-实施路线图与风险登记.md) §0，并以各设计文档的「0.11.0 实现状态」说明为准。
 
 ## 1. 文档地图
 

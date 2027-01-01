@@ -2,7 +2,7 @@
 title: ADR-005 JSON 配置与可选侧车存储
 doc_id: adr-005
 status: current
-version: 0.10.0
+version: 0.11.0
 updated: 2026-12-30
 owner: pstack-plus-architecture
 source_of_truth:

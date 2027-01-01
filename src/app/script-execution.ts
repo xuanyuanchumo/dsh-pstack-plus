@@ -112,6 +112,13 @@ export class ScriptJobRunner {
         errCode,
       )
     })
+    // 先布超时再挂取消监听：若信号已中止，cancel() 可立即清掉超时并改用取消宽限计时，避免被误判为 timed_out。
+    this.cancelTimeout = clock.setTimeout(() => {
+      if (this.settled || this.finishing || this.job.timedOut || this.job.cancelled) return
+      this.job = { ...this.job, timedOut: true }
+      this.kill()
+      this.scheduleKillFallback('timed_out')
+    }, this.params.baseJob.timeoutMs)
     if (this.params.signal) {
       const onAbort = (): void => this.cancel()
       if (this.params.signal.aborted) onAbort()
@@ -120,33 +127,40 @@ export class ScriptJobRunner {
         this.cleanupAbort = () => this.params.signal?.removeEventListener('abort', onAbort)
       }
     }
-    this.cancelTimeout = clock.setTimeout(() => {
-      this.job = { ...this.job, timedOut: true }
-      this.kill()
-      this.cancelFallback = clock.setTimeout(() => {
-        void this.finish(
-          {
-            status: 'timed_out',
-            exitCode: null,
-            stdoutSummary: '',
-            stderrSummary: 'timeout: process did not exit after kill',
-            stdoutBytes: this.stdoutBytes,
-            stderrBytes: this.stderrBytes,
-            timedOut: true,
-            truncated: this.limitExceeded,
-            cancelled: false,
-          },
-          'PSTACK_SCRIPT_TIMEOUT',
-        )
-      }, SCRIPT_KILL_GRACE_MS + 3000)
-    }, this.params.baseJob.timeoutMs)
   }
 
-  /** 用户取消：标记 cancelled 并终止进程树。 */
+  /** 用户取消：标记 cancelled、立即终止进程树；若句柄不响应/无 close 事件，宽限期后按取消收敛。 */
   cancel(): void {
-    if (this.settled) return
+    if (this.settled || this.finishing || this.job.cancelled || this.job.timedOut) return
     this.job = { ...this.job, cancelled: true }
     this.kill()
+    this.cancelTimeout?.()
+    this.cancelTimeout = undefined
+    this.scheduleKillFallback('cancelled')
+  }
+
+  /** 杀进程后若进程句柄迟迟不发 close（或无 pid 无法 kill），以状态兜底收敛，防止任务永久挂起。 */
+  private scheduleKillFallback(kind: 'timed_out' | 'cancelled'): void {
+    this.cancelFallback?.()
+    this.cancelFallback = this.deps.clock.setTimeout(() => {
+      const timedOut = kind === 'timed_out'
+      void this.finish(
+        {
+          status: kind,
+          exitCode: null,
+          stdoutSummary: truncateBytes(redactText(concatText(this.stdoutChunks)), SCRIPT_SUMMARY_BYTES).text,
+          stderrSummary: timedOut
+            ? 'timeout: process did not exit after kill'
+            : truncateBytes(redactText(concatText(this.stderrChunks)), SCRIPT_SUMMARY_BYTES).text,
+          stdoutBytes: this.stdoutBytes,
+          stderrBytes: this.stderrBytes,
+          timedOut,
+          truncated: this.limitExceeded,
+          cancelled: !timedOut,
+        },
+        timedOut ? 'PSTACK_SCRIPT_TIMEOUT' : 'PSTACK_SCRIPT_CANCELLED',
+      )
+    }, SCRIPT_KILL_GRACE_MS + 3000)
   }
 
   private kill(): void {

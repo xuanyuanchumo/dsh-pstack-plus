@@ -80,8 +80,8 @@ export class WorkflowService {
   attachSessionDomain(handle: Parameters<WorkflowStore['attachDomain']>[0]): void {
     this.store.attachDomain(handle)
   }
-  async detachSessionDomain(): Promise<void> {
-    await this.store.detachDomain()
+  async detachSessionDomain(expected?: Parameters<WorkflowStore['detachDomain']>[0]): Promise<void> {
+    await this.store.detachDomain(expected)
   }
   async dispose(): Promise<void> {
     await this.store.detachDomain()
